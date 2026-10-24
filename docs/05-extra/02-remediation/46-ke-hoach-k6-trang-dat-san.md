@@ -1,7 +1,7 @@
 # Kế hoạch 46: k6 phủ lưới ngày của trang Đặt sân và thông báo khách
 
 - **Ngày:** 18/10/2026.
-- **Trạng thái:** **chờ chủ dự án duyệt plan** ("code đi" + trả lời 2 câu hỏi ở mục 5). Nhánh `test/k6-availability-day`, tách từ `main` (`a9761b3`), nằm trong worktree `.claude/worktrees/k6-day`. Chưa viết dòng code nào, chưa chạy tải.
+- **Trạng thái:** **đã duyệt, code xong, đo xong một phần — chờ chủ dự án duyệt merge.** Duyệt ngày 18/10/2026: Q1 chạy ở máy chủ tạm `:5071` + DB tạm, Q2 không cập nhật `00-tien-do.md` / `CLAUDE.md`. Kết quả (kể cả các lượt bị nhiễu, chưa đo lại): `46-ket-qua-k6-trang-dat-san.md`. Nhánh `test/k6-availability-day`, tách từ `main` (`a9761b3`), nằm trong worktree `.claude/worktrees/k6-day`. Chưa merge, chưa push.
 - **Phạm vi:** chỉ `k6/` + tài liệu kết quả. **Không đổi** `backend/`, `frontend/`, DB, Postman, `CLAUDE.md`.
 
 ## 1. Vì sao
