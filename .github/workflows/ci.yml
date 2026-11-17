@@ -18,6 +18,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: npm run lint
       - run: npm test
 
   # Service độc lập — CI riêng, DB MySQL riêng (không đụng backend/).
@@ -93,5 +94,6 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: npm run lint
       - run: npm test -- --run
       - run: npm run build

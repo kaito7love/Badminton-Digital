@@ -297,7 +297,6 @@ function BookingsTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState({ date: '', status: '', page: 1 });
-  const [meta, setMeta] = useState(null);
 
   const fetchBookings = useCallback(async () => {
     setLoading(true);
@@ -326,7 +325,6 @@ function BookingsTab() {
           ? cancelled
           : [...completed, ...cancelled].sort((a, b) => new Date(b.bookingDate) - new Date(a.bookingDate));
       setBookings(Array.isArray(all) ? all : []);
-      setMeta(null);
     } catch (err) {
       setError('Không thể tải dữ liệu đặt sân. Vui lòng thử lại.');
     } finally {

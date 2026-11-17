@@ -1,6 +1,6 @@
 const {
   CourtSession, Court, Customer, Employee, Invoice, Payment,
-  SessionExtra, Extra, Booking, Branch, sequelize
+  SessionExtra, Extra, Booking, Branch
 } = require('../models');
 const { Op } = require('sequelize');
 const { getPagination, getPagingData } = require('../utils/pagination');

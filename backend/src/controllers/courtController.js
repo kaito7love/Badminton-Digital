@@ -1,6 +1,6 @@
 const CourtService = require('../services/CourtService');
 const CourtLayoutService = require('../services/CourtLayoutService');
-const { successResponse, errorResponse } = require('../utils/responseHandler');
+const { successResponse } = require('../utils/responseHandler');
 
 const getCourts = async (req, res, next) => {
   try {

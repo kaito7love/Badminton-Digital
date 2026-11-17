@@ -162,7 +162,6 @@ export default function SessionDetailPage() {
   }, [open, operate]);
 
   const groups = useMemo(() => (data ? rosterGroups(data.roster) : null), [data]);
-  const nextIds = useMemo(() => new Set(data ? data.board.queue.filter((q) => q.next).map((q) => q.playerId) : []), [data]);
   const options = useMemo(() => {
     if (!people || !data) return [];
     const taken = new Set(data.roster.filter((r) => r.status === 'present').map((r) => r.playerId));

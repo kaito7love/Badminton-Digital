@@ -8,8 +8,6 @@ import { isValidPhone, normalizePhone, sameName } from '../../utils/phone';
 import InlineNotice from '../../components/InlineNotice';
 import { serverMessage } from '../../utils/serverMessage';
 
-const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n)) + 'đ';
-
 export default function BookingsPage() {
   const [bookings, setBookings] = useState([]);
   const [meta, setMeta] = useState(null);

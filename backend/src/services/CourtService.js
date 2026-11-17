@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { Court, CourtSession, Customer, Booking, Employee, Branch, sequelize } = require('../models');
+const { Court, CourtSession, Customer, Booking, Branch, sequelize } = require('../models');
 const { calculateCourtFee, calculateSessionCourtFee } = require('../utils/priceCalculator');
 const AuditService = require('./AuditService');
 const SettingService = require('./SettingService');

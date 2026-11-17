@@ -899,6 +899,14 @@ rồi mới nhả số của hồ sơ đã xoá).
 - **Cần biết khi đưa lên máy/bản thật:** (1) có **một migration** `20261015100001-add-session-revocation-columns-to-users` (3 cột trên `users`) — DB dev của bạn chưa chạy, cần `npm run migrate`; Render tự migrate khi reset đêm; (2) chạy `npm ci` ở `backend/` và `frontend/` (đổi `bcrypt`, `nodemailer`, `axios`…); (3) phiên đang mở **không bị ảnh hưởng** khi deploy: refresh token cũ (chưa có `jti`) vẫn đổi được sang cặp xoay vòng ở lần refresh đầu, access token cũ không có `tv` vẫn dùng được tới lần thu hồi đầu tiên; (4) tên miền/CDN mới ở frontend phải thêm vào CSP.
 - **Kiểm chứng:** `npm test` 837 test (1 case `competitionGateway` về giới hạn tần suất `/public/*` là flake thời gian đã biết: pass khi chạy riêng, cũng đỏ trên bản chưa sửa dưới cùng tải), `npm run test:security` 86 test, Vitest 493; mỗi nhóm có kiểm thật bằng backend tạm + Chrome headless 2 cỡ màn hình.
 
+### 32. `chore/giai-doan-a-don-nen` — giai đoạn A: dọn nền sau review PM (kế hoạch 48, báo cáo review 47; **xong 18/11/2026, nằm trên nhánh, CHƯA merge vào `main`, chưa push**)
+
+- **Yêu cầu:** review dự án dưới góc nhìn PM (47), sau đó "bắt đầu giai đoạn A" — làm hết trên một nhánh rồi merge một lần. `main` được giữ nguyên ở nhánh `backup/main-truoc-giai-doan-a` và tag `backup-demo-2026-11-18` (đúng bản Render đang chạy).
+- **R1 — test chập chờn:** `competitionGateway.test.js` — test gửi 330 request tuần tự vượt 5 s của Jest khi cả bộ chạy song song, vòng lặp chạy ngầm làm 3 test SSE đọc nhầm request lạc. Sửa: cho test đó 30 s, test SSE tìm request theo đường dẫn. Chỉ sửa test.
+- **R2 — ESLint:** thêm cho `backend/` (flat config CommonJS) và `frontend/` (+ react-hooks, react-refresh), script `npm run lint`, hai bước lint trong `ci.yml`. Sửa mọi lỗi thật (biến/import không dùng); 21 cảnh báo `react-hooks/exhaustive-deps` ở frontend **cố ý giữ là cảnh báo** vì sửa là đổi hành vi. Không Prettier.
+- **I4:** `ProjectProgress.md` Phase 6 → DONE và trỏ về tài liệu này.
+- **Không làm (chờ chủ dự án trả lời):** dọn 69 nhánh đã merge (I3), kế hoạch 46, ESLint cho `competition-service`.
+
 ## Chưa làm — xem plan riêng từng phần
 
 | Việc | File plan | Ưu tiên gốc |
