@@ -4,7 +4,7 @@
 const registerInboundHandlers = ({ inbox, players, models }) => {
   const { Player } = models;
 
-  inbox.register('bd.customer.updated', async (event, { transaction, tenant, actorRef }) => {
+  inbox.register('bd.customer.updated', async (event, { transaction, tenant }) => {
     const { externalRef, fullName, version } = event.data || {};
     if (!externalRef || !fullName) return 'Thiếu externalRef / fullName — bỏ qua';
     const player = await Player.findOne({ where: { tenantId: tenant, externalRef }, transaction, lock: transaction.LOCK.UPDATE });

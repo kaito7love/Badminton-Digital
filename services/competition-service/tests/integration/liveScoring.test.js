@@ -419,7 +419,7 @@ describe('luồng SSE cho màn hình TV', () => {
     await op.post(`/v1/sessions/${s.id}/players`).send({ playerId: p.id });
     await tv.waitFor((e) => e.event === 'board' && e.data.reason === 'checked_in');
     tv.close();
-    // eslint-disable-next-line no-console
+     
     console.log(JSON.stringify({ sseLatencyMs: latencyMs }));
   });
 

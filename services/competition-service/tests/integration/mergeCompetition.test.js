@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { createTestContext, STAFF, MANAGER } = require('./helpers');
+const { createTestContext, MANAGER } = require('./helpers');
 
 // Gộp hồ sơ khi người chơi đã có trận / giải / buổi giao lưu (docs/05 mục 4). Bước 2
 // mới chuyển điểm + bài chấm + sổ điểm; test thật ở bước 3 phát hiện trận, đăng ký giải,
