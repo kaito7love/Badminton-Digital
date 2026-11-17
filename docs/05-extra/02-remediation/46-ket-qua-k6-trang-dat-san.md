@@ -1,7 +1,7 @@
 # Kết quả kế hoạch 46: k6 phủ lưới ngày của trang Đặt sân và thông báo khách
 
 - **Ngày:** đo 18/10/2026, viết báo cáo 24/10/2026.
-- **Trạng thái:** **đo xong một nửa — chờ chủ dự án duyệt.** Nhánh `test/k6-availability-day` (tách từ `main` `a9761b3`). Chưa merge, chưa push. Plan: `46-ke-hoach-k6-trang-dat-san.md`.
+- **Trạng thái:** **đo xong cả hai nửa (lượt chạy lại 19/11/2026 ở mục 8) — chờ chủ dự án duyệt merge vào nhánh backup (không vào `main`).** Nhánh `test/k6-availability-day` (tách từ `main` `a9761b3`). Chưa merge, chưa push. Plan: `46-ke-hoach-k6-trang-dat-san.md`.
 - **Kết luận ngắn:** (1) bản k6 cũ **không thấy hồi quy** so với 05/09; (2) hai luồng mới (lưới ngày `/dat-san`, chuông thông báo) chạy sạch ở 100 + 40 VU: lưới ngày p95 94–146 ms, thông báo p95 51–109 ms, 0 lỗi, 100% check; (3) **chưa có số sạch** cho điểm bão hoà (50 VU), spike 200 VU và luồng ghi — các lượt đó chạy lúc máy bị chương trình khác chiếm CPU, nên **không dùng được** (mục 5).
 - **Phạm vi code:** chỉ `k6/`. Không đổi `backend/`, `frontend/`, DB, Postman, `CLAUDE.md`, `00-tien-do.md` (đúng câu trả lời Q2).
 
@@ -116,3 +116,27 @@ Chạy lại bốn lượt này: trong worktree `k6-day`, `bash .k6-out/rerun.sh
 - Hạn chế của mô hình: một VU nén thao tác của nhiều tab; một token khách dùng chung nên không đo hiệu ứng nhiều khách khác nhau lên cache; backend và k6 cùng máy; chưa đo SSE.
 - **Môi trường tạm đang giữ nguyên** (chờ lời chủ dự án): máy chủ `:5071` (PID 20016 lúc viết), DB `bd_k6_46`, worktree `.claude/worktrees/k6-day`.
 - Khi push: chỉ `k6/` và tài liệu; không migration, không đổi API.
+
+## 8. Chạy lại 19/11/2026 trên máy yên (thay thế các lượt nhiễu ở mục 5)
+
+Chạy bằng `.k6-out/rerun.sh` (D2r, Er, Fr, Gr), máy chủ tạm `:5071` + DB tạm `bd_k6_46`, khởi động lại trước D2r và trước Gr. Lệch so với lần đo 18/10: máy chủ tạm đọc code từ thư mục `backend/` của checkout chính đang ở nhánh `chore/giai-doan-a-don-nen` (đã có thay đổi giai đoạn A: lint và sửa test, không đổi hành vi) thay vì `main` `a9761b3`.
+
+**Máy có yên không (cpu.log, 174 mẫu mỗi 5 s, 05:33–05:51):** CPU tổng trung bình **46%**, đỉnh 89%, chỉ **2/174** mẫu ≥ 80%; tiến trình ngoài k6/node/MySQL dùng nhiều nhất là `msedge` (~1,2–1,6 nhân) và `Discord`; **không có** `PlayTogether`, `dnplayer`, `Ld9BoxHeadless`. Yên hơn hẳn lượt nhiễu (CPU 100%), nhưng **không trống hoàn toàn**: Edge vẫn chiếm ~1,3 nhân.
+
+| Lượt | Giờ | Kịch bản | Request | Thông lượng | p95 chung | max | Lỗi | Check |
+|---|---|---|---|---|---|---|---|---|
+| D2r | 05:33–05:38 | bản mới, 100 + 40 VU | 44.318 | 145,0 req/s | 395 ms | 1,70 s | 0 | 100% |
+| Er | 05:38–05:43 | bản mới, `VUS=50` | 27.737 | 91,7 req/s | 40 ms | 297 ms | 0 | 100% |
+| Fr | 05:43–05:45 | spike 200 VU | 23.320 | 193,8 req/s | 1,07 s | 1,48 s | 0 | 100% |
+| Gr | 05:46–05:51 | `WRITE=1`, 100 + 40 VU | 46.307 | 152,4 req/s | 378 ms | 2,44 s | 0 | 100% |
+
+p95 theo request mới (ms): `GET /public/availability/day` D2r **501**, Er **52**, Fr **1.110**, Gr **434**; `GET /notifications` D2r **301**, Er **28**, Gr **253**.
+
+**Kết luận:**
+1. **Cả bốn lượt: 0 lỗi, 100% check, mọi ngưỡng của script đều đạt** (kể cả ngưỡng 800 ms cho hai request mới và hai luồng mới, và ngưỡng spike 2 s).
+2. **Luồng ghi (Gr):** `bookings_created` 909 = `bookings_cleaned_up` 909, 0 lỗi — khớp mong đợi sau thay đổi đếm trong giao dịch SERIALIZABLE. (Đây là hai bộ đếm của k6; tôi không truy vấn lại DB để đếm dòng sót.)
+3. **Điểm gập:** ở 50 VU mọi thứ p95 ≤ 52 ms, ở 100 + 40 VU p95 chung 395 ms, ở 200 VU spike 1,07 s — độ trễ tăng mạnh khi tải tăng, trong khi thông lượng không tăng tương ứng (145 req/s ở D2r so với 92 ở Er). Phù hợp với việc một tiến trình Node đơn trên máy 4 nhân dùng chung với k6, MySQL, Edge; **chưa được xác nhận** bằng đo riêng từng tiến trình.
+4. **D2r (p95 395 ms) chậm hơn 3–5 lần so với lượt C/D ngày 18/10 (73 và 116 ms) ở cùng cấu hình**, dù đều đạt ngưỡng. Nguyên nhân chưa rõ: máy khác lúc đó, Edge đang chạy, MySQL/Node khác trạng thái. Theo bài học mục 4.2, chênh dưới ~50% giữa hai lượt đơn lẻ là nhiễu, nhưng 3–5 lần thì không còn là nhiễu thường. **Cần biết:** số chắc chắn duy nhất là "đạt ngưỡng 800 ms trên máy này"; không dùng 395 ms hay 116 ms làm số tuyệt đối.
+5. **Ngưỡng spike 2 s của lưới ngày được giữ nguyên:** spike sạch cho p95 1,11 s (biên ~1,8 lần). Muốn siết hơn cần thêm lượt đo.
+
+**Còn hạn chế:** mỗi cấu hình chỉ một lượt sạch; backend và k6 cùng máy; chưa đo SSE.
