@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { Invoice, InvoiceLine, Payment, CourtSession, SessionExtra, Extra, Customer, Court, Employee, SalesOrder, SalesOrderLine, sequelize } = require('../models');
+const { Invoice, InvoiceLine, Payment, CourtSession, SessionExtra, Extra, Customer, Court, SalesOrder, SalesOrderLine, sequelize } = require('../models');
 const { calculateSessionCourtFee, calculateInvoiceTotals } = require('../utils/priceCalculator');
 const { generateVietQRUrl } = require('../utils/vietqr');
 const { assertTransferEnabled } = require('../utils/paymentConfig');

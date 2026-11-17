@@ -6,8 +6,7 @@ const roleMiddleware = require('../middleware/roleMiddleware');
 const branchContextMiddleware = require('../middleware/branchContextMiddleware');
 const {
   createAccessoryRules,
-  updateAccessoryRules,
-  addSessionExtraRules
+  updateAccessoryRules
 } = require('../validations/accessoryValidation');
 
 router.use(authMiddleware, branchContextMiddleware);

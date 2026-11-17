@@ -66,7 +66,7 @@ const logError = (err, req, statusCode) => {
   if (statusCode >= 500 && err.stack) console.error(err.stack);
 };
 
-const errorHandler = (err, req, res, next) => {
+const errorHandler = (err, req, res, _next) => {
   const { statusCode, message, errors, code } = classifyError(err);
   logError(err, req, statusCode);
 

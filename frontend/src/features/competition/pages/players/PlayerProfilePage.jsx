@@ -9,7 +9,7 @@ import { useCompetition } from '../../context/CompetitionContext';
 import { permissionsFor } from '../../lib/permissions';
 import { DISCIPLINE_LABEL, FLAG_LABELS, ratingOf, SOURCE_LABEL, ASSESSMENT_STATUS } from '../../lib/rating';
 import { fmtDate, fmtDateTime, fmtNumber, gamesText, teamText } from '../../lib/format';
-import { Button, Card, EmptyState, Notice, Spinner } from '../../components/ui';
+import { Button, Card, Notice, Spinner } from '../../components/ui';
 import { ConfirmDialog } from '../../components/Dialog';
 import RatingCards from '../../components/RatingCards';
 import RatingHistoryList from '../../components/RatingHistory';

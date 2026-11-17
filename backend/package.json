@@ -15,7 +15,8 @@
     "seed": "sequelize-cli db:seed:all",
     "create-admin": "node scripts/create-admin.js",
     "competition:keys": "node scripts/competition-keys.js",
-    "docs:build": "node scripts/collection-to-openapi.js"
+    "docs:build": "node scripts/collection-to-openapi.js",
+    "lint": "eslint ."
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -35,6 +36,9 @@
     "yamljs": "^0.3.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.14.0",
     "jest": "^29.7.0",
     "nodemon": "^3.1.4",
     "supertest": "^7.0.0"

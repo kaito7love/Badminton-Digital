@@ -45,6 +45,9 @@ describe('cổng /api/v1/competition', () => {
   let upstream;
   let upstreamUrl;
   let seen;
+  // Mọi request service giả nhận được trong test hiện tại. Test SSE tìm request của mình theo đường dẫn thay vì lấy
+  // "request cuối": nếu một test trước bị Jest cắt giữa chừng, vòng lặp của nó vẫn bắn request ngầm và sẽ đè `seen`.
+  let seenAll;
   let reply;
   let streamHandler;
 
@@ -54,6 +57,7 @@ describe('cổng /api/v1/competition', () => {
       req.on('data', (c) => chunks.push(c));
       req.on('end', () => {
         seen = { method: req.method, url: req.url, headers: req.headers, body: Buffer.concat(chunks).toString('utf8') };
+        seenAll.push(seen);
         if (streamHandler && req.url.includes('/stream')) return streamHandler(req, res);
         const r = reply || { status: 200, body: { success: true, data: { ok: true }, message: 'OK', errors: null } };
         res.writeHead(r.status, { 'Content-Type': 'application/json', ...(r.headers || {}) });
@@ -64,7 +68,7 @@ describe('cổng /api/v1/competition', () => {
     upstreamUrl = `http://127.0.0.1:${upstream.address().port}`;
   });
   afterAll(() => new Promise((resolve) => { upstream.closeAllConnections?.(); upstream.close(resolve); }));
-  beforeEach(() => { seen = null; reply = null; streamHandler = null; });
+  beforeEach(() => { seen = null; seenAll = []; reply = null; streamHandler = null; });
 
   const appWith = (configOverrides = {}, deps = {}) => {
     const config = enabledConfig({ COMPETITION_SERVICE_URL: upstreamUrl, ...configOverrides });
@@ -80,7 +84,8 @@ describe('cổng /api/v1/competition', () => {
     }));
     return app;
   };
-  const tokenSeen = () => jwt.verify(seen.headers.authorization.replace('Bearer ', ''), PUBLIC_PEM, { algorithms: ['ES256'], audience: 'competition-service', issuer: 'badminton-digital-core' });
+  const seenStream = (path) => seenAll.filter((r) => r.url.startsWith(path)).pop();
+  const tokenSeen = (r = seen) => jwt.verify(r.headers.authorization.replace('Bearer ', ''), PUBLIC_PEM, { algorithms: ['ES256'], audience: 'competition-service', issuer: 'badminton-digital-core' });
 
   describe('GET /status (giao diện dùng để ẩn / hiện menu)', () => {
     test('tắt → enabled=false, không cần đăng nhập, không gọi service', async () => {
@@ -325,13 +330,13 @@ describe('cổng /api/v1/competition', () => {
       const app = appWith();
       const hit = (path) => request(app).get(`/api/v1/competition${path}`);
       const hub = [];
-      for (let i = 0; i < 200; i += 1) hub.push((await hit('/public/tournaments')).status); // eslint-disable-line no-await-in-loop
+      for (let i = 0; i < 200; i += 1) hub.push((await hit('/public/tournaments')).status);  
       expect(hub.filter((s) => s === 429)).toHaveLength(0);
       const board = [];
-      for (let i = 0; i < 130; i += 1) board.push((await hit('/leaderboards/rating')).status); // eslint-disable-line no-await-in-loop
+      for (let i = 0; i < 130; i += 1) board.push((await hit('/leaderboards/rating')).status);  
       expect(board.filter((s) => s === 429).length).toBeGreaterThan(0);
       expect(board.slice(0, 120).every((s) => s === 200)).toBe(true);
-    });
+    }, 30000); // 330 request tuần tự: khi cả bộ chạy song song có thể quá 5 s mặc định của Jest (kế hoạch 48)
 
     test('luồng SSE công khai: không cần đăng nhập, token 300 giây, đường dẫn đúng', async () => {
       streamHandler = (req, res) => { res.writeHead(200, { 'Content-Type': 'text/event-stream' }); res.end(SSE_HELLO); };
@@ -340,8 +345,9 @@ describe('cổng /api/v1/competition', () => {
         const res = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/competition/public/tournaments/abc/stream`);
         expect(res.status).toBe(200);
         expect(await res.text()).toContain('event: snapshot');
-        expect(seen.url).toBe('/v1/public/tournaments/abc/stream');
-        const claims = tokenSeen();
+        const upstreamReq = seenStream('/v1/public/tournaments/abc/stream');
+        expect(upstreamReq.url).toBe('/v1/public/tournaments/abc/stream');
+        const claims = tokenSeen(upstreamReq);
         expect([claims.sub, claims.exp - claims.iat]).toEqual(['anonymous', 300]);
       } finally {
         server.closeAllConnections();
@@ -414,9 +420,10 @@ describe('cổng /api/v1/competition', () => {
         const second = new TextDecoder().decode((await reader.read()).value);
         expect(second).toContain('event: score');
 
-        expect(seen.url).toBe('/v1/tournaments/abc/stream?x=1');
-        expect(seen.headers.accept).toBe('text/event-stream');
-        const claims = tokenSeen();
+        const upstreamReq = seenStream('/v1/tournaments/abc/stream');
+        expect(upstreamReq.url).toBe('/v1/tournaments/abc/stream?x=1');
+        expect(upstreamReq.headers.accept).toBe('text/event-stream');
+        const claims = tokenSeen(upstreamReq);
         expect(claims.exp - claims.iat).toBe(300);
       } finally {
         release();
@@ -432,8 +439,9 @@ describe('cổng /api/v1/competition', () => {
         const port = server.address().port;
         const res = await fetch(`http://127.0.0.1:${port}/api/v1/competition/tournaments/abc/stream?token=${ADMIN}&branchId=3`);
         await res.text();
-        expect(seen.url).toBe('/v1/tournaments/abc/stream');
-        expect(tokenSeen().org).toEqual(['bd:branch:3']);
+        const upstreamReq = seenStream('/v1/tournaments/abc/stream');
+        expect(upstreamReq.url).toBe('/v1/tournaments/abc/stream');
+        expect(tokenSeen(upstreamReq).org).toEqual(['bd:branch:3']);
       } finally {
         server.closeAllConnections();
         server.close();
@@ -443,7 +451,7 @@ describe('cổng /api/v1/competition', () => {
     test('luồng không có token → 401 trước khi gọi service', async () => {
       const res = await request(appWith()).get('/api/v1/competition/sessions/abc/stream');
       expect(res.status).toBe(401);
-      expect(seen).toBeNull();
+      expect(seenStream('/v1/sessions/abc/stream')).toBeUndefined();
     });
   });
 });

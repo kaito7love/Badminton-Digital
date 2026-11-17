@@ -218,7 +218,7 @@ function build() {
 
 // ── 4. Khung spec ───────────────────────────────────────────────────────────
 
-function assemble({ collection, paths, tags }) {
+function assemble({ paths, tags }) {
   const envelope = {
     type: 'object',
     required: ['success', 'data', 'message', 'errors'],
