@@ -36,7 +36,7 @@ const main = async () => {
 };
 
 main().catch((err) => {
-  // eslint-disable-next-line no-console
+   
   console.error(`[competition-service] Không khởi động được: ${err.message}`);
   process.exit(1);
 });

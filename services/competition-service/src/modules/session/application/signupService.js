@@ -1,4 +1,3 @@
-const { Op } = require('sequelize');
 const { notFound, conflict, AppError } = require('../../../platform/http/errors');
 
 // Đăng ký buổi giao lưu online (plan 27, slice p2): khách báo trước "tôi sẽ đến"; nhân viên điểm danh thật tại quầy như cũ.

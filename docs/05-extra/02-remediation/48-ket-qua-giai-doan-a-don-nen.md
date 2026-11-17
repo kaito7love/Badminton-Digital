@@ -30,10 +30,13 @@ Nguyên nhân và cách sửa: xem mục 1 của kế hoạch. Chỉ sửa `back
 ## Kiểm chứng cuối (chạy thật trên nhánh)
 - Backend: `npx jest` 888/888 (×3 lần cuối), `npx eslint .` sạch.
 - Frontend: `vitest run` 547/547, `npx eslint .` 0 lỗi, `npm run build` thành công.
-- Không chạy: `npm run test:security` (cần DB test), test của `competition-service` (cần MySQL), GitHub Actions.
+- Không chạy: `npm run test:security` (cần DB test), GitHub Actions.
+
+## Bổ sung sau khi chủ dự án duyệt
+- **Dọn nhánh (I3):** xoá 67/69 nhánh local đã merge bằng `git branch -d`. 2 nhánh (`feat/i18n-p0-nen-tang`, `fix/customer-booking-flow-round2`) đang bị worktree khác giữ, để nguyên theo yêu cầu.
+- **ESLint cho `competition-service`:** `npm run lint` 0 lỗi (trước đó 9 lỗi + 2 cảnh báo directive thừa). Sửa `refOf` (seed-demo), `actorRef` (inboundEvents), `Op` (signupService), `STAFF` (mergeCompetition.test) và 2 `eslint-disable` thừa; `docs/` bị bỏ qua. Bước lint thêm vào job `competition-service` trong CI (chưa kiểm trên GitHub Actions).
+- Kiểm chứng: `check-boundaries` đạt, unit 220/220; test tích hợp **17/17 suite, 205/205 test pass** (MySQL local, `--runInBand`).
 
 ## Chưa làm (chờ chủ dự án)
-1. I3 — xoá 69 nhánh local đã merge (và nhánh rỗng `docs/review-pm-du-an`).
-2. Kế hoạch 46 (`test/k6-availability-day`).
-3. ESLint cho `services/competition-service`.
-4. Lý do không có kế hoạch số 44 (chưa ghi vào `00-tien-do.md`).
+1. Kế hoạch 46 (`test/k6-availability-day`).
+2. Lý do không có kế hoạch số 44 (chưa ghi vào `00-tien-do.md`).

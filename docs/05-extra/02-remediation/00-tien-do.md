@@ -905,7 +905,9 @@ rồi mới nhả số của hồ sơ đã xoá).
 - **R1 — test chập chờn:** `competitionGateway.test.js` — test gửi 330 request tuần tự vượt 5 s của Jest khi cả bộ chạy song song, vòng lặp chạy ngầm làm 3 test SSE đọc nhầm request lạc. Sửa: cho test đó 30 s, test SSE tìm request theo đường dẫn. Chỉ sửa test.
 - **R2 — ESLint:** thêm cho `backend/` (flat config CommonJS) và `frontend/` (+ react-hooks, react-refresh), script `npm run lint`, hai bước lint trong `ci.yml`. Sửa mọi lỗi thật (biến/import không dùng); 21 cảnh báo `react-hooks/exhaustive-deps` ở frontend **cố ý giữ là cảnh báo** vì sửa là đổi hành vi. Không Prettier.
 - **I4:** `ProjectProgress.md` Phase 6 → DONE và trỏ về tài liệu này.
-- **Không làm (chờ chủ dự án trả lời):** dọn 69 nhánh đã merge (I3), kế hoạch 46, ESLint cho `competition-service`.
+- **Thêm sau khi chủ dự án duyệt:** dọn 67/69 nhánh local đã merge (2 nhánh còn lại đang bị worktree giữ, để nguyên); ESLint cho `services/competition-service` (0 lỗi; sửa 4 biến/import không dùng, `docs/` được bỏ qua vì là mẫu chạy trên trình duyệt) và bước lint trong job CI của service.
+- **Chưa làm:** kế hoạch 46 (k6), lý do không có kế hoạch số 44.
+- **Quy tắc merge (18/11/2026):** các nhánh sửa chỉ merge vào `backup/main-truoc-giai-doan-a`, **không** vào `main` cho đến khi chủ dự án nói đã fix hết.
 
 ## Chưa làm — xem plan riêng từng phần
 

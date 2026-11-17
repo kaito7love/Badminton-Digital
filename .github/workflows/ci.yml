@@ -49,6 +49,7 @@ jobs:
       # Giống Aiven: bảng nào cũng phải có khoá chính.
       - run: mysql -h127.0.0.1 -uroot -proot -e "SET PERSIST sql_require_primary_key = ON"
       - run: npm ci
+      - run: npm run lint
       - run: npm run check-boundaries
       - run: npm test
 
