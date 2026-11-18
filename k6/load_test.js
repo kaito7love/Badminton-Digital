@@ -3,7 +3,8 @@ import { sleep, check } from 'k6';
 import { Counter } from 'k6/metrics';
 import exec from 'k6/execution';
 import {
-  BASE_URL, BRANCH_ID, login, authHeaders, PUBLIC_HEADERS, checkOk, isoDate, pick, COURT_IDS
+  BASE_URL, BRANCH_ID, login, loginAs, authHeaders, customerHeaders, PUBLIC_HEADERS, checkOk, isoDate, pick, COURT_IDS,
+  CUSTOMER_IDENTIFIER, CUSTOMER_PASSWORD, dayGridUrl, checkDayGrid, checkNotifications
 } from './lib/config.js';
 
 /**
@@ -17,6 +18,15 @@ import {
  *   30 VU  nhân viên mở màn hình sơ đồ sân, poll trạng thái
  *   20 VU  nhân viên tra cứu booking + kiểm tra khung giờ
  *   10 VU  quản lý xem dashboard/báo cáo
+ *
+ * Cộng thêm hai luồng của kế hoạch 46 (chạy THÊM, không thay bốn luồng trên — để số vẫn so được
+ * với các lần đo 05/09/2026):
+ *
+ *   30% VUS  khách mở trang Đặt sân: lưới ngày + đổi ngày (GET /public/availability/day)
+ *   10% VUS  khách đăng nhập hỏi chuông thông báo (GET /notifications)
+ *
+ * Một VU nén thao tác của nhiều tab thật (tab thật chỉ gọi lưới ngày 30 giây một lần, thông báo
+ * 60 giây một lần), nên 1 VU ≈ hàng chục tab đang mở.
  *
  * MẶC ĐỊNH CHỈ ĐỌC. Bắn 100 VU vào POST /bookings sẽ đẻ rác vào DB thật và làm
  * lệch toàn bộ số liệu báo cáo. Kịch bản ghi bật riêng bằng cờ:
@@ -57,7 +67,10 @@ const scenarios = {
   public_browse: { executor: 'ramping-vus', startVUs: 0, stages: ramp(share(40)), exec: 'publicBrowse', gracefulRampDown: '20s' },
   staff_courts:  { executor: 'ramping-vus', startVUs: 0, stages: ramp(share(30)), exec: 'staffCourts',  gracefulRampDown: '20s' },
   booking_ops:   { executor: 'ramping-vus', startVUs: 0, stages: ramp(share(20)), exec: 'bookingOps',   gracefulRampDown: '20s' },
-  reports:       { executor: 'ramping-vus', startVUs: 0, stages: ramp(share(10)), exec: 'reportsView',  gracefulRampDown: '20s' }
+  reports:       { executor: 'ramping-vus', startVUs: 0, stages: ramp(share(10)), exec: 'reportsView',  gracefulRampDown: '20s' },
+  // Kế hoạch 46 — thêm trên bốn luồng cũ.
+  booking_page:    { executor: 'ramping-vus', startVUs: 0, stages: ramp(share(30)), exec: 'bookingPage',    gracefulRampDown: '20s' },
+  customer_notify: { executor: 'ramping-vus', startVUs: 0, stages: ramp(share(10)), exec: 'customerNotify', gracefulRampDown: '20s' }
 };
 
 if (WRITE_ENABLED) {
@@ -96,13 +109,23 @@ export const options = {
     'http_req_duration{scenario:staff_courts}': ['p(95)<800'],
     'http_req_duration{scenario:booking_ops}': ['p(95)<800'],
     // Báo cáo quét cả tháng dữ liệu nên luôn là luồng chậm nhất.
-    'http_req_duration{scenario:reports}': ['p(95)<1500']
+    'http_req_duration{scenario:reports}': ['p(95)<1500'],
+
+    // Kế hoạch 46. Đo ngày 18/10/2026, 100 + 40 VU, máy chủ tạm NODE_ENV=production + MySQL 9.5 + 4.200 booking,
+    // hai lượt sạch (C, D): lưới ngày p95 94–146 ms, thông báo p95 51–109 ms, booking_page 75–132 ms,
+    // customer_notify 51–109 ms. Ngưỡng = số đo lớn nhất × ~5 lần biên, làm tròn lên 800 ms (cách của kế hoạch 11).
+    // Mới có 2 lượt sạch, và chưa chạy lại với đúng ngưỡng này; p95 của hai lượt cùng cấu hình (C, D) chênh tới ~60%.
+    'http_req_duration{scenario:booking_page}': ['p(95)<800'],
+    'http_req_duration{scenario:customer_notify}': ['p(95)<800'],
+    'http_req_duration{name:GET /public/availability/day}': ['p(95)<800'],
+    'http_req_duration{name:GET /notifications}': ['p(95)<800']
   }
 };
 
 export function setup() {
   // Đăng nhập đúng 1 lần cho cả 100 VU — xem giải thích rate limit ở lib/config.js.
-  return { token: login() };
+  // Thêm một lần đăng nhập khách cho luồng thông báo: mỗi lần chạy tốn 2 lần / 10 lần mỗi 15 phút / IP.
+  return { token: login(), customerToken: loginAs(CUSTOMER_IDENTIFIER, CUSTOMER_PASSWORD) };
 }
 
 /** 40% tải: khách mở trang đặt sân, xem catalog, dò khung giờ trống. */
@@ -119,6 +142,33 @@ export function publicBrowse() {
       + `&startTime=${String(hour).padStart(2, '0')}:00&endTime=${String(hour + 1).padStart(2, '0')}:00&branchId=${BRANCH_ID}`;
     checkOk(http.get(url, { ...opts, tags: { name: 'GET /public/availability' } }), 'public/availability');
   }
+  sleep(Math.random() * 2 + 1);
+}
+
+/**
+ * Kế hoạch 46 — khách mở trang Đặt sân (/dat-san): danh sách chi nhánh, lưới ngày hôm nay, rồi bấm
+ * sang 1–2 ngày khác trong 14 ngày tới. Lưới ngày không đệm được (`no-store`) và mỗi lần là 6 câu SQL.
+ */
+export function bookingPage() {
+  const opts = { headers: PUBLIC_HEADERS };
+  checkOk(http.get(`${BASE_URL}/public/branches`, { ...opts, tags: { name: 'GET /public/branches' } }), 'public/branches');
+  checkDayGrid(http.get(dayGridUrl(0), { ...opts, tags: { name: 'GET /public/availability/day' } }));
+  const otherDays = 1 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < otherDays; i++) {
+    sleep(Math.random() * 0.7 + 0.3);
+    checkDayGrid(http.get(dayGridUrl(Math.floor(Math.random() * 14)), { ...opts, tags: { name: 'GET /public/availability/day' } }));
+  }
+  sleep(Math.random() * 2 + 1);
+}
+
+/**
+ * Kế hoạch 46 — chuông thông báo của khách đăng nhập (kế hoạch 43). Dùng MỘT token khách cho mọi VU,
+ * nên đo được đường truy vấn + middleware chứ không đo được hiệu ứng nhiều khách khác nhau lên cache.
+ */
+export function customerNotify(data) {
+  const opts = { headers: customerHeaders(data.customerToken) };
+  const unread = Math.random() < 0.2 ? '&unread=true' : '';
+  checkNotifications(http.get(`${BASE_URL}/notifications?limit=20${unread}`, { ...opts, tags: { name: 'GET /notifications' } }));
   sleep(Math.random() * 2 + 1);
 }
 
