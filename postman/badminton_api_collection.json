@@ -7830,6 +7830,99 @@
           ]
         }
       ]
+    },
+    {
+      "name": "27 · Inbox (thông báo của nhân sự — admin / quản lý / nhân viên)",
+      "description": "Chuông thông báo của nhân sự (kế hoạch 44, phần B): lát cắt của nhật ký theo vai trò và chi nhánh, kèm mốc \"đã xem\" riêng từng người. Khách → 403 (khách dùng `/notifications`). Quản lý/nhân viên chỉ thấy chi nhánh của mình (`X-Branch-Id`), admin xem gộp mọi chi nhánh.",
+      "item": [
+        {
+          "name": "Danh sách thông báo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Branch-Id",
+                "value": "{{branchId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inbox",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inbox"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "30",
+                  "description": "1–50 (mặc định 30)",
+                  "disabled": true
+                },
+                {
+                  "key": "group",
+                  "value": "booking",
+                  "description": "booking | order | payment | stock | staff | security",
+                  "disabled": true
+                },
+                {
+                  "key": "unread",
+                  "value": "true",
+                  "description": "true = chỉ chưa đọc",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Mới nhất trước, kèm `unreadCount` (tính trên 14 ngày/300 sự kiện gần nhất)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đánh dấu đã đọc hết",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Branch-Id",
+                "value": "{{branchId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inbox/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inbox",
+                "read"
+              ]
+            },
+            "description": "Đưa mốc đã xem của người gọi lên thông báo mới nhất họ đang thấy; không bao giờ lùi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

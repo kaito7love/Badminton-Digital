@@ -1,0 +1,17 @@
+{
+  "booking": {
+    "id": 194,
+    "date": "2026-11-23",
+    "hour": 7
+  },
+  "employeeBadgeBefore": "1",
+  "panel": "Thông báo Đánh dấu đã đọc hết 🏸 Khách đặt sân mới Sân số 1 (Thường) · 23/11/2026 · 07:00–08:00 đang chờ xác nhận. Vừa xong 🏸 Khách đặt sân mới Sân số 1 (Thường) · 23/11/2026 · 06:00–07:00 đang chờ xác nhận. 1 phút trước 🛍️ Đơn hàng online mới Đơn #970696 vừa được đặt. 3 phút trước 🛍️ Đơn hàng online mới Đơn #970695 vừa được đặt. 3 phút trước 🏸 Khách đặt sân mới Sân số 1 (Thường) · 15/03/2031 · 19:00–20:00 đang chờ xác nhận. 3 phút trước 🛍️ Đơn hàng online mới Đơn #970690 vừa được đặt. 3 phút trước 🛍️ Đơn hàng online mới Đơn #970688 vừa được đặt. 3 phút trước 🏸 Khách đặt sân mới Sân số 1 (Thường) · 24/11/2026 · 15:00–18:00 đang chờ xác nhận. 11 phút trước Xem tất cả →",
+  "inboxPage": "Digital Admin | 🏸 Khách đặt sân mới Sân số 1 (Thường) · 23/11/2026 · 07:00–08:00 đang chờ xác nhận. Đặt sân · Vừa xong || 🏸 Khách đặt sân mới Sân số 1 (Thường) · 23/11/2026 · 06:00–07:00 đang chờ xác nhận. Đặt sân · 1 phút trước || 🛍️ Đơn hàng online mới Đơn #970696 vừa được đặt. Đơn hàng · 3 phút trước || 🛍️ Đơn hàng online mới Đơn #970695 vừa được đặt. Đơn hàng · 3 phút trước || 🏸 Khách đặt sân mới Sân số 1 (Thường) · 15/03/2031 · 19:00–20:00 đang chờ xác nhận. Đặt sân · 3 phút trước",
+  "employeeBadgeAfter": null,
+  "unreadAfter": true,
+  "mobileOverflow": false,
+  "adminSecurity": [
+    "🛡️ Đăng nhập thất bại dồn dập 8 lần đăng nhập thất bại trong 10 phút gần đây. Bảo mật · 3 phút trước",
+    "🛡️ Cài đặt hệ thống đã đổi Cài đặt \"k-970687\" vừa được cập nhật. Bảo mật · 3 phút trước"
+  ]
+}
