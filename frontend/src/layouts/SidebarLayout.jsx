@@ -9,6 +9,8 @@ import { roleOf } from '../utils/roles';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { scheduleAdminPrefetch } from '../routes/adminPrefetch';
 import BrandMark from '../components/BrandMark';
+import InboxBell from '../components/inbox/InboxBell';
+import useInbox from '../components/inbox/useInbox';
 
 // Fallback cho lúc chờ tải chunk của 1 trang admin — chỉ thay vùng nội dung
 // (đặt trong Suspense bọc riêng <Outlet/>), sidebar/header ở ngoài boundary
@@ -29,7 +31,10 @@ const COLLAPSE_KEY = 'admin_sidebar_collapsed';
 const NAV_GROUPS = [
   {
     label: 'Tổng quan',
-    items: [{ path: '/dashboard', label: 'Dashboard', icon: HomeIcon, roles: ['admin', 'branch_manager'] }],
+    items: [
+      { path: '/dashboard', label: 'Dashboard', icon: HomeIcon, roles: ['admin', 'branch_manager'] },
+      { path: '/inbox', label: 'Thông Báo', icon: ClipboardCheckIcon },
+    ],
   },
   {
     label: 'Vận hành',
@@ -59,6 +64,7 @@ const NAV_GROUPS = [
       { path: '/reports', label: 'Báo Cáo', icon: FileChartBarIcon, roles: ['admin', 'branch_manager'] },
       { path: '/history', label: 'Lịch Sử', icon: HistoryIcon },
       { path: '/activity-log', label: 'Nhật Ký Hoạt Động', icon: ClipboardCheckIcon, roles: ['admin', 'branch_manager'] },
+      { path: '/audit', label: 'Nhật Ký Hệ Thống', icon: ClipboardCheckIcon, roles: ['admin'] },
     ],
   },
   {
@@ -181,6 +187,9 @@ export default function SidebarLayout() {
     setMobileNavOpen(false);
   }, [location.pathname]);
 
+  // Chuông thông báo nhân sự (kế hoạch 44): hỏi lại mỗi 30 giây, khi quay lại tab và sau mỗi lần đổi trang.
+  const inbox = useInbox({ enabled: Boolean(user), routeKey: location.pathname });
+
   const accountBlock = (
     <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/80 p-4">
       <div className="flex items-center justify-between gap-3">
@@ -190,6 +199,8 @@ export default function SidebarLayout() {
             {user?.fullName || user?.full_name || user?.username || user?.name || 'Admin User'}
           </p>
         </div>
+        <div className="flex items-center gap-2">
+        <InboxBell unreadCount={inbox.unreadCount} items={inbox.items} onMarkAllRead={inbox.markAllRead} onNavigate={() => setMobileNavOpen(false)} />
         <button
           type="button"
           onClick={toggleTheme}
@@ -198,6 +209,7 @@ export default function SidebarLayout() {
         >
           {theme === 'dark' ? <SunIcon className="h-4 w-4 text-amber-400" /> : <MoonIcon className="h-4 w-4 text-emerald-400" />}
         </button>
+        </div>
       </div>
     </div>
   );

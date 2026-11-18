@@ -1,0 +1,28 @@
+{
+  "menu": [
+    "📋Nhật Ký Hoạt Động",
+    "📋Nhật Ký Hệ Thống"
+  ],
+  "cards": [
+    "Đăng nhập thất bại (24 giờ) = 12",
+    "Hành động nhạy cảm (24 giờ) = 7",
+    "Người hoạt động (24 giờ) = 73"
+  ],
+  "rowsAll": 20,
+  "rowsFiltered": [
+    "20:42 18/11/2026 Chưa đăng nhập — auth.login_failed user Thất bại ::1 Chrome · Android",
+    "20:41 18/11/2026 Chưa đăng nhập — auth.login_failed user Thất bại ::1 curl/8.17.0",
+    "20:41 18/11/2026 Chưa đăng nhập — auth.login_failed user Thất bại ::1 Safari · iOS",
+    "20:38 18/11/2026 Chưa đăng nhập — auth.login_failed user Thất bại ::ffff:127.0.0.1 —",
+    "20:37 18/11/2026 Chưa đăng nhập — auth.login_failed user Thất bại ::ffff:127.0.0.1 —",
+    "20:37 18/11/2026 Chưa đăng nhập — auth.login_failed user Thất bại ::ffff:127.0.0.1 —",
+    "20:37 18/11/2026 Chưa đăng nhập — auth.login_failed user Thất bại ::ffff:127.0.0.1 —",
+    "20:37 18/11/2026 Chưa đăng nhập — auth.login_failed user Thất bại ::ffff:127.0.0.1 —",
+    "20:37 18/11/2026 Chưa đăng nhập Chi nhánh Quận 7 auth.login_failed test Thất bại 10.9.9.3 =cmd|' /C calc'!A0",
+    "20:37 18/11/2026 Chưa đăng nhập — auth.login_failed user Thất bại ::ffff:127.0.0.1 —",
+    "20:36 18/11/2026 Chưa đăng nhập Chi nhánh Quận 7 auth.login_failed test Thất bại 10.9.9.3 =cmd|' /C calc'!A0",
+    "20:36 18/11/2026 Chưa đăng nhập — auth.login_failed user Thất bại ::ffff:127.0.0.1 —"
+  ],
+  "detail": "auth.login_failed #469 · 20:42 18/11/2026 Đóng NGƯỜI Chưa đăng nhập CHI NHÁNH — ĐỐI TƯỢNG user KẾT QUẢ Thất bại IP ::1 THIẾT BỊ Mozilla/5.0 (Linux; Android 14) Chrome/157.0 Mobile Safari/537.36 MÃ REQUEST 132ab98d-2d22-4545-85ee-aaf86af32e42Lọc theo mã này THAY ĐỔI (CŨ → MỚI) reason — → bad_credentials identifier — → 091***344",
+  "mobileOverflow": false
+}

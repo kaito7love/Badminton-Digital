@@ -68,6 +68,13 @@ module.exports = (sequelize) => {
         defaultValue: 0,
         field: "token_version",
       },
+      // Kế hoạch 44: mốc "đã xem" của chuông thông báo nhân sự (id dòng nhật ký mới nhất đã đọc).
+      notificationsSeenLogId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        defaultValue: 0,
+        field: "notifications_seen_log_id",
+      },
       // R3: hash refresh token ngay trước lần xoay gần nhất + hạn ân hạn (xem AuthService.refreshAccessToken).
       previousRefreshToken: {
         type: DataTypes.STRING(64),
