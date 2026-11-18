@@ -1,0 +1,17 @@
+components/InlineNotice.jsx
+components/InlineNotice.test.jsx
+pages/Accessories/GoodsReceiptTab.jsx
+pages/Accessories/ProductsTab.jsx
+pages/Accessories/StockMovementsTab.jsx
+pages/Accessories/SuppliersTab.jsx
+pages/Cart/CartPage.jsx
+pages/Courts/CourtsPage.jsx
+pages/Customers/CustomersPage.jsx
+pages/Employees/EmployeesPage.jsx
+pages/Orders/OrderDetailPage.jsx
+pages/Reports/OverviewTab.jsx
+pages/Retail/CatalogTab.jsx
+pages/Retail/PosTab.jsx
+pages/Retail/RetailStockTab.jsx
+pages/Retail/VoucherTab.jsx
+pages/Settings/SettingsPage.jsx
