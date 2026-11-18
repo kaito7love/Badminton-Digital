@@ -906,7 +906,8 @@ rồi mới nhả số của hồ sơ đã xoá).
 - **R2 — ESLint:** thêm cho `backend/` (flat config CommonJS) và `frontend/` (+ react-hooks, react-refresh), script `npm run lint`, hai bước lint trong `ci.yml`. Sửa mọi lỗi thật (biến/import không dùng); 21 cảnh báo `react-hooks/exhaustive-deps` ở frontend **cố ý giữ là cảnh báo** vì sửa là đổi hành vi. Không Prettier.
 - **I4:** `ProjectProgress.md` Phase 6 → DONE và trỏ về tài liệu này.
 - **Thêm sau khi chủ dự án duyệt:** dọn 67/69 nhánh local đã merge (2 nhánh còn lại đang bị worktree giữ, để nguyên); ESLint cho `services/competition-service` (0 lỗi; sửa 4 biến/import không dùng, `docs/` được bỏ qua vì là mẫu chạy trên trình duyệt) và bước lint trong job CI của service.
-- **Chưa làm:** kế hoạch 46 (k6), lý do không có kế hoạch số 44.
+- **Kế hoạch 46 (k6 lưới ngày + thông báo):** đã chạy lại 4 lượt, 0 lỗi, đạt mọi ngưỡng; xem `46-ket-qua-k6-trang-dat-san.md` mục 8. Đã merge vào nhánh backup.
+- **Vì sao không có 44 trong `main`:** kế hoạch 44 (thông báo cho nhân viên + nhật ký kiểm toán toàn hệ thống) **có tồn tại** nhưng chỉ nằm ở nhánh `feat/thong-bao-nhan-vien-va-audit` (commit `7a36f93`, 16/10/2026, trạng thái "chờ duyệt"); chưa được duyệt nên chưa làm và chưa merge. Số 45 trở đi đã được dùng cho việc khác.
 - **Quy tắc merge (18/11/2026):** các nhánh sửa chỉ merge vào `backup/main-truoc-giai-doan-a`, **không** vào `main` cho đến khi chủ dự án nói đã fix hết.
 
 ## Chưa làm — xem plan riêng từng phần

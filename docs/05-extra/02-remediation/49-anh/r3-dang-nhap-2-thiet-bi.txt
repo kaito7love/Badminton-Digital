@@ -1,0 +1,13 @@
+# R3 — đăng nhập 2 thiết bị: 2026-11-18 15:34:42  (backend :5071, commit 6e51353)
+
+## 1. Thiết bị A đăng nhập (khách 0903333333)
+{"success":true,"data":{"user":{"id":3,"email":"customer@badminton.com","fullName":"Nguyễn Văn Khách","phone":"0903333333","avatarUrl":null,"role":"customer
+
+## 2. Thiết bị B đăng nhập cùng tài khoản
+{"success":true,"data":{"user":{"id":3,"email":"customer@badminton.com","fullName":"Nguyễn Văn Khách","phone":"0903333333","avatarUrl":null,"role":"customer
+
+## 3. Thiết bị A dùng access token cũ gọi /auth/me (khác thiết bị, vẫn còn hạn 15 phút)
+{"success":true,"data":{"id":3,"roleId":3,"email":"customer@badminton.com","fullName":"Nguyễn Văn Khách","phone":"0903333333","avatarUrl":null,"isActive":true,"createdAt":"2026-10-18T16:03:09.000Z","updatedAt":"2026-11-18T08:34:47.000Z","deletedAt":null,"version":0,"role":{"id":3,"name":"custome
+## 4. Thiết bị A làm mới phiên bằng refresh token của mình
+{"success":false,"data":null,"message":"Refresh Token không hợp lệ hoặc tài khoản đã bị khóa.","errors":null}
+HTTP 401
