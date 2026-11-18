@@ -5,6 +5,7 @@ import { myOrderService } from '../../services/apiServices';
 import { formatVnd, lookFor, variantLabel } from '../../utils/shop';
 import { orderQuantity, orderTotal, statusOf } from './orderStatus';
 import { formatDateTime } from '../../utils/datetime';
+import { toast } from '../../utils/toast';
 
 
 
@@ -134,7 +135,7 @@ export default function OrderDetailPage() {
       const res = await myOrderService.cancel(id);
       setOrder(res.data?.data || order);
     } catch (err) {
-      window.alert(err.response?.data?.message || 'Huỷ đơn không thành công.');
+      toast.error(err.response?.data?.message || 'Huỷ đơn không thành công.');
     } finally {
       setCancelling(false);
     }

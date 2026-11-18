@@ -27,6 +27,19 @@ export default [
       'no-unused-vars': ['error', { varsIgnorePattern: '^(React|_)', argsIgnorePattern: '^_', caughtErrors: 'none' }]
     }
   },
+  // `alert()` bị cấm (kế hoạch 50, B1): dùng `toast` hoặc `InlineNotice`. Chỉ cấm alert — `confirm()`/`prompt()` còn dùng
+  // ở nhiều trang xác nhận xoá, thay chúng cần một hộp xác nhận riêng (việc khác).
+  {
+    files: ['src/**/*.{js,jsx}'],
+    rules: {
+      'no-restricted-syntax': ['error',
+        { selector: "CallExpression[callee.name='alert']", message: 'Không dùng alert(): dùng toast (utils/toast) hoặc InlineNotice.' },
+        { selector: "CallExpression[callee.object.name='window'][callee.property.name='alert']", message: 'Không dùng window.alert(): dùng toast (utils/toast) hoặc InlineNotice.' }
+      ]
+    }
+  },
+  // Trang Cài đặt admin chưa làm xong nên chủ dự án loại khỏi B1 — gỡ khối này khi làm trang đó.
+  { files: ['src/pages/Settings/SettingsPage.jsx'], rules: { 'no-restricted-syntax': 'off' } },
   {
     files: ['**/*.test.{js,jsx}', '*.config.js'],
     languageOptions: { globals: { ...globals.node } }

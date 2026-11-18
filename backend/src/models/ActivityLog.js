@@ -50,7 +50,11 @@ module.exports = (sequelize) => {
       type: DataTypes.STRING(64),
       allowNull: true,
       field: 'request_id'
-    }
+    },
+    // Kế hoạch 44: từ máy nào và kết quả. Dòng cũ để NULL / 'success'.
+    ip: { type: DataTypes.STRING(45), allowNull: true },
+    userAgent: { type: DataTypes.STRING(255), allowNull: true, field: 'user_agent' },
+    outcome: { type: DataTypes.ENUM('success', 'failure'), allowNull: false, defaultValue: 'success' }
   }, {
     tableName: 'activity_logs',
     timestamps: true,

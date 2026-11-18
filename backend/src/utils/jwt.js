@@ -60,12 +60,14 @@ const resetTokenSecret = (user) => {
   return `${JWT_ACCESS_SECRET}.${user.passwordHash}`;
 };
 
-const generateAccessToken = (user) => {
+// `sid` (B2): mã phiên/thiết bị — authMiddleware kiểm phiên còn tồn tại nên đăng xuất MỘT thiết bị chỉ cắt thiết bị đó.
+const generateAccessToken = (user, sid) => {
   return jwt.sign(
     {
       id: user.id,
       email: user.email,
       role: user.role ? user.role.name : undefined,
+      ...(sid ? { sid } : {}),
       // R4: phiên bản token của tài khoản — authMiddleware so với users.token_version; lệch = đã bị thu hồi.
       tv: Number(user.tokenVersion) || 0
     },
@@ -74,10 +76,11 @@ const generateAccessToken = (user) => {
   );
 };
 
-const generateRefreshToken = (user) => {
+const generateRefreshToken = (user, sid) => {
   return jwt.sign(
     {
       id: user.id,
+      ...(sid ? { sid } : {}),
       // R3: mã duy nhất cho từng refresh token. Thiếu nó, hai token ký trong cùng một giây (iat tính theo giây)
       // trùng nhau từng ký tự — xoay vòng sẽ "cấp token mới" giống hệt token cũ.
       jti: crypto.randomUUID()

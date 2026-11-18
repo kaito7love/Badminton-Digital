@@ -910,6 +910,16 @@ rồi mới nhả số của hồ sơ đã xoá).
 - **Vì sao không có 44 trong `main`:** kế hoạch 44 (thông báo cho nhân viên + nhật ký kiểm toán toàn hệ thống) **có tồn tại** nhưng chỉ nằm ở nhánh `feat/thong-bao-nhan-vien-va-audit` (commit `7a36f93`, 16/10/2026, trạng thái "chờ duyệt"); chưa được duyệt nên chưa làm và chưa merge. Số 45 trở đi đã được dùng cho việc khác.
 - **Quy tắc merge (18/11/2026):** các nhánh sửa chỉ merge vào `backup/main-truoc-giai-doan-a`, **không** vào `main` cho đến khi chủ dự án nói đã fix hết.
 
+### 33. Giai đoạn B — lõi kinh doanh (kế hoạch 50) + kế hoạch 44 (**xong 18/11/2026; mỗi mục một nhánh, CHƯA merge vào backup/`main`, chưa push**)
+
+- **Yêu cầu:** chủ dự án duyệt làm B1 → B2 → B3 và cả kế hoạch 44; trang Cài đặt admin bị loại khỏi B1. Mỗi mục có bằng chứng "trước/sau" trong `49-…`, `50-…`, `51-…`, `52-…`, `53-…`.
+- **B3 `feat/nhac-lich-email`** (báo cáo `51`): nhắc lịch trước giờ chơi (`notification_policy.reminderMinutes`, mặc định 120 phút), chuông trong app + email, chống nhắc đôi bằng `bookings.reminder_sent_at`.
+- **B1 `feat/bo-alert-giao-dien`** (báo cáo `50-ket-qua-b1-bo-alert.md`): 40 `alert()` ở 14 trang → toast; luật ESLint cấm `alert()` (miễn trang Cài đặt). `confirm()`/`prompt()` còn 15 chỗ.
+- **B2 `feat/phien-da-thiet-bi`** (báo cáo `52`): mỗi thiết bị một phiên (`user_sessions`), token mang `sid`, đăng xuất từng thiết bị; sửa lỗi R3 (đăng nhập thiết bị B làm A mất phiên).
+- **44 `feat/thong-bao-nhan-vien-va-audit-v2`** (báo cáo `53`): `/audit` cho admin (IP, thiết bị, kết quả, sự kiện auth + setting, xuất CSV) và chuông/`/inbox` cho nhân sự.
+- **Nhánh ghép thử `integ/giai-doan-b-tong-hop`**: gộp cả 4 (xung đột `server.js`, `authController.js` đã giải); backend 976/976, `test:security` 206/206 (DB thử), frontend 567/567, lint 0 lỗi, build OK.
+- **Quy tắc merge:** vẫn chỉ vào `backup/main-truoc-giai-doan-a`, không vào `main`, không push.
+
 ## Chưa làm — xem plan riêng từng phần
 
 | Việc | File plan | Ưu tiên gốc |

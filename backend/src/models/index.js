@@ -43,6 +43,7 @@ db.Voucher = require('./Voucher')(sequelize);
 // Tích hợp competition-service (plan 23) — không có quan hệ với các bảng khác
 db.IntegrationOutbox = require('./IntegrationOutbox')(sequelize);
 db.CustomerNotification = require('./CustomerNotification')(sequelize);
+db.UserSession = require('./UserSession')(sequelize);
 db.IntegrationInbox = require('./IntegrationInbox')(sequelize);
 
 // Associations
@@ -73,6 +74,8 @@ db.BranchDocumentSequence.belongsTo(db.Branch, { foreignKey: 'branchId', as: 'br
 // User <-> Customer (1-1, optional)
 db.User.hasOne(db.Customer, { foreignKey: 'userId', as: 'customer' });
 db.Customer.belongsTo(db.User, { foreignKey: 'userId', as: 'user' });
+db.User.hasMany(db.UserSession, { foreignKey: 'userId', as: 'sessions', onDelete: 'CASCADE' });
+db.UserSession.belongsTo(db.User, { foreignKey: 'userId', as: 'user' });
 db.Customer.hasMany(db.CustomerNotification, { foreignKey: 'customerId', as: 'notifications' });
 db.CustomerNotification.belongsTo(db.Customer, { foreignKey: 'customerId', as: 'customer' });
 

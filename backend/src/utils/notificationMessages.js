@@ -1,11 +1,14 @@
 // Nội dung thông báo cho khách (kế hoạch 43). Hàm thuần, không đọc DB — nên test được và luôn chỉ chứa tên sân,
 // ngày, giờ: không tên nhân viên, không SĐT, không thông tin nào khác.
 
+const { normalizeReminderMinutes } = require('./reminderPolicy');
+
 const TYPES = Object.freeze({
   CONFIRMED: 'booking.confirmed',
   EXPIRED: 'booking.expired',
   CANCELLED_BY_STAFF: 'booking.cancelled_by_staff',
-  RESCHEDULED: 'booking.rescheduled'
+  RESCHEDULED: 'booking.rescheduled',
+  REMINDER: 'booking.reminder'
 });
 
 const dateLabel = (value) => {
@@ -46,12 +49,20 @@ const buildNotification = (type, booking, extra = {}) => {
           ? `Lịch ${slotLabel(extra.previous)} đã được đổi sang ${slot}.`
           : `Lịch của bạn đã được đổi sang ${slot}.`
       };
+    case TYPES.REMINDER:
+      return { title: 'Sắp tới giờ chơi', body: `${slot} sắp bắt đầu. Hẹn gặp bạn tại sân!` };
     default:
       throw new Error(`Loại thông báo không hợp lệ: ${type}`);
   }
 };
 
-/** Chính sách thông báo (`notification_policy`): hiện chỉ có công tắc email, mặc định bật. */
-const normalizeNotificationPolicy = (value) => ({ email: value?.email !== false && value?.email !== 'false' });
+/**
+ * Chính sách thông báo (`notification_policy`): công tắc email (mặc định bật) và `reminderMinutes` — nhắc trước giờ
+ * chơi bao nhiêu phút (mặc định 120, 0 = tắt nhắc lịch).
+ */
+const normalizeNotificationPolicy = (value) => ({
+  email: value?.email !== false && value?.email !== 'false',
+  reminderMinutes: normalizeReminderMinutes(value?.reminderMinutes)
+});
 
 module.exports = { TYPES, slotLabel, buildNotification, normalizeNotificationPolicy };

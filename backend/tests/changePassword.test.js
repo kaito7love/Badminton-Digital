@@ -6,7 +6,7 @@ const bcrypt = require('bcrypt');
 process.env.JWT_ACCESS_SECRET = crypto.randomBytes(48).toString('hex');
 process.env.JWT_REFRESH_SECRET = crypto.randomBytes(48).toString('hex');
 
-const { User } = require('../src/models');
+const { User, UserSession } = require('../src/models');
 const AuthService = require('../src/services/AuthService');
 const { verifyAccessToken, verifyRefreshToken, hashRefreshToken } = require('../src/utils/jwt');
 
@@ -25,6 +25,8 @@ const mockUser = async (overrides = {}) => ({
 
 describe('AuthService.changePassword — thu hồi phiên cũ (R1)', () => {
   let updateSpy;
+  let destroySpy;
+  let createSpy;
   let savedDemo;
 
   const stubFind = (user) => jest.spyOn(User, 'scope').mockReturnValue({ findByPk: jest.fn().mockResolvedValue(user) });
@@ -33,6 +35,10 @@ describe('AuthService.changePassword — thu hồi phiên cũ (R1)', () => {
     savedDemo = process.env.DEMO_MODE;
     delete process.env.DEMO_MODE;
     updateSpy = jest.spyOn(User, 'update').mockResolvedValue([1]);
+    // B2: phiên nằm ở bảng user_sessions — thay bản giả để test không cần DB.
+    destroySpy = jest.spyOn(UserSession, 'destroy').mockResolvedValue(1);
+    createSpy = jest.spyOn(UserSession, 'create').mockResolvedValue({});
+    jest.spyOn(UserSession, 'findAll').mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -41,7 +47,7 @@ describe('AuthService.changePassword — thu hồi phiên cũ (R1)', () => {
     else process.env.DEMO_MODE = savedDemo;
   });
 
-  test('ghi mật khẩu mới và refresh token mới (dạng sha256) trong MỘT lệnh update', async () => {
+  test('ghi mật khẩu mới trong MỘT lệnh update, xoá MỌI phiên cũ, mở phiên mới lưu sha256 của refresh token mới', async () => {
     stubFind(await mockUser());
 
     const result = await AuthService.changePassword(42, { oldPassword: OLD, newPassword: NEW });
@@ -50,9 +56,12 @@ describe('AuthService.changePassword — thu hồi phiên cũ (R1)', () => {
     const [values, options] = updateSpy.mock.calls[0];
     expect(options).toEqual({ where: { id: 42 } });
     expect(await bcrypt.compare(NEW, values.passwordHash)).toBe(true);
-    expect(values.refreshToken).toBe(hashRefreshToken(result.refreshToken));
-    expect(values.refreshToken).not.toBe('hash-cua-refresh-token-cu');
-    expect(values.refreshToken).toMatch(/^[a-f0-9]{64}$/);
+    expect(values.refreshToken).toBeUndefined(); // cột refresh_token của users không còn được ghi
+    expect(destroySpy).toHaveBeenCalledWith({ where: { userId: 42 } });
+    const row = createSpy.mock.calls[0][0];
+    expect(row.refreshToken).toBe(hashRefreshToken(result.refreshToken));
+    expect(row.refreshToken).toMatch(/^[a-f0-9]{64}$/);
+    expect(row.sid).toBe(verifyRefreshToken(result.refreshToken).sid);
   });
 
   test('trả cặp token mới hợp lệ, mang đúng id và vai trò', async () => {

@@ -1,10 +1,12 @@
 const AuthService = require('../services/AuthService');
+const authAudit = require('../utils/authAudit');
+const { decodeResetToken } = require('../utils/jwt');
 
 class AuthController {
   static async register(req, res, next) {
     try {
       const { fullName, phone, email, password } = req.body;
-      const result = await AuthService.register({ fullName, phone, email, password });
+      const result = await AuthService.register({ fullName, phone, email, password }, { userAgent: req.get('user-agent'), ip: req.ip });
 
       res.status(201).json({
         success: true,
@@ -20,7 +22,15 @@ class AuthController {
   static async login(req, res, next) {
     try {
       const { identifier, email, password } = req.body;
-      const result = await AuthService.login({ identifier, email, password });
+      const meta = { userAgent: req.get('user-agent'), ip: req.ip };
+      let result;
+      try {
+        result = await AuthService.login({ identifier, email, password }, meta);
+      } catch (error) {
+        await authAudit.loginFailed(req, identifier || email, error);
+        throw error;
+      }
+      await authAudit.loginSucceeded(req, result.user);
 
       res.status(200).json({
         success: true,
@@ -66,7 +76,8 @@ class AuthController {
 
   static async logout(req, res, next) {
     try {
-      await AuthService.logout(req.user.id);
+      await AuthService.logout(req.user.id, req.sessionId);
+      await authAudit.simple(req, 'auth.logout');
       res.status(200).json({
         success: true,
         data: null,
@@ -82,6 +93,8 @@ class AuthController {
     try {
       const { email } = req.body;
       const result = await AuthService.forgotPassword(email);
+      // Không ghi email (tránh lộ/ghi dữ liệu người lạ); chỉ ghi rằng có yêu cầu, kèm IP/thiết bị qua bối cảnh request.
+      await authAudit.simple({ requestId: req.requestId }, 'auth.password_reset_requested', null);
 
       res.status(200).json({
         success: true,
@@ -98,6 +111,7 @@ class AuthController {
     try {
       const { token, newPassword } = req.body;
       const result = await AuthService.resetPassword({ token, newPassword });
+      await authAudit.simple({ requestId: req.requestId }, 'auth.password_reset_completed', decodeResetToken(token)?.id || null);
 
       res.status(200).json({
         success: true,
@@ -113,7 +127,8 @@ class AuthController {
   static async changePassword(req, res, next) {
     try {
       const { oldPassword, newPassword } = req.body;
-      const result = await AuthService.changePassword(req.user.id, { oldPassword, newPassword });
+      const result = await AuthService.changePassword(req.user.id, { oldPassword, newPassword }, { userAgent: req.get('user-agent'), ip: req.ip });
+      await authAudit.simple(req, 'auth.password_changed', req.user.id);
 
       // Cặp token mới cho thiết bị đang đổi; refresh token của các thiết bị khác đã bị thu hồi.
       res.status(200).json({

@@ -69,6 +69,10 @@ tags:
     name: '23 · Realtime (SSE)'
   -
     name: '25 · Notifications (thông báo của khách — vai customer)'
+  -
+    name: '26 · Audit (nhật ký kiểm toán toàn hệ thống — chỉ admin)'
+  -
+    name: '27 · Inbox (thông báo của nhân sự — admin / quản lý / nhân viên)'
 security:
   -
     bearerAuth: []
@@ -4113,6 +4117,277 @@ paths:
       summary: 'Đánh dấu tất cả đã đọc'
       operationId: put_notifications_read_all
       description: 'Chỉ đụng thông báo của chính khách.'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/audit/logs:
+    get:
+      tags:
+        - '26 · Audit (nhật ký kiểm toán toàn hệ thống — chỉ admin)'
+      summary: 'Danh sách (lọc, phân trang)'
+      operationId: get_audit_logs
+      description: 'Mới nhất trước. Bộ lọc sai định dạng → 400.'
+      parameters:
+        -
+          name: action
+          in: query
+          required: false
+          schema:
+            type: string
+          example: 'auth.*'
+        -
+          name: outcome
+          in: query
+          required: false
+          schema:
+            type: string
+          example: failure
+        -
+          name: branchId
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '1'
+        -
+          name: actorId
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '1'
+        -
+          name: role
+          in: query
+          required: false
+          schema:
+            type: string
+          example: admin
+        -
+          name: ip
+          in: query
+          required: false
+          schema:
+            type: string
+          example: 127.0.0.1
+        -
+          name: requestId
+          in: query
+          required: false
+          schema:
+            type: string
+          example: ""
+        -
+          name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          example: ""
+        -
+          name: from
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '2026-11-01'
+        -
+          name: to
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '2026-11-30'
+        -
+          name: limit
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '20'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/audit/logs/{id}':
+    get:
+      tags:
+        - '26 · Audit (nhật ký kiểm toán toàn hệ thống — chỉ admin)'
+      summary: 'Chi tiết một dòng + các dòng cùng requestId'
+      operationId: get_audit_logs_id
+      description: 'Một dòng đầy đủ kèm `related`: các dòng cùng `requestId` (trọn một thao tác).'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 'Mã định danh bản ghi'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/audit/facets:
+    get:
+      tags:
+        - '26 · Audit (nhật ký kiểm toán toàn hệ thống — chỉ admin)'
+      summary: 'Giá trị có thật để dựng bộ lọc'
+      operationId: get_audit_facets
+      description: 'Danh sách `action` đang có trong nhật ký, chi nhánh và vai trò.'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/audit/summary:
+    get:
+      tags:
+        - '26 · Audit (nhật ký kiểm toán toàn hệ thống — chỉ admin)'
+      summary: 'Tóm tắt 24 giờ qua'
+      operationId: get_audit_summary
+      description: 'Số đăng nhập thất bại, hành động nhạy cảm, số người hoạt động trong 24 giờ.'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/audit/export:
+    get:
+      tags:
+        - '26 · Audit (nhật ký kiểm toán toàn hệ thống — chỉ admin)'
+      summary: 'Xuất CSV'
+      operationId: get_audit_export
+      description: 'CSV UTF-8 có BOM, tối đa 50.000 dòng/lần, ô bắt đầu bằng `= + - @` được vô hiệu hoá; tự ghi `audit.exported`.'
+      parameters:
+        -
+          name: action
+          in: query
+          required: false
+          schema:
+            type: string
+          example: 'auth.*'
+        -
+          name: from
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '2026-11-01'
+        -
+          name: to
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '2026-11-30'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/inbox:
+    get:
+      tags:
+        - '27 · Inbox (thông báo của nhân sự — admin / quản lý / nhân viên)'
+      summary: 'Danh sách thông báo'
+      operationId: get_inbox
+      description: 'Mới nhất trước, kèm `unreadCount` (tính trên 14 ngày/300 sự kiện gần nhất).'
+      parameters:
+        -
+          name: limit
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '30'
+        -
+          name: group
+          in: query
+          required: false
+          schema:
+            type: string
+          example: booking
+        -
+          name: unread
+          in: query
+          required: false
+          schema:
+            type: string
+          example: 'true'
+        -
+          name: X-Branch-Id
+          in: header
+          required: false
+          schema:
+            type: integer
+          description: 'Chi nhánh đang thao tác. `admin` có thể gửi bất kỳ chi nhánh nào; `employee`/`branch_manager` bị khoá vào chi nhánh của mình. Bỏ trống thì dùng chi nhánh của tài khoản. Chỉ tài khoản nhân viên được gửi header này — tài khoản `customer` gửi sẽ nhận 403.'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/inbox/read:
+    put:
+      tags:
+        - '27 · Inbox (thông báo của nhân sự — admin / quản lý / nhân viên)'
+      summary: 'Đánh dấu đã đọc hết'
+      operationId: put_inbox_read
+      description: 'Đưa mốc đã xem của người gọi lên thông báo mới nhất họ đang thấy; không bao giờ lùi.'
+      parameters:
+        -
+          name: X-Branch-Id
+          in: header
+          required: false
+          schema:
+            type: integer
+          description: 'Chi nhánh đang thao tác. `admin` có thể gửi bất kỳ chi nhánh nào; `employee`/`branch_manager` bị khoá vào chi nhánh của mình. Bỏ trống thì dùng chi nhánh của tài khoản. Chỉ tài khoản nhân viên được gửi header này — tài khoản `customer` gửi sẽ nhận 403.'
       responses:
         '200':
           $ref: '#/components/responses/Success'

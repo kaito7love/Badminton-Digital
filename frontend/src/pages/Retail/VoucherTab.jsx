@@ -3,6 +3,7 @@ import { Modal, Badge } from '../../components/UIComponents';
 import { voucherService } from '../../services/apiServices';
 import { formatDate } from '../../utils/datetime';
 import { useBranch } from '../../contexts/BranchContext';
+import { toast } from '../../utils/toast';
 
 const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + 'đ';
 
@@ -63,7 +64,7 @@ export default function VoucherTab() {
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!form.code.trim() || !(Number(form.discountValue) > 0)) {
-      alert('Cần mã và giá trị giảm hợp lệ');
+      toast.warning('Cần mã và giá trị giảm hợp lệ');
       return;
     }
     setSaving(true);
@@ -82,7 +83,7 @@ export default function VoucherTab() {
       setIsModalOpen(false);
       await load();
     } catch (err) {
-      alert(err.response?.data?.errors?.[0]?.message || err.response?.data?.message || 'Lỗi tạo mã giảm giá');
+      toast.error(err.response?.data?.errors?.[0]?.message || err.response?.data?.message || 'Lỗi tạo mã giảm giá');
     } finally {
       setSaving(false);
     }
@@ -94,7 +95,7 @@ export default function VoucherTab() {
       await voucherService.deactivate(voucher.id);
       await load();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi ngừng áp dụng mã');
+      toast.error(err.response?.data?.message || 'Lỗi ngừng áp dụng mã');
     }
   };
 
@@ -103,7 +104,7 @@ export default function VoucherTab() {
       await voucherService.update(voucher.id, { isActive: true });
       await load();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi kích hoạt lại mã');
+      toast.error(err.response?.data?.message || 'Lỗi kích hoạt lại mã');
     }
   };
 

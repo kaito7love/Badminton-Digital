@@ -5,6 +5,7 @@ import { formatDate } from '../../utils/datetime';
 import { PASSWORD_MIN_LENGTH, PASSWORD_HINT } from '../../utils/passwordRules';
 import { serverMessage } from '../../utils/serverMessage';
 import CustomerRatingButton from '../../features/competition/components/CustomerRatingButton';
+import { toast } from '../../utils/toast';
 
 const formatMoney = (n) => {
   if (n == null) return '₫0';
@@ -93,7 +94,7 @@ export default function CustomersPage() {
       setIsModalOpen(false);
       fetchCustomers(search, page);
     } catch (err) {
-      alert(serverMessage(err, 'Lỗi lưu thông tin khách hàng'));
+      toast.error(serverMessage(err, 'Lỗi lưu thông tin khách hàng'));
     }
   };
 
@@ -111,10 +112,10 @@ export default function CustomersPage() {
     if (!confirmed) return;
     try {
       await customerService.mergeIntoAccount(customer.id, account.customerId);
-      alert(`Đã gộp hồ sơ vào tài khoản "${account.fullName}".`);
+      toast.success(`Đã gộp hồ sơ vào tài khoản "${account.fullName}".`);
       fetchCustomers(search, page);
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi gộp hồ sơ');
+      toast.error(err.response?.data?.message || 'Lỗi gộp hồ sơ');
     }
   };
 
@@ -124,7 +125,7 @@ export default function CustomersPage() {
       await customerService.deleteCustomer(id);
       fetchCustomers(search, page);
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi xóa khách hàng');
+      toast.error(err.response?.data?.message || 'Lỗi xóa khách hàng');
     }
   };
 

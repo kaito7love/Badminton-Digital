@@ -1,0 +1,9 @@
+Lần quét 1: số lịch được nhắc (mong đợi 1)                     1
+Thông báo nhắc mới tạo (mong đợi 1)                            1
+Nội dung                                                       Sắp tới giờ chơi | Sân số 1 (Thường) · 18/11/2026 · 21:06–22:06 sắp bắt đầu. Hẹn gặp bạn tại sân!
+reminder_sent_at — inWindow                                    ĐÃ ĐÁNH DẤU
+reminder_sent_at — tooFar                                      null
+reminder_sent_at — justBooked                                  null
+reminder_sent_at — pending                                     null
+Lần quét 2 ngay sau đó: số lịch được nhắc (mong đợi 0)         0
+Quét sau 3 giờ: lịch "tooFar" (còn 2 giờ) được nhắc (mong đợi 1) 1

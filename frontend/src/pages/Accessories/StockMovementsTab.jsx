@@ -3,6 +3,7 @@ import { Modal, Table, Badge, Pagination } from '../../components/UIComponents';
 import { accessoryService, inventoryService } from '../../services/apiServices';
 import { formatDateTime } from '../../utils/datetime';
 import { useBranch } from '../../contexts/BranchContext';
+import { toast } from '../../utils/toast';
 
 const TYPE_LABELS = {
   opening_balance: 'Số dư đầu kỳ',
@@ -92,7 +93,7 @@ export default function StockMovementsTab() {
   const handleSubmitAdjustment = async (e) => {
     e.preventDefault();
     if (!adjustForm.extraId) {
-      alert('Chọn sản phẩm cần điều chỉnh');
+      toast.warning('Chọn sản phẩm cần điều chỉnh');
       return;
     }
     setSubmitting(true);
@@ -107,7 +108,7 @@ export default function StockMovementsTab() {
       setPage(1);
       await fetchMovements(filters, 1);
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi ghi nhận điều chỉnh kho');
+      toast.error(err.response?.data?.message || 'Lỗi ghi nhận điều chỉnh kho');
     } finally {
       setSubmitting(false);
     }

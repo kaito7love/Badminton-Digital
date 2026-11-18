@@ -212,6 +212,21 @@ export const activityLogService = {
   list: (params) => apiClient.get('/activity-logs', { params }),
 };
 
+// ─── Inbox (thông báo của nhân sự — kế hoạch 44, phần B) ─────────
+export const inboxService = {
+  list: (params) => apiClient.get('/inbox', { params }),
+  markRead: () => apiClient.put('/inbox/read'),
+};
+
+// ─── Audit (Nhật ký hệ thống, chỉ admin — kế hoạch 44) ─────────────
+export const auditService = {
+  list: (params) => apiClient.get('/audit/logs', { params }),
+  get: (id) => apiClient.get(`/audit/logs/${id}`),
+  facets: () => apiClient.get('/audit/facets'),
+  summary: () => apiClient.get('/audit/summary'),
+  exportCsv: (params) => apiClient.get('/audit/export', { params, responseType: 'blob' }),
+};
+
 // ─── Reports ─────────────────────────────────────────────────────
 export const reportService = {
   getDashboard: () => apiClient.get('/reports/dashboard'),

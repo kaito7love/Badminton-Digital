@@ -1,0 +1,45 @@
+{
+  "label": "sau",
+  "at": "2026-11-18T14:17:27.890Z",
+  "b1": {
+    "hopThoaiAlert": null,
+    "thongBaoTrongTrang": [
+      "Cần mã và giá trị giảm hợp lệ✕"
+    ]
+  },
+  "menu": {
+    "links": [
+      "📋Thông Báo",
+      "📋Nhật Ký Hoạt Động",
+      "📋Nhật Ký Hệ Thống",
+      "📋Thông Báo"
+    ],
+    "chuong": true
+  },
+  "auditPath": "/audit",
+  "auditHasTitle": false,
+  "b2": {
+    "thietBiA_saDangNhap": "/my-bookings",
+    "thietBiB_saDangNhap": "/my-bookings",
+    "thietBiA_sauKhiBDangNhap": "/my-bookings",
+    "thietBiA_conDangNhap": true
+  },
+  "b3": {
+    "lichTao": 293,
+    "quet": {
+      "hasReminders": true,
+      "reminded": 1
+    },
+    "thongBaoCuaKhach": [
+      "⏰ SẮP TỚI GIỜ CHƠI Sân số 1 (Thường) · 18/11/2026 · 22:18–23:18 sắp bắt đầu. Hẹn gặp bạn tại sân! Vừa xong",
+      "❌ CỬA HÀNG ĐÃ HUỶ LỊCH ĐẶT SÂN Sân số 1 (Thường) · 05/12/2026 · 06:00–07:00 đã được cửa hàng huỷ. Vui lòng liên hệ quầy nếu bạn cần hỗ trợ. 23 phút trước",
+      "❌ CỬA HÀNG ĐÃ HUỶ LỊCH ĐẶT SÂN Sân số 1 (Thường) · 04/12/2026 · 06:00–07:00 đã được cửa hàng huỷ. Vui lòng liên hệ quầy nếu bạn cần hỗ trợ. 23 phút trước",
+      "❌ CỬA HÀNG ĐÃ HUỶ LỊCH ĐẶT SÂN Sân số 1 (Thường) · 30/11/2026 · 06:00–07:00 đã được cửa hàng huỷ. Vui lòng liên hệ quầy nếu bạn cần hỗ trợ. 23 phút trước",
+      "❌ CỬA HÀNG ĐÃ HUỶ LỊCH ĐẶT SÂN Sân số 1 (Thường) · 05/12/2026 · 06:00–07:00 đã được cửa hàng huỷ. Vui lòng liên hệ quầy nếu bạn cần hỗ trợ. 27 phút trước"
+    ]
+  },
+  "chuongNhanVien": {
+    "coChuong": true,
+    "chamDo": "3"
+  }
+}

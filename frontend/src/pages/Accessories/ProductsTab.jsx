@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Pagination } from '../../components/UIComponents';
 import { accessoryService } from '../../services/apiServices';
+import { toast } from '../../utils/toast';
 
 const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n)) + 'đ';
 
@@ -84,7 +85,7 @@ export default function ProductsTab({ onGoToReceiving }) {
       setIsModalOpen(false);
       fetchAccessories();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi lưu phụ kiện');
+      toast.error(err.response?.data?.message || 'Lỗi lưu phụ kiện');
     }
   };
 
@@ -94,7 +95,7 @@ export default function ProductsTab({ onGoToReceiving }) {
       await accessoryService.deleteAccessory(id);
       fetchAccessories();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi xóa phụ kiện');
+      toast.error(err.response?.data?.message || 'Lỗi xóa phụ kiện');
     }
   };
 
