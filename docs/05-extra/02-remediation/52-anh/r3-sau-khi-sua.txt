@@ -1,0 +1,22 @@
+# R3 sau khi sửa (B2): 2026-11-18 20:30:22  base=http://localhost:5072/api/v1
+
+## 1. Thiết bị A đăng nhập (khách 0903333333)
+access token: eyJhbGciOiJIUzI1NiIs…  refresh token: eyJhbGciOiJIUzI1NiIs…
+
+## 2. Thiết bị B đăng nhập cùng tài khoản
+access token: eyJhbGciOiJIUzI1NiIs…  refresh token: eyJhbGciOiJIUzI1NiIs…
+
+## 3. A gọi /auth/me bằng access token của mình  -> HTTP 200
+
+## 4. A làm mới phiên bằng refresh token của mình (trước khi sửa: 401)
+HTTP 200
+refresh token mới: eyJhbGciOiJIUzI1NiIs…
+
+## 5. B làm mới phiên bằng refresh token của mình  -> HTTP 200
+
+## 6. A đăng xuất
+logout A -> HTTP 200
+A /auth/me bằng access token cũ -> HTTP 401   (mong đợi 401)
+A refresh bằng token mới nhất -> HTTP 401   (mong đợi 401)
+B /auth/me vẫn dùng được -> HTTP 200   (mong đợi 200)
+B refresh vẫn dùng được -> HTTP 200   (mong đợi 200)

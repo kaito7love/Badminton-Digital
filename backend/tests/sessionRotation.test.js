@@ -8,7 +8,7 @@ process.env.JWT_ACCESS_SECRET = crypto.randomBytes(48).toString('hex');
 process.env.JWT_REFRESH_SECRET = crypto.randomBytes(48).toString('hex');
 
 const jwt = require('jsonwebtoken');
-const { User, sequelize } = require('../src/models');
+const { User, UserSession, sequelize } = require('../src/models');
 const AuthService = require('../src/services/AuthService');
 const authMiddleware = require('../src/middleware/authMiddleware');
 const {
@@ -36,47 +36,51 @@ describe('jwt — claim mới', () => {
   });
 });
 
-describe('AuthService.refreshAccessToken — xoay vòng và ân hạn', () => {
-  let updateSpy;
-  let findSpy;
+describe('AuthService.refreshAccessToken — xoay vòng và ân hạn trên từng phiên (B2)', () => {
+  let sessionUpdate;
+  const SID = 'sid-device-a';
 
-  // `users` là chuỗi trả lần lượt cho các lần findByPk
-  const stubUsers = (...users) => {
-    findSpy = jest.fn();
-    users.forEach((u) => findSpy.mockResolvedValueOnce(u));
-    jest.spyOn(User, 'scope').mockReturnValue({ findByPk: findSpy });
+  // Dựng user + phiên giả; `sessions` là chuỗi trả lần lượt cho các lần UserSession.findOne.
+  const stub = (user, ...sessions) => {
+    jest.spyOn(User, 'findByPk').mockResolvedValue(user);
+    const findOne = jest.spyOn(UserSession, 'findOne');
+    sessions.forEach((s) => findOne.mockResolvedValueOnce(s));
+    return findOne;
   };
+  const session = (overrides = {}) => ({
+    id: 11, sid: SID, userId: 7, refreshToken: null, previousRefreshToken: null, previousRefreshExpiresAt: null, ...overrides
+  });
+  const tokenOf = () => generateRefreshToken({ id: 7 }, SID);
 
-  beforeEach(() => { updateSpy = jest.spyOn(User, 'update').mockResolvedValue([1]); });
+  beforeEach(() => { sessionUpdate = jest.spyOn(UserSession, 'update').mockResolvedValue([1]); });
   afterEach(() => jest.restoreAllMocks());
 
-  test('token hiện tại → cấp cặp MỚI, ghi hash mới + chuyển hash cũ sang previous với hạn ~30 giây (so-và-đổi)', async () => {
-    const t0 = generateRefreshToken({ id: 7 });
-    const user = base({ refreshToken: hashRefreshToken(t0) });
-    stubUsers(user);
+  test('token hiện tại → cấp cặp MỚI cùng sid, ghi hash mới + chuyển hash cũ sang previous ~30 giây (so-và-đổi)', async () => {
+    const t0 = tokenOf();
+    stub(base(), session({ refreshToken: hashRefreshToken(t0) }));
 
     const before = Date.now();
     const result = await AuthService.refreshAccessToken(t0);
 
     expect(typeof result.accessToken).toBe('string');
-    expect(typeof result.refreshToken).toBe('string');
     expect(result.refreshToken).not.toBe(t0);
+    expect(jwt.decode(result.refreshToken).sid).toBe(SID);
+    expect(verifyAccessToken(result.accessToken).sid).toBe(SID);
 
-    const [values, options] = updateSpy.mock.calls[0];
+    const [values, options] = sessionUpdate.mock.calls[0];
     expect(values.refreshToken).toBe(hashRefreshToken(result.refreshToken));
     expect(values.previousRefreshToken).toBe(hashRefreshToken(t0));
     const graceMs = new Date(values.previousRefreshExpiresAt).getTime() - before;
     expect(graceMs).toBeGreaterThan(25 * 1000);
     expect(graceMs).toBeLessThanOrEqual(31 * 1000);
-    // compare-and-swap: chỉ ghi khi hash trong DB vẫn là hash vừa đọc
-    expect(options.where).toEqual({ id: 7, refreshToken: hashRefreshToken(t0) });
+    // compare-and-swap trên đúng dòng phiên: chỉ ghi khi hash trong DB vẫn là hash vừa đọc
+    expect(options.where).toEqual({ id: 11, refreshToken: hashRefreshToken(t0) });
   });
 
   test('token cũ trong ân hạn → CHỈ access token, không xoay, không trả refresh token', async () => {
-    const tOld = generateRefreshToken({ id: 7 });
-    const tNow = generateRefreshToken({ id: 7 });
-    stubUsers(base({
-      refreshToken: hashRefreshToken(tNow),
+    const tOld = tokenOf();
+    stub(base(), session({
+      refreshToken: hashRefreshToken(tokenOf()),
       previousRefreshToken: hashRefreshToken(tOld),
       previousRefreshExpiresAt: new Date(Date.now() + 10 * 1000)
     }));
@@ -85,39 +89,37 @@ describe('AuthService.refreshAccessToken — xoay vòng và ân hạn', () => {
 
     expect(typeof result.accessToken).toBe('string');
     expect(result.refreshToken).toBeUndefined();
-    expect(updateSpy).not.toHaveBeenCalled();
+    expect(sessionUpdate).not.toHaveBeenCalled();
   });
 
   test('token cũ QUÁ ân hạn → 401', async () => {
-    const tOld = generateRefreshToken({ id: 7 });
-    stubUsers(base({
-      refreshToken: hashRefreshToken(generateRefreshToken({ id: 7 })),
+    const tOld = tokenOf();
+    stub(base(), session({
+      refreshToken: hashRefreshToken(tokenOf()),
       previousRefreshToken: hashRefreshToken(tOld),
       previousRefreshExpiresAt: new Date(Date.now() - 1000)
     }));
     await expect(AuthService.refreshAccessToken(tOld)).rejects.toMatchObject({ statusCode: 401 });
-    expect(updateSpy).not.toHaveBeenCalled();
+    expect(sessionUpdate).not.toHaveBeenCalled();
   });
 
   test('token lạ (không phải hiện tại cũng không phải previous) → 401', async () => {
-    const stranger = generateRefreshToken({ id: 7 });
-    stubUsers(base({
-      refreshToken: hashRefreshToken(generateRefreshToken({ id: 7 })),
-      previousRefreshToken: hashRefreshToken(generateRefreshToken({ id: 7 })),
+    stub(base(), session({
+      refreshToken: hashRefreshToken(tokenOf()),
+      previousRefreshToken: hashRefreshToken(tokenOf()),
       previousRefreshExpiresAt: new Date(Date.now() + 10 * 1000)
     }));
-    await expect(AuthService.refreshAccessToken(stranger)).rejects.toMatchObject({ statusCode: 401 });
+    await expect(AuthService.refreshAccessToken(tokenOf())).rejects.toMatchObject({ statusCode: 401 });
   });
 
   test('thua cuộc đua so-và-đổi (update ảnh hưởng 0 dòng) → rơi về ân hạn thay vì 500/401', async () => {
-    const t0 = generateRefreshToken({ id: 7 });
-    const winnerToken = generateRefreshToken({ id: 7 });
-    // lần đọc 1: token ta đưa còn là hiện tại; lần đọc 2 (sau khi thua): đã bị đối thủ xoay → t0 thành previous
-    stubUsers(
-      base({ refreshToken: hashRefreshToken(t0) }),
-      base({ refreshToken: hashRefreshToken(winnerToken), previousRefreshToken: hashRefreshToken(t0), previousRefreshExpiresAt: new Date(Date.now() + 20 * 1000) })
-    );
-    updateSpy.mockResolvedValueOnce([0]);
+    const t0 = tokenOf();
+    const winnerToken = tokenOf();
+    // đọc 1: token ta đưa còn là hiện tại; đọc 2 (sau khi thua): đã bị đối thủ xoay → t0 thành previous
+    stub(base(),
+      session({ refreshToken: hashRefreshToken(t0) }),
+      session({ refreshToken: hashRefreshToken(winnerToken), previousRefreshToken: hashRefreshToken(t0), previousRefreshExpiresAt: new Date(Date.now() + 20 * 1000) }));
+    sessionUpdate.mockResolvedValueOnce([0]);
 
     const result = await AuthService.refreshAccessToken(t0);
 
@@ -126,49 +128,138 @@ describe('AuthService.refreshAccessToken — xoay vòng và ân hạn', () => {
   });
 
   test('tài khoản bị khoá → 401 ngay cả khi token đúng', async () => {
-    const t0 = generateRefreshToken({ id: 7 });
-    stubUsers(base({ isActive: false, refreshToken: hashRefreshToken(t0) }));
+    const t0 = tokenOf();
+    stub(base({ isActive: false }), session({ refreshToken: hashRefreshToken(t0) }));
     await expect(AuthService.refreshAccessToken(t0)).rejects.toMatchObject({ statusCode: 401 });
   });
 
+  test('phiên đã bị xoá (đăng xuất thiết bị đó) → 401', async () => {
+    stub(base(), null);
+    await expect(AuthService.refreshAccessToken(tokenOf())).rejects.toMatchObject({ statusCode: 401 });
+  });
+
+  test('refresh token của bản cũ (không có sid) không còn được nhận → 401, không đụng DB', async () => {
+    const findUser = jest.spyOn(User, 'findByPk');
+    await expect(AuthService.refreshAccessToken(generateRefreshToken({ id: 7 }))).rejects.toMatchObject({ statusCode: 401 });
+    expect(findUser).not.toHaveBeenCalled();
+  });
+
   test('access token cấp ra mang tokenVersion hiện tại của user', async () => {
-    const t0 = generateRefreshToken({ id: 7 });
-    stubUsers(base({ tokenVersion: 4, refreshToken: hashRefreshToken(t0) }));
+    const t0 = tokenOf();
+    stub(base({ tokenVersion: 4 }), session({ refreshToken: hashRefreshToken(t0) }));
     const { accessToken } = await AuthService.refreshAccessToken(t0);
     expect(verifyAccessToken(accessToken).tv).toBe(4);
   });
 });
 
-describe('logout / đổi mật khẩu tăng token_version và xoá ân hạn', () => {
+describe('createSession — mỗi thiết bị một phiên', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  test('logout: refreshToken, previous_* về null và token_version tăng 1', async () => {
-    const updateSpy = jest.spyOn(User, 'update').mockResolvedValue([1]);
-    await AuthService.logout(7);
-    const [values, options] = updateSpy.mock.calls[0];
-    expect(values.refreshToken).toBeNull();
-    expect(values.previousRefreshToken).toBeNull();
-    expect(values.previousRefreshExpiresAt).toBeNull();
-    expect(values.tokenVersion).toBeDefined();
-    expect(options).toEqual({ where: { id: 7 } });
-    expect(String(values.tokenVersion.val || values.tokenVersion)).toMatch(/token_version\s*\+\s*1/);
+  test('tạo dòng phiên với hash của refresh token mang đúng sid; cắt user-agent/ip', async () => {
+    const create = jest.spyOn(UserSession, 'create').mockResolvedValue({});
+    jest.spyOn(UserSession, 'findAll').mockResolvedValue([]);
+    const { sid, refreshToken } = await AuthService.createSession({ id: 7 }, { userAgent: 'x'.repeat(400), ip: '1.2.3.4' });
+    expect(jwt.decode(refreshToken).sid).toBe(sid);
+    const row = create.mock.calls[0][0];
+    expect(row.sid).toBe(sid);
+    expect(row.userId).toBe(7);
+    expect(row.refreshToken).toBe(hashRefreshToken(refreshToken));
+    expect(row.userAgent).toHaveLength(255);
+    expect(row.ip).toBe('1.2.3.4');
   });
 
-  test('đổi mật khẩu: token_version + 1, previous_* xoá, access token trả về mang version MỚI', async () => {
+  test('hai lần đăng nhập → hai sid khác nhau (không ghi đè nhau)', async () => {
+    jest.spyOn(UserSession, 'create').mockResolvedValue({});
+    jest.spyOn(UserSession, 'findAll').mockResolvedValue([]);
+    const a = await AuthService.createSession({ id: 7 });
+    const b = await AuthService.createSession({ id: 7 });
+    expect(a.sid).not.toBe(b.sid);
+  });
+
+  test('vượt trần 10 phiên → xoá các phiên dùng lâu nhất', async () => {
+    jest.spyOn(UserSession, 'create').mockResolvedValue({});
+    const findAll = jest.spyOn(UserSession, 'findAll').mockResolvedValue([{ id: 91 }, { id: 92 }]);
+    const destroy = jest.spyOn(UserSession, 'destroy').mockResolvedValue(2);
+    await AuthService.createSession({ id: 7 });
+    expect(findAll.mock.calls[0][0]).toMatchObject({ where: { userId: 7 }, offset: 10, order: [['lastUsedAt', 'DESC'], ['id', 'DESC']] });
+    expect(destroy).toHaveBeenCalledWith({ where: { id: [91, 92] } });
+  });
+
+  test('purgeExpiredSessions: xoá phiên không dùng quá 8 ngày', async () => {
+    const destroy = jest.spyOn(UserSession, 'destroy').mockResolvedValue(3);
+    const now = new Date('2026-11-18T00:00:00Z');
+    expect(await AuthService.purgeExpiredSessions(now)).toBe(3);
+    const cutoff = destroy.mock.calls[0][0].where.lastUsedAt[require('sequelize').Op.lt];
+    expect(new Date(cutoff).toISOString()).toBe('2026-11-10T00:00:00.000Z');
+  });
+});
+
+describe('logout / đổi mật khẩu thu hồi đúng phạm vi (B2)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  test('logout: chỉ xoá phiên CỦA THIẾT BỊ NÀY, không tăng token_version, không đụng users', async () => {
+    const destroy = jest.spyOn(UserSession, 'destroy').mockResolvedValue(1);
+    const userUpdate = jest.spyOn(User, 'update').mockResolvedValue([1]);
+    await AuthService.logout(7, 'sid-a');
+    expect(destroy).toHaveBeenCalledWith({ where: { userId: 7, sid: 'sid-a' } });
+    expect(userUpdate).not.toHaveBeenCalled();
+  });
+
+  test('logout bằng access token cũ không có sid → không xoá gì, không lỗi', async () => {
+    const destroy = jest.spyOn(UserSession, 'destroy').mockResolvedValue(0);
+    await expect(AuthService.logout(7, null)).resolves.toMatchObject({ message: expect.any(String) });
+    expect(destroy).not.toHaveBeenCalled();
+  });
+
+  test('đổi mật khẩu: token_version + 1, xoá MỌI phiên cũ, mở phiên mới cho thiết bị đang đổi (access token mang version MỚI + sid mới)', async () => {
     const bcrypt = require('bcrypt');
     const hash = await bcrypt.hash('Cu@123456xyz', 4);
     jest.spyOn(User, 'scope').mockReturnValue({
       findByPk: jest.fn().mockResolvedValue(base({ tokenVersion: 2, passwordHash: hash, phone: '0911111111' }))
     });
-    const updateSpy = jest.spyOn(User, 'update').mockResolvedValue([1]);
+    const userUpdate = jest.spyOn(User, 'update').mockResolvedValue([1]);
+    const destroy = jest.spyOn(UserSession, 'destroy').mockResolvedValue(3);
+    jest.spyOn(UserSession, 'create').mockResolvedValue({});
+    jest.spyOn(UserSession, 'findAll').mockResolvedValue([]);
 
     const result = await AuthService.changePassword(7, { oldPassword: 'Cu@123456xyz', newPassword: 'Tr0ng-Ngay-M@i-9' });
 
-    const [values] = updateSpy.mock.calls[0];
-    expect(values.tokenVersion).toBe(3);
-    expect(values.previousRefreshToken).toBeNull();
-    expect(values.refreshToken).toBe(hashRefreshToken(result.refreshToken));
-    expect(verifyAccessToken(result.accessToken).tv).toBe(3);
+    expect(userUpdate.mock.calls[0][0].tokenVersion).toBe(3);
+    expect(destroy).toHaveBeenCalledWith({ where: { userId: 7 } });
+    const claims = verifyAccessToken(result.accessToken);
+    expect(claims.tv).toBe(3);
+    expect(claims.sid).toBe(jwt.decode(result.refreshToken).sid);
+  });
+});
+
+describe('authMiddleware — kiểm phiên theo sid (B2)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const run = (user, token) => {
+    jest.spyOn(User, 'findByPk').mockResolvedValue(user);
+    const app = express();
+    app.get('/me', authMiddleware, (req, res) => res.json({ ok: true, sid: req.sessionId || null }));
+    return request(app).get('/me').set('Authorization', `Bearer ${token}`);
+  };
+
+  test('token có sid và phiên còn → qua, req.sessionId có giá trị', async () => {
+    jest.spyOn(UserSession, 'count').mockResolvedValue(1);
+    const res = await run(base(), generateAccessToken(base(), 'sid-a'));
+    expect(res.status).toBe(200);
+    expect(res.body.sid).toBe('sid-a');
+  });
+
+  test('token có sid nhưng phiên đã bị xoá → 401 ngay', async () => {
+    jest.spyOn(UserSession, 'count').mockResolvedValue(0);
+    const res = await run(base(), generateAccessToken(base(), 'sid-a'));
+    expect(res.status).toBe(401);
+  });
+
+  test('token cũ không có sid → chỉ kiểm tv, không truy vấn phiên', async () => {
+    const count = jest.spyOn(UserSession, 'count');
+    const res = await run(base(), generateAccessToken(base()));
+    expect(res.status).toBe(200);
+    expect(count).not.toHaveBeenCalled();
   });
 });
 

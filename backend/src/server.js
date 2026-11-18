@@ -11,6 +11,7 @@ const OnlineOrderService = require('./services/OnlineOrderService');
 const SalesOrderService = require('./services/SalesOrderService');
 const BookingService = require('./services/BookingService');
 const NotificationService = require('./services/NotificationService');
+const AuthService = require('./services/AuthService');
 const { resolveCorsOrigin, resolveTrustProxy, resolveBuildVersion } = require('./utils/serverConfig');
 const { createFrontendHandlers } = require('./utils/frontendStatic');
 const { securityHeaders, apiNoStore } = require('./utils/securityHeaders');
@@ -191,6 +192,10 @@ setInterval(() => {
   // Lịch đặt sân chờ duyệt quá hạn của khách (báo cáo 40, F3b) — xem BookingService.expireStalePendingBookings.
   BookingService.expireStalePendingBookings().catch((err) => {
     console.error('❌ Lỗi khi huỷ lịch đặt sân quá hạn chờ duyệt:', err.message);
+  });
+  // Dọn phiên đăng nhập bỏ quên (không dùng > 8 ngày) — kế hoạch 50, B2.
+  AuthService.purgeExpiredSessions().catch((err) => {
+    console.error('❌ Lỗi khi dọn phiên đăng nhập cũ:', err.message);
   });
   // Dọn thông báo cũ của khách (đã đọc > 30 ngày, mọi thông báo > 90 ngày) — kế hoạch 43.
   NotificationService.purgeOld().catch((err) => {

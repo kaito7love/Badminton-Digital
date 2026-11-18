@@ -1,5 +1,6 @@
 const bcrypt = require("bcrypt");
-const { User, Role, Employee, Customer, Branch, sequelize } = require("../models");
+const { Op } = require("sequelize");
+const { User, UserSession, Role, Employee, Customer, Branch, sequelize } = require("../models");
 const {
   generateAccessToken,
   generateRefreshToken,
@@ -22,6 +23,11 @@ const { assertPassword } = require("../utils/passwordPolicy");
 // refresh cùng lúc không đá nhau ra khỏi phiên (xem refreshAccessToken).
 const REFRESH_GRACE_MS = 30 * 1000;
 
+// B2: mỗi thiết bị một phiên. Quá trần thì phiên dùng lâu nhất bị bỏ; phiên không dùng quá chừng này ngày thì dọn
+// (refresh token sống 7 ngày kể từ lần xoay gần nhất, +1 ngày dự phòng lệch đồng hồ).
+const MAX_SESSIONS_PER_USER = 10;
+const SESSION_IDLE_PURGE_DAYS = 8;
+
 const TIMING_DUMMY_HASH = bcrypt.hashSync(require("crypto").randomBytes(16).toString("hex"), 10);
 
 // Model User mặc định không nạp passwordHash/refreshToken (defaultScope). Chỉ
@@ -30,13 +36,45 @@ const TIMING_DUMMY_HASH = bcrypt.hashSync(require("crypto").randomBytes(16).toSt
 
 class AuthService {
   /**
+   * Mở một phiên mới cho một thiết bị: ký refresh token mang `sid`, lưu sha256 của nó trên dòng `user_sessions`.
+   * `meta` (user-agent, IP) chỉ để người dùng nhận ra thiết bị — cắt ngắn, không dùng để xác thực.
+   * Vượt trần MAX_SESSIONS_PER_USER thì bỏ các phiên dùng lâu nhất.
+   */
+  static async createSession(user, { userAgent = null, ip = null } = {}) {
+    const sid = require("crypto").randomUUID();
+    const refreshToken = generateRefreshToken(user, sid);
+    await UserSession.create({
+      sid,
+      userId: user.id,
+      refreshToken: hashRefreshToken(refreshToken),
+      userAgent: userAgent ? String(userAgent).slice(0, 255) : null,
+      ip: ip ? String(ip).slice(0, 64) : null,
+      lastUsedAt: new Date(),
+    });
+    const stale = await UserSession.findAll({
+      where: { userId: user.id },
+      attributes: ["id"],
+      order: [["lastUsedAt", "DESC"], ["id", "DESC"]],
+      offset: MAX_SESSIONS_PER_USER,
+    });
+    if (stale.length) await UserSession.destroy({ where: { id: stale.map((row) => row.id) } });
+    return { sid, refreshToken };
+  }
+
+  /** Dọn phiên bỏ quên (gọi từ vòng quét 5 phút của server.js). */
+  static async purgeExpiredSessions(now = new Date()) {
+    const cutoff = new Date(now.getTime() - SESSION_IDLE_PURGE_DAYS * 24 * 3600 * 1000);
+    return UserSession.destroy({ where: { lastUsedAt: { [Op.lt]: cutoff } } });
+  }
+
+  /**
    * `identifier` nhận cả số điện thoại lẫn email trong cùng một ô. Khách đặt
    * sân online hầu như chỉ có số điện thoại, còn nhân viên đã quen dùng email —
    * bắt họ chọn tab trước khi gõ là thêm một bước không cần thiết.
    *
    * Tham số `email` vẫn được chấp nhận để không phá các chỗ gọi cũ.
    */
-  static async login({ identifier, email, password }) {
+  static async login({ identifier, email, password }, meta = {}) {
     const rawIdentity = String(identifier || email || "").trim();
     if (!rawIdentity) {
       const error = new Error("Vui lòng nhập số điện thoại hoặc email.");
@@ -84,19 +122,10 @@ class AuthService {
       throw error;
     }
 
-    const accessToken = generateAccessToken(user);
-    const refreshToken = generateRefreshToken(user);
-
-    // Update trực tiếp, không qua `user.save()`: model có `version: true`
-    // (optimistic locking), nên hai lần đăng nhập cùng tài khoản chạy song
-    // song (2 tab, 2 thiết bị) sẽ khiến request thứ hai ném OptimisticLockError
-    // không được bắt -> lọt ra HTTP 500. Không có lý do nghiệp vụ để coi đăng
-    // nhập đồng thời là xung đột cần chặn — "ai lưu sau thắng" là đúng cho
-    // refresh token.
-    await User.update(
-      { refreshToken: hashRefreshToken(refreshToken), previousRefreshToken: null, previousRefreshExpiresAt: null },
-      { where: { id: user.id } }
-    );
+    // B2: mỗi lần đăng nhập mở MỘT PHIÊN MỚI, không đụng các phiên khác — đăng nhập ở thiết bị B không còn làm
+    // refresh token của thiết bị A mất hiệu lực (báo cáo 47, R3; bằng chứng trước khi sửa: 49-anh/r3-*.txt).
+    const { sid, refreshToken } = await AuthService.createSession(user, meta);
+    const accessToken = generateAccessToken(user, sid);
 
     const userData = {
       id: user.id,
@@ -130,50 +159,54 @@ class AuthService {
       throw error;
     }
 
-    const user = await User.scope("withSecrets").findByPk(decoded.id, {
-      include: [{ model: Role, as: "role" }],
-    });
-
     const reject = () => {
       const error = new Error("Refresh Token không hợp lệ hoặc tài khoản đã bị khóa.");
       error.statusCode = 401;
       return error;
     };
-    if (!user || !user.isActive) throw reject();
+    // Refresh token không mang `sid` là token của bản cũ (một refresh token cho cả tài khoản): không còn được
+    // nhận — người dùng đăng nhập lại một lần sau khi nâng cấp.
+    if (!decoded.sid) throw reject();
 
-    // R3 — xoay vòng: mỗi lần refresh thành công cấp refresh token MỚI, token cũ chuyển sang `previous_*`.
-    if (refreshTokenMatches(refreshTokenInput, user.refreshToken)) {
-      const newRefreshToken = generateRefreshToken(user);
+    const user = await User.findByPk(decoded.id, { include: [{ model: Role, as: "role" }] });
+    if (!user || !user.isActive) throw reject();
+    const session = await UserSession.findOne({ where: { sid: decoded.sid, userId: user.id } });
+    if (!session) throw reject();
+
+    // R3 — xoay vòng TRÊN PHIÊN NÀY: mỗi lần refresh thành công cấp refresh token MỚI, token cũ chuyển sang `previous_*`.
+    if (refreshTokenMatches(refreshTokenInput, session.refreshToken)) {
+      const newRefreshToken = generateRefreshToken(user, session.sid);
       // So-và-đổi (compare-and-swap) trên chính hash vừa đọc: hai request cùng token chỉ MỘT bên xoay được.
-      const [rotated] = await User.update(
+      const [rotated] = await UserSession.update(
         {
           refreshToken: hashRefreshToken(newRefreshToken),
-          previousRefreshToken: user.refreshToken,
+          previousRefreshToken: session.refreshToken,
           previousRefreshExpiresAt: new Date(Date.now() + REFRESH_GRACE_MS),
+          lastUsedAt: new Date(),
         },
-        { where: { id: user.id, refreshToken: user.refreshToken } }
+        { where: { id: session.id, refreshToken: session.refreshToken } }
       );
       if (rotated === 1) {
-        return { accessToken: generateAccessToken(user), refreshToken: newRefreshToken };
+        return { accessToken: generateAccessToken(user, session.sid), refreshToken: newRefreshToken };
       }
       // Thua cuộc đua: một request khác vừa xoay. Token ta đưa giờ là `previous` → xét ân hạn bên dưới.
-      const fresh = await User.scope("withSecrets").findByPk(decoded.id, { include: [{ model: Role, as: "role" }] });
-      if (!fresh || !fresh.isActive) throw reject();
-      return AuthService.acceptPreviousRefreshToken(refreshTokenInput, fresh, reject);
+      const fresh = await UserSession.findOne({ where: { id: session.id } });
+      if (!fresh) throw reject();
+      return AuthService.acceptPreviousRefreshToken(refreshTokenInput, fresh, user, reject);
     }
 
-    return AuthService.acceptPreviousRefreshToken(refreshTokenInput, user, reject);
+    return AuthService.acceptPreviousRefreshToken(refreshTokenInput, session, user, reject);
   }
 
   /**
-   * Ân hạn: token ngay trước lần xoay gần nhất còn được đổi lấy access token mới trong REFRESH_GRACE_MS. Chỉ
-   * cấp access token, KHÔNG xoay tiếp và KHÔNG trả refresh token — bên thắng cuộc đã giữ token mới trong
+   * Ân hạn: token ngay trước lần xoay gần nhất của phiên còn được đổi lấy access token mới trong REFRESH_GRACE_MS.
+   * Chỉ cấp access token, KHÔNG xoay tiếp và KHÔNG trả refresh token — bên thắng cuộc đã giữ token mới trong
    * localStorage dùng chung của trình duyệt; quá ân hạn hoặc không khớp thì 401.
    */
-  static acceptPreviousRefreshToken(refreshTokenInput, user, reject) {
-    const withinGrace = user.previousRefreshExpiresAt && new Date(user.previousRefreshExpiresAt).getTime() > Date.now();
-    if (withinGrace && refreshTokenMatches(refreshTokenInput, user.previousRefreshToken)) {
-      return { accessToken: generateAccessToken(user) };
+  static acceptPreviousRefreshToken(refreshTokenInput, session, user, reject) {
+    const withinGrace = session.previousRefreshExpiresAt && new Date(session.previousRefreshExpiresAt).getTime() > Date.now();
+    if (withinGrace && refreshTokenMatches(refreshTokenInput, session.previousRefreshToken)) {
+      return { accessToken: generateAccessToken(user, session.sid) };
     }
     throw reject();
   }
@@ -205,22 +238,17 @@ class AuthService {
     return user;
   }
 
-  static async logout(userId) {
-    // R4: tăng token_version để access token đang lưu ở máy khách cũng mất hiệu lực ngay (không chờ hết 15 phút);
-    // R3: xoá cả `previous_*` — logout xong thì token cũ không còn ân hạn.
-    await User.update(
-      {
-        refreshToken: null,
-        previousRefreshToken: null,
-        previousRefreshExpiresAt: null,
-        tokenVersion: sequelize.literal('token_version + 1'),
-      },
-      { where: { id: userId } }
-    );
+  /**
+   * Đăng xuất MỘT thiết bị: xoá phiên của nó, nên access + refresh token của thiết bị đó mất hiệu lực ngay (R4) mà
+   * các thiết bị khác không bị ảnh hưởng. Access token cũ không có `sid` (cấp trước khi nâng cấp) thì không có phiên
+   * nào để xoá — refresh token tương ứng đã không còn dùng được.
+   */
+  static async logout(userId, sid = null) {
+    if (sid) await UserSession.destroy({ where: { userId, sid } });
     return { message: 'Đăng xuất thành công.' };
   }
 
-  static async changePassword(userId, { oldPassword, newPassword }) {
+  static async changePassword(userId, { oldPassword, newPassword }, meta = {}) {
     // Kèm role để access token mới mang đúng `role` như khi đăng nhập.
     const user = await User.scope("withSecrets").findByPk(userId, {
       include: [{ model: Role, as: "role" }],
@@ -247,31 +275,23 @@ class AuthService {
       assertPassword(newPassword, { phone: user.phone, email: user.email, fullName: user.fullName });
     }
 
-    // Đổi mật khẩu phải thu hồi mọi phiên cũ (R1, báo cáo 33): mỗi user chỉ có
-    // MỘT cột refreshToken nên ghi refresh token mới vào đây là vô hiệu refresh
-    // token của mọi thiết bị khác. Thiết bị đang đổi nhận cặp token mới để giữ
-    // phiên (giao diện hứa "vẫn giữ nguyên phiên đăng nhập này").
+    // Đổi mật khẩu phải thu hồi MỌI phiên cũ (R1, báo cáo 33) — xoá cả các thiết bị khác — rồi mở một phiên mới cho
+    // thiết bị đang đổi (giao diện hứa "vẫn giữ nguyên phiên đăng nhập này").
     //
-    // Update trực tiếp, không qua `user.save()`: cùng lý do với `login` — model có
-    // `version: true`, save() ném OptimisticLockError (→ 500) khi chạm một lần
-    // đăng nhập/refresh đồng thời.
+    // Update trực tiếp, không qua `user.save()`: model có `version: true`, save() ném OptimisticLockError (→ 500)
+    // khi chạm một lần đăng nhập/refresh đồng thời.
     //
     // R4: đồng thời tăng token_version — access token của các thiết bị khác (còn hạn ≤ 15 phút) mất hiệu lực
     // NGAY; thiết bị đang đổi nhận access token mang version mới nên không bị ảnh hưởng.
     const nextVersion = (Number(user.tokenVersion) || 0) + 1;
     const tokenSubject = { id: user.id, email: user.email, role: user.role, tokenVersion: nextVersion };
-    const accessToken = generateAccessToken(tokenSubject);
-    const refreshToken = generateRefreshToken(user);
     await User.update(
-      {
-        passwordHash: await bcrypt.hash(newPassword, 10),
-        refreshToken: hashRefreshToken(refreshToken),
-        previousRefreshToken: null,
-        previousRefreshExpiresAt: null,
-        tokenVersion: nextVersion,
-      },
+      { passwordHash: await bcrypt.hash(newPassword, 10), tokenVersion: nextVersion },
       { where: { id: user.id } }
     );
+    await UserSession.destroy({ where: { userId: user.id } });
+    const { sid, refreshToken } = await AuthService.createSession(user, meta);
+    const accessToken = generateAccessToken(tokenSubject, sid);
 
     return { message: "Đổi mật khẩu thành công.", accessToken, refreshToken };
   }
@@ -343,11 +363,9 @@ class AuthService {
     assertPassword(newPassword, { phone: user.phone, email: user.email, fullName: user.fullName });
 
     user.passwordHash = await bcrypt.hash(newPassword, 10);
-    user.refreshToken = null; // đăng xuất mọi phiên đang mở
-    user.previousRefreshToken = null; // R3: không còn ân hạn cho token cũ
-    user.previousRefreshExpiresAt = null;
     user.tokenVersion = (Number(user.tokenVersion) || 0) + 1; // R4: access token đang lưu mất hiệu lực ngay
     await user.save();
+    await UserSession.destroy({ where: { userId: user.id } }); // đăng xuất mọi thiết bị
 
     return { message: "Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại." };
   }
@@ -358,7 +376,7 @@ class AuthService {
    * Tài khoản luôn nhận một hồ sơ khách hàng mới. Số đã có hồ sơ tại quầy thì
    * hồ sơ đó KHÔNG được gắn tự động — lý do ở ngay chỗ tạo hồ sơ bên dưới.
    */
-  static async register({ fullName, phone, email = null, password }) {
+  static async register({ fullName, phone, email = null, password }, meta = {}) {
     const normalizedPhone = normalizePhone(phone);
     if (!isValidPhone(normalizedPhone)) {
       const error = new Error("Số điện thoại không hợp lệ.");
@@ -446,12 +464,8 @@ class AuthService {
 
       await transaction.commit();
 
-      const accessToken = generateAccessToken(user);
-      const refreshToken = generateRefreshToken(user);
-      await User.update(
-        { refreshToken: hashRefreshToken(refreshToken) },
-        { where: { id: user.id } }
-      );
+      const { sid, refreshToken } = await AuthService.createSession(user, meta);
+      const accessToken = generateAccessToken(user, sid);
 
       return {
         user: {
