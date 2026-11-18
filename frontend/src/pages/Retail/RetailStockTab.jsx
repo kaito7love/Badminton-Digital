@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Pagination } from '../../components/UIComponents';
 import { productService, supplierService, goodsReceiptService, inventoryService } from '../../services/apiServices';
+import { toast } from '../../utils/toast';
 
 const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + 'đ';
 
@@ -83,7 +84,7 @@ export default function RetailStockTab() {
     e.preventDefault();
     const validLines = lines.filter((l) => l.productVariantId && Number(l.quantity) > 0);
     if (validLines.length === 0) {
-      alert('Cần ít nhất 1 dòng sản phẩm hợp lệ');
+      toast.warning('Cần ít nhất 1 dòng sản phẩm hợp lệ');
       return;
     }
     setSubmitting(true);
@@ -103,7 +104,7 @@ export default function RetailStockTab() {
       setPage(1);
       await loadStocks(1);
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi tạo phiếu nhập kho');
+      toast.error(err.response?.data?.message || 'Lỗi tạo phiếu nhập kho');
     } finally {
       setSubmitting(false);
     }

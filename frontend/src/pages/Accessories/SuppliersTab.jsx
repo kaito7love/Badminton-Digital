@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Table, Pagination } from '../../components/UIComponents';
 import { supplierService } from '../../services/apiServices';
+import { toast } from '../../utils/toast';
 
 const emptyForm = { name: '', phone: '', email: '', address: '', taxCode: '', note: '' };
 
@@ -64,7 +65,7 @@ export default function SuppliersTab() {
       setIsModalOpen(false);
       fetchSuppliers();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi lưu nhà cung cấp');
+      toast.error(err.response?.data?.message || 'Lỗi lưu nhà cung cấp');
     }
   };
 
@@ -74,7 +75,7 @@ export default function SuppliersTab() {
       await supplierService.deleteSupplier(id);
       fetchSuppliers();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi xóa nhà cung cấp');
+      toast.error(err.response?.data?.message || 'Lỗi xóa nhà cung cấp');
     }
   };
 

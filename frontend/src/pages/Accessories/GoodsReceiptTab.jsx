@@ -3,6 +3,7 @@ import { Table, Pagination } from '../../components/UIComponents';
 import { accessoryService, supplierService, goodsReceiptService } from '../../services/apiServices';
 import { formatDateTime } from '../../utils/datetime';
 import { useBranch } from '../../contexts/BranchContext';
+import { toast } from '../../utils/toast';
 
 const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + 'đ';
 
@@ -76,7 +77,7 @@ export default function GoodsReceiptTab() {
     e.preventDefault();
     const validLines = lines.filter((l) => l.extraId && Number(l.quantity) > 0);
     if (validLines.length === 0) {
-      alert('Cần ít nhất 1 dòng sản phẩm hợp lệ');
+      toast.warning('Cần ít nhất 1 dòng sản phẩm hợp lệ');
       return;
     }
     setSubmitting(true);
@@ -94,7 +95,7 @@ export default function GoodsReceiptTab() {
       setReceiptsPage(1);
       await loadReceipts(1);
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi tạo phiếu nhập kho');
+      toast.error(err.response?.data?.message || 'Lỗi tạo phiếu nhập kho');
     } finally {
       setSubmitting(false);
     }

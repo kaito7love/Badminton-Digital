@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { publicService } from '../../services/apiServices';
 import { formatVnd, lookFor, variantLabel } from '../../utils/shop';
 import { roleOf } from '../../utils/roles';
+import { toast } from '../../utils/toast';
 
 /**
  * Giỏ hàng: chọn món nào mua chuyến này, sửa số lượng, rồi sang bước đặt đơn.
@@ -95,7 +96,7 @@ export default function CartPage() {
       return;
     }
     if (roleOf(user) !== 'customer') {
-      window.alert('Tài khoản nhân viên vui lòng bán hàng trong màn Bán Lẻ.');
+      toast.warning('Tài khoản nhân viên vui lòng bán hàng trong màn Bán Lẻ.');
       return;
     }
     navigate('/checkout');
