@@ -37,10 +37,10 @@ describe('buildNotification', () => {
 
 describe('normalizeNotificationPolicy', () => {
   test('mặc định bật; chỉ tắt khi false rõ ràng', () => {
-    expect(normalizeNotificationPolicy(undefined)).toEqual({ email: true });
-    expect(normalizeNotificationPolicy({})).toEqual({ email: true });
-    expect(normalizeNotificationPolicy({ email: false })).toEqual({ email: false });
-    expect(normalizeNotificationPolicy({ email: 'false' })).toEqual({ email: false });
-    expect(normalizeNotificationPolicy({ email: 'yes' })).toEqual({ email: true });
+    expect(normalizeNotificationPolicy(undefined)).toMatchObject({ email: true });
+    expect(normalizeNotificationPolicy({})).toMatchObject({ email: true });
+    expect(normalizeNotificationPolicy({ email: false })).toMatchObject({ email: false });
+    expect(normalizeNotificationPolicy({ email: 'false' })).toMatchObject({ email: false });
+    expect(normalizeNotificationPolicy({ email: 'yes' })).toMatchObject({ email: true });
   });
 });

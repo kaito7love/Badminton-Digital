@@ -35,7 +35,8 @@ const ICONS = {
   'booking.confirmed': '✅',
   'booking.expired': '⌛',
   'booking.cancelled_by_staff': '❌',
-  'booking.rescheduled': '🔄'
+  'booking.rescheduled': '🔄',
+  'booking.reminder': '⏰'
 };
 
 export const typeIcon = (type) => ICONS[type] || '🔔';

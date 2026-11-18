@@ -499,6 +499,8 @@ class BookingService {
       if (slotOf(oldValues) !== slotOf(updated)) {
         const previous = await NotificationService.describeSlot(oldValues, { transaction });
         notified = await NotificationService.notifyBooking(NotificationService.TYPES.RESCHEDULED, updated, { transaction, previous });
+        // Khung giờ mới thì được nhắc lại (kế hoạch 51).
+        if (updated.reminderSentAt) await updated.update({ reminderSentAt: null }, { transaction });
       }
       await transaction.commit();
       BookingService.notifyChanged(updated);

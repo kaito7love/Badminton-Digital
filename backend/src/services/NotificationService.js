@@ -1,5 +1,7 @@
 const { Op } = require('sequelize');
-const { CustomerNotification, Customer, User, Court } = require('../models');
+const { CustomerNotification, Customer, User, Court, Booking, Branch, sequelize } = require('../models');
+const { isReminderDue } = require('../utils/reminderPolicy');
+const { DEFAULT_TIMEZONE, localDateString } = require('../utils/dateTime');
 const SettingService = require('./SettingService');
 const { buildNotification, TYPES } = require('../utils/notificationMessages');
 const { isMailConfigured, sendBookingNotificationEmail } = require('../utils/mailer');
@@ -75,6 +77,60 @@ class NotificationService {
     }).catch((err) => {
       console.error(`[notification] Không gửi được email thông báo #${result.notification.id}:`, err.message);
     });
+  }
+
+  // ---- nhắc lịch (kế hoạch 51) ---------------------------------------------------------------------------
+
+  /**
+   * Nhắc khách trước giờ chơi. Gọi từ vòng quét 5 phút của server.js.
+   *
+   * Mỗi lịch được "chiếm" bằng UPDATE có điều kiện `reminder_sent_at IS NULL` — chỉ một tiến trình thắng, nên hai
+   * lần quét chồng nhau hay hai instance cũng không nhắc đôi. Thông báo ghi CÙNG transaction với cờ đã nhắc; email
+   * gửi sau commit, nuốt lỗi. Chỉ nhắc lịch `confirmed` của khách có tài khoản. Trả về số lịch đã nhắc.
+   */
+  static async sendDueReminders({ now = new Date(), batch = 500 } = {}) {
+    const { reminderMinutes } = await SettingService.getNotificationPolicy();
+    if (!(reminderMinutes > 0)) return 0;
+
+    // Lấy ngày hôm qua → ngày kia theo UTC để không sót lịch gần nửa đêm ở mọi múi giờ; lọc chính xác bên dưới.
+    const day = (offset) => localDateString(new Date(now.getTime() + offset * 24 * 3600 * 1000), 'UTC');
+    const candidates = await Booking.findAll({
+      where: { status: 'confirmed', reminderSentAt: null, bookingDate: { [Op.between]: [day(-1), day(2)] } },
+      order: [['bookingDate', 'ASC'], ['startTime', 'ASC']],
+      limit: batch
+    });
+    if (!candidates.length) return 0;
+
+    const branches = await Branch.findAll({ attributes: ['id', 'timezone'] });
+    const timezoneOf = new Map(branches.map((b) => [b.id, b.timezone || DEFAULT_TIMEZONE]));
+    let reminded = 0;
+
+    for (const candidate of candidates) {
+      const due = isReminderDue({
+        booking: candidate,
+        now,
+        timezone: timezoneOf.get(candidate.branchId) || DEFAULT_TIMEZONE,
+        minutes: reminderMinutes
+      });
+      if (!due) continue;
+
+      const transaction = await sequelize.transaction();
+      try {
+        const [claimed] = await Booking.update(
+          { reminderSentAt: now },
+          { where: { id: candidate.id, status: 'confirmed', reminderSentAt: null }, transaction, silent: true }
+        );
+        if (!claimed) { await transaction.rollback(); continue; }
+        const notified = await NotificationService.notifyBooking(TYPES.REMINDER, candidate, { transaction });
+        await transaction.commit();
+        NotificationService.deliverEmail(notified);
+        reminded += 1;
+      } catch (error) {
+        await transaction.rollback();
+        console.error(`[notification] Không nhắc được lịch #${candidate.id}:`, error.message);
+      }
+    }
+    return reminded;
   }
 
   // ---- phía khách đọc -------------------------------------------------------------------------------------

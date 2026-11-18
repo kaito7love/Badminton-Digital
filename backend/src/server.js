@@ -192,6 +192,10 @@ setInterval(() => {
   BookingService.expireStalePendingBookings().catch((err) => {
     console.error('❌ Lỗi khi huỷ lịch đặt sân quá hạn chờ duyệt:', err.message);
   });
+  // Nhắc khách trước giờ chơi (kế hoạch 51) — theo `notification_policy.reminderMinutes`.
+  NotificationService.sendDueReminders().catch((err) => {
+    console.error('❌ Lỗi khi nhắc lịch đặt sân:', err.message);
+  });
   // Dọn thông báo cũ của khách (đã đọc > 30 ngày, mọi thông báo > 90 ngày) — kế hoạch 43.
   NotificationService.purgeOld().catch((err) => {
     console.error('❌ Lỗi khi dọn thông báo cũ:', err.message);
