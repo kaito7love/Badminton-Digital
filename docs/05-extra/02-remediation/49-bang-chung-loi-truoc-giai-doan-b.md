@@ -46,6 +46,8 @@ Ghi chú: Chrome headless không vẽ hộp `alert` vào ảnh chụp, nên bằ
 
 ## 3. Quan sát chưa kết luận
 
+> **Chủ dự án (18/11/2026): trang Cài đặt hệ thống của admin chưa làm xong, bỏ qua.** Ảnh/log `alert` ở trên chỉ dùng để chứng minh cơ chế; trang Cài đặt (3 lời gọi) và thẻ "Giờ mở cửa" trống **không** tính vào phạm vi sửa. Còn 40 lời gọi ở 14 trang/tab.
+
 Ảnh trang Cài đặt cho thấy thẻ **"Giờ mở cửa" trống** trong DB tạm. Chưa biết do DB tạm thiếu `operating_hours` hay do giao diện không hiển thị khi thiếu. Chưa điều tra; sẽ kiểm tra trên DB seed sạch trước khi gọi là lỗi.
 
 ## 4. Chưa chụp

@@ -6,11 +6,13 @@
 
 Mục tiêu dự án: portfolio xin việc. Vì vậy ưu tiên các mục **demo được và kể được câu chuyện kỹ thuật**; thứ tự bên dưới theo cách đó.
 
+> **18/11/2026, chủ dự án:** B1 và B2 **để sau**; câu hỏi 1–2 bên dưới cũng để sau. Chưa chọn việc làm tiếp.
+
 ## Các mục (mỗi mục một nhánh riêng, tách từ nhánh backup)
 
 | # | Mục | Việc | Bằng chứng "xong" | Ước lượng |
 |---|---|---|---|---|
-| B1 | **N1 — bỏ `alert()`** | Thay 43 lời gọi ở 15 trang bằng `InlineNotice` + `utils/serverMessage.js` (đã có mẫu ở `/bookings`, `/my-bookings`). Làm `CartPage`, `OrderDetailPage` (phía khách) trước. Thêm luật ESLint `no-alert` ở mức `error` để không quay lại. | `grep` = 0 dòng; `npm run lint` 0 lỗi; chạy lại `chup-alert.js` → không có sự kiện hộp thoại, ảnh thấy thông báo trong trang; Vitest xanh | 1–2 ngày |
+| B1 | **N1 — bỏ `alert()`** | Thay 40 lời gọi ở 14 trang (**bỏ qua `SettingsPage`** — chủ dự án chưa làm trang đó) bằng `InlineNotice` + `utils/serverMessage.js` (đã có mẫu ở `/bookings`, `/my-bookings`). Làm `CartPage`, `OrderDetailPage` (phía khách) trước. Thêm luật ESLint `no-alert` ở mức `error` để không quay lại. | `grep` = 0 dòng; `npm run lint` 0 lỗi; chạy lại `chup-alert.js` → không có sự kiện hộp thoại, ảnh thấy thông báo trong trang; Vitest xanh | 1–2 ngày |
 | B2 | **R3 — nhiều thiết bị** | Bảng `user_sessions` (mỗi thiết bị một refresh token + user-agent + lần dùng cuối), giữ xoay vòng và cửa sổ ân hạn 30 s; đổi/đặt lại mật khẩu và đăng xuất-mọi-nơi thu hồi tất cả phiên; migration có `down`. | Lặp 4 bước ở 49 §1: bước 4 trả 200; test Jest cho 2 thiết bị, thu hồi, hết hạn; test bảo mật `npm run test:security` xanh | 3–4 ngày |
 | B3 | **I1 — nhắc lịch** | Email nhắc trước giờ chơi (cấu hình trong `notification_policy`), dùng hạ tầng SMTP và `NotificationService` có sẵn; có thể tắt từng khách. Màn hình chính sách đặt sân (đang chỉ sửa được qua `PUT /settings`) làm sau cùng, nếu còn thời gian. | Test đơn vị cho bộ chọn người cần nhắc (múi giờ chi nhánh, không nhắc hai lần); log gửi mail thật qua SMTP thử | 3–4 ngày |
 
