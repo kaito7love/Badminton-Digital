@@ -1,0 +1,5 @@
+# grep alert( sau B1 — 2026-11-18 20:12:14 — commit trước khi ghi: 7155758
+$ grep -rn "alert(" frontend/src --include=*.jsx | grep -v InlineNotice
+frontend/src/pages/Settings/SettingsPage.jsx:39:      alert('Mức giảm giá tay tối đa của nhân viên phải là số từ 0 đến 100.');
+frontend/src/pages/Settings/SettingsPage.jsx:48:      alert('Đã lưu cài đặt thành công!');
+frontend/src/pages/Settings/SettingsPage.jsx:50:      alert(err.response?.data?.errors?.[0]?.message || err.response?.data?.message || 'Lỗi lưu cài đặt');

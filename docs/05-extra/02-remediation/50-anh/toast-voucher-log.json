@@ -1,0 +1,10 @@
+[
+  {
+    "at": "2026-11-18T13:11:58.946Z",
+    "url": "http://localhost:5174/retail (tab Mã giảm giá, modal Thêm mã, gửi form trống, bỏ kiểm tra HTML)",
+    "dialog": null,
+    "toasts": [
+      "Cần mã và giá trị giảm hợp lệ✕"
+    ]
+  }
+]

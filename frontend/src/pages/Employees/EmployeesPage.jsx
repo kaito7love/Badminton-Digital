@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { roleOf, canManageStaff } from '../../utils/roles';
 import { PASSWORD_MIN_LENGTH, PASSWORD_HINT } from '../../utils/passwordRules';
 import { serverMessage } from '../../utils/serverMessage';
+import { toast } from '../../utils/toast';
 
 // Nhãn cho những tài khoản không phải nhân viên thường, để người xem hiểu vì
 // sao thẻ đó không có nút sửa/xoá.
@@ -101,7 +102,7 @@ export default function EmployeesPage() {
       setIsModalOpen(false);
       fetchEmployees();
     } catch (err) {
-      alert(serverMessage(err, 'Lỗi lưu thông tin nhân viên'));
+      toast.error(serverMessage(err, 'Lỗi lưu thông tin nhân viên'));
     }
   };
 
@@ -111,7 +112,7 @@ export default function EmployeesPage() {
       await employeeService.deleteEmployee(id);
       fetchEmployees();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi xóa nhân viên');
+      toast.error(err.response?.data?.message || 'Lỗi xóa nhân viên');
     }
   };
 

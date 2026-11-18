@@ -3,6 +3,7 @@ import { productCategoryService, productService, publicService, salesOrderServic
 import { useAuth } from '../../contexts/AuthContext';
 import { useBranch } from '../../contexts/BranchContext';
 import { roleOf } from '../../utils/roles';
+import { toast } from '../../utils/toast';
 
 const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + 'đ';
 
@@ -127,7 +128,7 @@ export default function PosTab() {
       const res = await salesOrderService.addLine(currentOrder.id, { variantId, quantity: 1 });
       applyOrder(res.data.data);
     } catch (err) {
-      alert(err.response?.data?.message || 'Không thêm được sản phẩm vào giỏ');
+      toast.error(err.response?.data?.message || 'Không thêm được sản phẩm vào giỏ');
     } finally {
       setBusyVariantId(null);
     }
@@ -138,7 +139,7 @@ export default function PosTab() {
       const res = await salesOrderService.removeLine(order.id, lineId);
       applyOrder(res.data.data);
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi xoá dòng sản phẩm');
+      toast.error(err.response?.data?.message || 'Lỗi xoá dòng sản phẩm');
     }
   };
 
@@ -151,7 +152,7 @@ export default function PosTab() {
       await salesOrderService.cancel(order.id);
       applyOrder(null);
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi huỷ giỏ hàng');
+      toast.error(err.response?.data?.message || 'Lỗi huỷ giỏ hàng');
     }
   };
 
@@ -185,7 +186,7 @@ export default function PosTab() {
       setVoucherInput('');
       setVoucherError(null);
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi gỡ mã giảm giá');
+      toast.error(err.response?.data?.message || 'Lỗi gỡ mã giảm giá');
     } finally {
       setVoucherBusy(false);
     }
@@ -234,7 +235,7 @@ export default function PosTab() {
         setCheckoutResult((prev) => (prev ? { ...prev, paymentStatus } : prev));
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Không kiểm tra được trạng thái thanh toán');
+      toast.error(err.response?.data?.message || 'Không kiểm tra được trạng thái thanh toán');
     } finally {
       setCheckingStatus(false);
     }

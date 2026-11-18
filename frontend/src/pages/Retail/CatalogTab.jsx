@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Badge } from '../../components/UIComponents';
 import { productCategoryService, productService } from '../../services/apiServices';
+import { toast } from '../../utils/toast';
 
 const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + 'đ';
 
@@ -54,7 +55,7 @@ export default function CatalogTab() {
       setIsCategoryModalOpen(false);
       await load();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi tạo danh mục');
+      toast.error(err.response?.data?.message || 'Lỗi tạo danh mục');
     }
   };
 
@@ -72,7 +73,7 @@ export default function CatalogTab() {
     e.preventDefault();
     const validVariants = variantRows.filter((v) => v.sku.trim() && Number(v.listPrice) > 0);
     if (!productForm.name.trim() || validVariants.length === 0) {
-      alert('Cần tên sản phẩm và ít nhất 1 biến thể có SKU + giá bán hợp lệ');
+      toast.warning('Cần tên sản phẩm và ít nhất 1 biến thể có SKU + giá bán hợp lệ');
       return;
     }
     try {
@@ -91,14 +92,14 @@ export default function CatalogTab() {
       setIsProductModalOpen(false);
       await load();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi tạo sản phẩm');
+      toast.error(err.response?.data?.message || 'Lỗi tạo sản phẩm');
     }
   };
 
   const handleAddVariant = async (e) => {
     e.preventDefault();
     if (!newVariant.sku.trim() || !(Number(newVariant.listPrice) > 0)) {
-      alert('Cần SKU và giá bán hợp lệ');
+      toast.warning('Cần SKU và giá bán hợp lệ');
       return;
     }
     try {
@@ -113,7 +114,7 @@ export default function CatalogTab() {
       setNewVariant(emptyVariant());
       await load();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi thêm biến thể');
+      toast.error(err.response?.data?.message || 'Lỗi thêm biến thể');
     }
   };
 
