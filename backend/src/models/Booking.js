@@ -46,6 +46,12 @@ module.exports = (sequelize) => {
       type: DataTypes.INTEGER,
       allowNull: false,
       field: 'created_by'
+    },
+    // Lần nhắc lịch gần nhất (kế hoạch 51); null = chưa nhắc. Đổi sân/ngày/giờ thì đặt lại null.
+    reminderSentAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'reminder_sent_at'
     }
   }, {
     tableName: 'bookings',

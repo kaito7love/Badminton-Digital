@@ -100,6 +100,8 @@ const updateSettingRules = [
     .isInt({ min: 0, max: 1440 }).withMessage('Số phút trước giờ chơi phải là số nguyên từ 0 đến 1440'),
   body('value.email').if(body('key').equals('notification_policy')).optional()
     .isBoolean({ strict: true }).withMessage('Công tắc email thông báo phải là true hoặc false'),
+  body('value.reminderMinutes').if(body('key').equals('notification_policy')).optional()
+    .isInt({ min: 0, max: 1440 }).withMessage('Số phút nhắc trước giờ chơi phải là số nguyên từ 0 đến 1440 (0 = tắt nhắc lịch)'),
   body('value').custom((value) => validateSettingObject(value)),
   validate
 ];
