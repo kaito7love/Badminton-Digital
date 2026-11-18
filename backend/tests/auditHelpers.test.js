@@ -88,6 +88,11 @@ describe('requestContext (AsyncLocalStorage)', () => {
     ]);
     expect(seen.sort()).toEqual(['1.1.1.1', '2.2.2.2']);
   });
+  test('IPv4 ánh xạ trong IPv6 được rút về IPv4; IPv6 thật giữ nguyên', () => {
+    runWithRequest(fakeReq('::ffff:10.1.2.3', 'x'), () => expect(getRequestContext().ip).toBe('10.1.2.3'));
+    runWithRequest(fakeReq('2001:db8::1', 'x'), () => expect(getRequestContext().ip).toBe('2001:db8::1'));
+    runWithRequest(fakeReq('::1', 'x'), () => expect(getRequestContext().ip).toBe('::1'));
+  });
   test('cắt user-agent > 255 ký tự và IP > 45', () => {
     runWithRequest(fakeReq('x'.repeat(80), 'u'.repeat(400)), () => {
       const ctx = getRequestContext();

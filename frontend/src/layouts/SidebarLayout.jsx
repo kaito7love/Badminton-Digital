@@ -59,6 +59,7 @@ const NAV_GROUPS = [
       { path: '/reports', label: 'Báo Cáo', icon: FileChartBarIcon, roles: ['admin', 'branch_manager'] },
       { path: '/history', label: 'Lịch Sử', icon: HistoryIcon },
       { path: '/activity-log', label: 'Nhật Ký Hoạt Động', icon: ClipboardCheckIcon, roles: ['admin', 'branch_manager'] },
+      { path: '/audit', label: 'Nhật Ký Hệ Thống', icon: ClipboardCheckIcon, roles: ['admin'] },
     ],
   },
   {

@@ -26,6 +26,7 @@ const ReportsPage = lazy(() => import('../pages/Reports/ReportsPage'));
 const SettingsPage = lazy(() => import('../pages/Settings/SettingsPage'));
 const HistoryPage = lazy(() => import('../pages/History/HistoryPage'));
 const ActivityLogPage = lazy(() => import('../pages/ActivityLog/ActivityLogPage'));
+const AuditPage = lazy(() => import('../pages/Audit/AuditPage'));
 const MyBookingsPage = lazy(() => import('../pages/MyBookings/MyBookingsPage'));
 const NotificationsPage = lazy(() => import('../pages/Notifications/NotificationsPage'));
 const AccountPage = lazy(() => import('../pages/Account/AccountPage'));
@@ -105,6 +106,7 @@ export default function AppRoutes() {
 
               <Route element={<ProtectedRoute roles={['admin']}><Outlet /></ProtectedRoute>}>
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/audit" element={<AuditPage />} />
               </Route>
             </Route>
           </Route>
