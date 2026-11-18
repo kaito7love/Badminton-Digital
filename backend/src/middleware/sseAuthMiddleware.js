@@ -1,5 +1,5 @@
 const { verifyAccessToken } = require('../utils/jwt');
-const { User, Role, Employee, Customer } = require('../models');
+const { User, UserSession, Role, Employee, Customer } = require('../models');
 
 /**
  * Biến thể của authMiddleware.js dành riêng cho kết nối SSE — EventSource
@@ -61,6 +61,21 @@ const sseAuthMiddleware = async (req, res, next) => {
         message: 'Phiên đăng nhập đã bị thu hồi, vui lòng đăng nhập lại.',
         errors: null
       });
+    }
+
+    // B2: access token mang `sid` của thiết bị — phiên đã bị xoá (đăng xuất thiết bị đó, đổi/đặt lại mật khẩu, bị dọn)
+    // thì token mất hiệu lực ngay. Token cấp trước khi nâng cấp không có `sid`: chỉ còn kiểm `tv` như cũ.
+    if (decoded.sid) {
+      const alive = await UserSession.count({ where: { sid: decoded.sid, userId: user.id } });
+      if (!alive) {
+        return res.status(401).json({
+          success: false,
+          data: null,
+          message: 'Phiên đăng nhập đã bị thu hồi, vui lòng đăng nhập lại.',
+          errors: null
+        });
+      }
+      req.sessionId = decoded.sid;
     }
 
     req.user = user;

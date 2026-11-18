@@ -4,7 +4,7 @@ class AuthController {
   static async register(req, res, next) {
     try {
       const { fullName, phone, email, password } = req.body;
-      const result = await AuthService.register({ fullName, phone, email, password });
+      const result = await AuthService.register({ fullName, phone, email, password }, { userAgent: req.get('user-agent'), ip: req.ip });
 
       res.status(201).json({
         success: true,
@@ -20,7 +20,7 @@ class AuthController {
   static async login(req, res, next) {
     try {
       const { identifier, email, password } = req.body;
-      const result = await AuthService.login({ identifier, email, password });
+      const result = await AuthService.login({ identifier, email, password }, { userAgent: req.get('user-agent'), ip: req.ip });
 
       res.status(200).json({
         success: true,
@@ -66,7 +66,7 @@ class AuthController {
 
   static async logout(req, res, next) {
     try {
-      await AuthService.logout(req.user.id);
+      await AuthService.logout(req.user.id, req.sessionId);
       res.status(200).json({
         success: true,
         data: null,
@@ -113,7 +113,7 @@ class AuthController {
   static async changePassword(req, res, next) {
     try {
       const { oldPassword, newPassword } = req.body;
-      const result = await AuthService.changePassword(req.user.id, { oldPassword, newPassword });
+      const result = await AuthService.changePassword(req.user.id, { oldPassword, newPassword }, { userAgent: req.get('user-agent'), ip: req.ip });
 
       // Cặp token mới cho thiết bị đang đổi; refresh token của các thiết bị khác đã bị thu hồi.
       res.status(200).json({
