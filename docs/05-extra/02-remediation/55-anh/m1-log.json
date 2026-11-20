@@ -1,0 +1,80 @@
+{
+  "at": "2026-11-20T06:18:01.361Z",
+  "idB": 398,
+  "idC": 399,
+  "truocKhiXoa": [
+    {
+      "id": 397,
+      "current": true,
+      "text": "Chrome · WindowsTHIẾT BỊ NÀY IP ::1 · Dùng lần cuối: Vừa xong"
+    },
+    {
+      "id": 399,
+      "current": false,
+      "text": "Chrome · Windows IP ::1 · Dùng lần cuối: Vừa xong ĐĂNG XUẤT"
+    },
+    {
+      "id": 398,
+      "current": false,
+      "text": "Chrome · Windows IP ::1 · Dùng lần cuối: Vừa xong ĐĂNG XUẤT"
+    }
+  ],
+  "sauKhiXoaB": {
+    "bamDuocNut": true,
+    "danhSach": [
+      {
+        "id": 397,
+        "current": true,
+        "text": "Chrome · WindowsTHIẾT BỊ NÀY IP ::1 · Dùng lần cuối: Vừa xong"
+      },
+      {
+        "id": 399,
+        "current": false,
+        "text": "Chrome · Windows IP ::1 · Dùng lần cuối: Vừa xong ĐĂNG XUẤT"
+      }
+    ]
+  },
+  "B": {
+    "meStatus": 401,
+    "duongDanSauKhiTaiLai": "/login"
+  },
+  "C": {
+    "meStatusConSong": 200,
+    "meStatusSauKhiXoaTatCa": 401,
+    "duongDanSauKhiTaiLai": "/login"
+  },
+  "sauKhiXoaTatCa": {
+    "bamDuocNut": true,
+    "danhSach": [
+      {
+        "id": 397,
+        "current": true,
+        "text": "Chrome · WindowsTHIẾT BỊ NÀY IP ::1 · Dùng lần cuối: Vừa xong"
+      }
+    ],
+    "nutConLai": false
+  },
+  "A": {
+    "meStatus": 200
+  },
+  "dienThoai": {
+    "danhSach": [
+      {
+        "id": 400,
+        "current": true,
+        "text": "Chrome · WindowsTHIẾT BỊ NÀY IP ::1 · Dùng lần cuối: Vừa xong"
+      },
+      {
+        "id": 401,
+        "current": false,
+        "text": "Chrome · Windows IP ::1 · Dùng lần cuối: Vừa xong ĐĂNG XUẤT"
+      },
+      {
+        "id": 397,
+        "current": false,
+        "text": "Chrome · Windows IP ::1 · Dùng lần cuối: Vừa xong ĐĂNG XUẤT"
+      }
+    ],
+    "tranNgang": false
+  }
+}

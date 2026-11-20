@@ -66,6 +66,8 @@ const PUBLIC = [
 // Mỗi dòng ở đây có test phía DB tương ứng ở backend/tests-security (IDOR, chéo chi nhánh).
 const AUTH_ONLY = [
   'GET /auth/me', 'POST /auth/logout', 'PUT /auth/change-password', 'GET /realtime/stream',
+  // Thiết bị đăng nhập (kế hoạch 55): chỉ đụng phiên của chính người gọi (where userId = req.user.id) — devices.security.test.js
+  'GET /auth/sessions', 'DELETE /auth/sessions/:id', 'POST /auth/sessions/revoke-others',
   'GET /bookings', 'GET /bookings/availability', 'GET /bookings/:id',
   'POST /vouchers/preview', 'GET /customers/:id/history', 'GET /customers/:id', 'GET /invoices/:id'
 ];

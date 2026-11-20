@@ -7,6 +7,7 @@ import { formatDateTime, formatDate } from '../../utils/datetime';
 import { PASSWORD_MIN_LENGTH, PASSWORD_HINT, passwordLengthError } from '../../utils/passwordRules';
 import { serverMessage } from '../../utils/serverMessage';
 import { storeSessionTokens } from '../../utils/sessionTokens';
+import DevicesCard from './DevicesCard';
 import MyRatingCard from '../../features/competition/components/MyRatingCard';
 
 /**
@@ -327,6 +328,10 @@ export default function AccountPage() {
 
       <div className="mt-6">
         <ChangePasswordCard />
+      </div>
+
+      <div className="mt-6">
+        <DevicesCard />
       </div>
     </CustomerLayout>
   );

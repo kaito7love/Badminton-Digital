@@ -8,7 +8,8 @@ const {
   validateRegister,
   validateChangePassword,
   validateForgotPassword,
-  validateResetPassword
+  validateResetPassword,
+  validateSessionId
 } = require('../validations/authValidation');
 
 // Tạo response chuẩn dùng chung cho mọi limiter — chỉ khác windowMs/limit.
@@ -48,6 +49,9 @@ router.post('/forgot-password', authLimiter, validateForgotPassword, AuthControl
 router.post('/reset-password', authLimiter, validateResetPassword, AuthController.resetPassword);
 router.get('/me', authMiddleware, AuthController.getProfile);
 router.post('/logout', authMiddleware, AuthController.logout);
+router.get('/sessions', authMiddleware, AuthController.listSessions);
+router.post('/sessions/revoke-others', authMiddleware, AuthController.revokeOtherSessions);
+router.delete('/sessions/:id', authMiddleware, validateSessionId, AuthController.revokeSession);
 router.put('/change-password', authMiddleware, validateChangePassword, AuthController.changePassword);
 
 module.exports = router;

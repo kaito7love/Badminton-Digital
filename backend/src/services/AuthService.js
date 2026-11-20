@@ -16,6 +16,7 @@ const CustomerService = require("./CustomerService");
 const { normalizePhone, looksLikePhone, isValidPhone } = require("../utils/phone");
 const { assertNotLockedDemoAccount } = require("../utils/demoMode");
 const { assertPassword } = require("../utils/passwordPolicy");
+const { describeDevice, maskIp } = require("../utils/deviceLabel");
 
 // Hash giả (cost 10 như hash thật, sinh một lần lúc nạp module) để đường "không có tài khoản" của `login`
 // cũng tốn một lần bcrypt.compare — xem R5.
@@ -246,6 +247,45 @@ class AuthService {
   static async logout(userId, sid = null) {
     if (sid) await UserSession.destroy({ where: { userId, sid } });
     return { message: 'Đăng xuất thành công.' };
+  }
+
+  /** Danh sách thiết bị đang đăng nhập của CHÍNH người dùng (mới dùng gần nhất trước). Không bao giờ trả token/hash. */
+  static async listSessions(userId, currentSid = null) {
+    const rows = await UserSession.findAll({
+      where: { userId },
+      attributes: ['id', 'sid', 'userAgent', 'ip', 'createdAt', 'lastUsedAt'],
+      order: [['lastUsedAt', 'DESC'], ['id', 'DESC']],
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      device: describeDevice(row.userAgent),
+      ip: maskIp(row.ip),
+      createdAt: row.createdAt,
+      lastUsedAt: row.lastUsedAt,
+      current: Boolean(currentSid) && row.sid === currentSid,
+    }));
+  }
+
+  /** Đăng xuất một thiết bị theo id. Phiên của người khác hoặc không tồn tại → 404 (không phân biệt, tránh dò id). */
+  static async revokeSession(userId, sessionId) {
+    const destroyed = await UserSession.destroy({ where: { id: sessionId, userId } });
+    if (!destroyed) {
+      const error = new Error('Không tìm thấy thiết bị đăng nhập.');
+      error.statusCode = 404;
+      throw error;
+    }
+    return { revoked: 1 };
+  }
+
+  /** Đăng xuất mọi thiết bị trừ thiết bị đang dùng. Token không có `sid` thì không có "thiết bị này" để giữ → từ chối. */
+  static async revokeOtherSessions(userId, currentSid) {
+    if (!currentSid) {
+      const error = new Error('Phiên hiện tại không xác định được, hãy đăng nhập lại.');
+      error.statusCode = 400;
+      throw error;
+    }
+    const revoked = await UserSession.destroy({ where: { userId, sid: { [Op.ne]: currentSid } } });
+    return { revoked };
   }
 
   static async changePassword(userId, { oldPassword, newPassword }, meta = {}) {
