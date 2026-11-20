@@ -73,6 +73,8 @@ tags:
     name: '26 · Audit (nhật ký kiểm toán toàn hệ thống — chỉ admin)'
   -
     name: '27 · Inbox (thông báo của nhân sự — admin / quản lý / nhân viên)'
+  -
+    name: '28 · Competition fees (lệ phí thi đấu online)'
 security:
   -
     bearerAuth: []
@@ -4532,6 +4534,110 @@ paths:
           description: 'Chi nhánh đang thao tác. `admin` có thể gửi bất kỳ chi nhánh nào; `employee`/`branch_manager` bị khoá vào chi nhánh của mình. Bỏ trống thì dùng chi nhánh của tài khoản. Chỉ tài khoản nhân viên được gửi header này — tài khoản `customer` gửi sẽ nhận 403.'
       responses:
         '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/competition-fees/{id}':
+    get:
+      tags:
+        - '28 · Competition fees (lệ phí thi đấu online)'
+      summary: 'Khoản lệ phí của tôi'
+      operationId: get_competition_fees_id
+      description: 'Khách xem khoản lệ phí CỦA MÌNH (khoá: id, kind, targetId, targetName, seats, amount, status, expiresAt). Của người khác → 404; nhân viên → 403.'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 'Mã định danh bản ghi'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/competition-fees/{id}/vnpay-url':
+    post:
+      tags:
+        - '28 · Competition fees (lệ phí thi đấu online)'
+      summary: 'Lấy liên kết VNPay cho khoản lệ phí'
+      operationId: post_competition_fees_id_vnpay_url
+      description: 'Khách trả lại khoản còn `pending` và chưa quá hạn giữ chỗ (không thì 409); VNPay chưa cấu hình → 400. Mỗi lần một mã tham chiếu mới.'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 'Mã định danh bản ghi'
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/competition-fees/reconciliation:
+    get:
+      tags:
+        - '28 · Competition fees (lệ phí thi đấu online)'
+      summary: 'Danh sách đối soát (tiền đã nhận, chưa xác nhận được chỗ)'
+      operationId: get_competition_fees_reconciliation
+      description: 'Nhân viên / quản lý / admin theo chi nhánh. Mặc định `paid_unconfirmed`: khách đã trả nhưng hết chỗ / giữ chỗ đã nhả → hoàn tiền thủ công tại quầy.'
+      parameters:
+        -
+          name: status
+          in: query
+          required: false
+          schema:
+            type: string
+          example: paid_unconfirmed
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/competition-fees/{id}/resolve-refunded':
+    post:
+      tags:
+        - '28 · Competition fees (lệ phí thi đấu online)'
+      summary: 'Đóng khoản đối soát (đã hoàn tiền thủ công)'
+      operationId: post_competition_fees_id_resolve_refunded
+      description: 'Chỉ admin / quản lý chi nhánh; chỉ khoản `paid_unconfirmed` (không thì 409). Giao dịch → refunded, hoá đơn → void, ghi nhật ký kiểm toán. Không hoàn tiền qua cổng.'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 'Mã định danh bản ghi'
+      responses:
+        '201':
           $ref: '#/components/responses/Success'
         '400':
           $ref: '#/components/responses/ValidationError'

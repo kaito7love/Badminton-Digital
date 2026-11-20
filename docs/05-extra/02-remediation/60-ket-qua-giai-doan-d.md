@@ -25,3 +25,23 @@ Nhánh `feat/giai-doan-d`. Trạng thái: **D1 xong, chờ duyệt**; D2, D3 ch�
 ### Chưa kiểm / còn hở
 - Nhân viên đăng ký hộ một người đang có giữ chỗ: lúc xác nhận sẽ 409 `ALREADY_REGISTERED` (app chính sẽ coi là cần xử lý tay ở D2); chưa tự nhả giữ chỗ.
 - Chưa có app chính gọi (D2) nên luồng tiền chưa chạy từ đầu đến cuối.
+
+## D2 — App chính: bản ghi phí + VNPay (nhánh `feat/giai-doan-d2`)
+
+### Đã làm
+- Bảng `competition_fee_payments` (migration `20261121100001`) + model. Trạng thái: `pending → paid → confirmed`; `paid → paid_unconfirmed` (tiền đã nhận nhưng không xác nhận được chỗ); `pending → expired | cancelled`.
+- **Nới ràng buộc hoá đơn**: `chk_invoices_one_source` đòi hoá đơn thuộc phiên sân HOẶC đơn bán lẻ; thêm cột `invoices.is_competition_fee` và cho phép hoá đơn lệ phí không thuộc hai loại đó (migration của D2, có `down`). Báo cáo doanh thu hiện chỉ tính theo phiên sân nên hoá đơn lệ phí **chưa vào báo cáo doanh thu** (chưa quyết định có nên vào).
+- Cổng `/api/v1/competition/me/tournaments/:id/entries` và `…/sessions/:id/signup`: khi service trả `myHold` của chính khách, cổng lập hoá đơn + giao dịch VNPay + bản ghi phí và thêm `data.payment` (kèm `paymentUrl`, hạn = hạn giữ chỗ). Gọi lại cùng giữ chỗ trả đúng bản ghi cũ. VNPay chưa cấu hình → 400 và **nhả giữ chỗ**. Khách rút (DELETE) → đóng khoản `pending`.
+- Đường tiền **dùng lại** `processVnpayIpn` / `processWebhook`: thêm một câu lệnh đánh dấu `paid` cùng giao dịch, rồi sau commit gọi `POST /holds/:id/confirm` của service bằng token scope `hold:manage` (sub `bd:core`). IPN lặp → 02, không gọi xác nhận lần nữa.
+- Tác vụ quét 5 phút: đóng khoản quá hạn (+ ân hạn 2 phút cho IPN trễ); thử lại xác nhận cho khoản `paid` mà service chưa nhận (tối đa 12 lần ≈ 1 giờ rồi chuyển đối soát).
+- Route mới: khách `GET /competition-fees/:id`, `POST /competition-fees/:id/vnpay-url`; quầy `GET /competition-fees/reconciliation`, `POST /competition-fees/:id/resolve-refunded` (admin / quản lý, theo chi nhánh; chỉ đánh dấu đã hoàn tiền tay — không hoàn qua cổng). Có trong Postman (thư mục 28) và `docs:build` khớp 135 route.
+
+### Kiểm
+- Test mới `tests-security/competition-fees.security.test.js` (app thật + MySQL thật + một competition-service GIẢ ghi lại lời gọi/token): 18 test — lập hoá đơn/URL, gọi lại, đồng đội không bị lập phí, buổi giao lưu, VNPay tắt → nhả giữ chỗ, scope `hold:manage`, IPN đủ/lặp/sai tiền/thất bại, trả trong ân hạn, `HOLD_NO_SEAT` và `HOLD_RELEASED` → đối soát (nhật ký + danh sách theo chi nhánh + quyền), service tạm ngưng rồi quét thử lại, hết hạn + IPN muộn bị từ chối, khách rút, quyền xem khoản của mình, trang quay về.
+- `npm run test:security` 255/255 (12 suite); `npm test` backend 1049/1049; eslint sạch; `docs:build` khớp.
+
+### Chưa kiểm / còn hở
+- **Chưa chạy với competition-service THẬT** và chưa gán scope `hold:manage` ở phía service thật: test dùng service giả nên chưa chứng minh service thật chấp nhận token của app chính (đây là việc đầu tiên của D3 khi đi luồng thật).
+- Chưa thử VNPay sandbox thật (như giai đoạn C).
+- Nhân viên đăng ký hộ người đang giữ chỗ → xác nhận 409 → vào đối soát (như đã ghi ở D1).
+- Hoá đơn lệ phí chưa nằm trong báo cáo doanh thu; chưa có giao diện (D3).

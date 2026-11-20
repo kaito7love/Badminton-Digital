@@ -111,6 +111,7 @@ const createFeeService = ({ config, client = createCompetitionClient({ logger })
           branchId: branch.id,
           invoiceNo: await nextInvoiceNumber(branch.id, transaction),
           status: 'issued',
+          isCompetitionFee: true,
           courtFee: 0,
           extrasFee: 0,
           discountAmount: 0,

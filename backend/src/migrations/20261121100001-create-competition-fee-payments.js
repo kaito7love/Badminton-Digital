@@ -6,6 +6,17 @@
 //  pending → expired (quá hạn) | cancelled (khách bỏ)
 module.exports = {
   async up(queryInterface, Sequelize) {
+    // Hoá đơn lệ phí không thuộc phiên sân cũng không thuộc đơn bán lẻ: nới ràng buộc "đúng một nguồn" thành "một nguồn, hoặc là hoá đơn lệ phí".
+    await queryInterface.addColumn('invoices', 'is_competition_fee', { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: false });
+    await queryInterface.sequelize.query('ALTER TABLE invoices DROP CONSTRAINT chk_invoices_one_source');
+    await queryInterface.sequelize.query(`
+      ALTER TABLE invoices
+      ADD CONSTRAINT chk_invoices_one_source
+      CHECK (
+        (is_competition_fee = 0 AND ((session_id IS NOT NULL AND sales_order_id IS NULL) OR (session_id IS NULL AND sales_order_id IS NOT NULL)))
+        OR (is_competition_fee = 1 AND session_id IS NULL AND sales_order_id IS NULL)
+      )
+    `);
     await queryInterface.createTable('competition_fee_payments', {
       id: { type: Sequelize.INTEGER, primaryKey: true, autoIncrement: true },
       customer_id: { type: Sequelize.INTEGER, allowNull: false, references: { model: 'customers', key: 'id' } },
@@ -32,5 +43,12 @@ module.exports = {
 
   async down(queryInterface) {
     await queryInterface.dropTable('competition_fee_payments');
+    await queryInterface.sequelize.query('ALTER TABLE invoices DROP CONSTRAINT chk_invoices_one_source');
+    await queryInterface.removeColumn('invoices', 'is_competition_fee');
+    await queryInterface.sequelize.query(`
+      ALTER TABLE invoices
+      ADD CONSTRAINT chk_invoices_one_source
+      CHECK ((session_id IS NOT NULL AND sales_order_id IS NULL) OR (session_id IS NULL AND sales_order_id IS NOT NULL))
+    `);
   }
 };

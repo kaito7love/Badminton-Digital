@@ -8167,6 +8167,192 @@
           ]
         }
       ]
+    },
+    {
+      "name": "28 · Competition fees (lệ phí thi đấu online)",
+      "description": "Kế hoạch 59, D2. Đăng ký giải / buổi có phí đi qua cổng /competition/me/... (xem thư mục 24) và trả `payment.paymentUrl`; các route ở đây để xem / trả lại khoản của mình và đối soát tại quầy. Mặc định bị bỏ qua (cần runCompetitionFees=true).",
+      "item": [
+        {
+          "name": "Khoản lệ phí của tôi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competition-fees/{{tmpCompetitionFeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competition-fees",
+                "{{tmpCompetitionFeeId}}"
+              ]
+            },
+            "description": "Khách xem khoản lệ phí CỦA MÌNH (khoá: id, kind, targetId, targetName, seats, amount, status, expiresAt). Của người khác → 404; nhân viên → 403.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can competition-service + VNPay bat va mot khoan le phi that (tao qua cong /competition/me/...): --env-var runCompetitionFees=true",
+                  "if (String(pm.variables.get('runCompetitionFees')) !== 'true') {",
+                  "  console.log('SKIP (runCompetitionFees!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy liên kết VNPay cho khoản lệ phí",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competition-fees/{{tmpCompetitionFeeId}}/vnpay-url",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competition-fees",
+                "{{tmpCompetitionFeeId}}",
+                "vnpay-url"
+              ]
+            },
+            "description": "Khách trả lại khoản còn `pending` và chưa quá hạn giữ chỗ (không thì 409); VNPay chưa cấu hình → 400. Mỗi lần một mã tham chiếu mới.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can competition-service + VNPay bat va mot khoan le phi that (tao qua cong /competition/me/...): --env-var runCompetitionFees=true",
+                  "if (String(pm.variables.get('runCompetitionFees')) !== 'true') {",
+                  "  console.log('SKIP (runCompetitionFees!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Danh sách đối soát (tiền đã nhận, chưa xác nhận được chỗ)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competition-fees/reconciliation?status=paid_unconfirmed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competition-fees",
+                "reconciliation"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "paid_unconfirmed"
+                }
+              ]
+            },
+            "description": "Nhân viên / quản lý / admin theo chi nhánh. Mặc định `paid_unconfirmed`: khách đã trả nhưng hết chỗ / giữ chỗ đã nhả → hoàn tiền thủ công tại quầy.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can competition-service + VNPay bat va mot khoan le phi that (tao qua cong /competition/me/...): --env-var runCompetitionFees=true",
+                  "if (String(pm.variables.get('runCompetitionFees')) !== 'true') {",
+                  "  console.log('SKIP (runCompetitionFees!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đóng khoản đối soát (đã hoàn tiền thủ công)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competition-fees/{{tmpCompetitionFeeId}}/resolve-refunded",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competition-fees",
+                "{{tmpCompetitionFeeId}}",
+                "resolve-refunded"
+              ]
+            },
+            "description": "Chỉ admin / quản lý chi nhánh; chỉ khoản `paid_unconfirmed` (không thì 409). Giao dịch → refunded, hoá đơn → void, ghi nhật ký kiểm toán. Không hoàn tiền qua cổng.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can competition-service + VNPay bat va mot khoan le phi that (tao qua cong /competition/me/...): --env-var runCompetitionFees=true",
+                  "if (String(pm.variables.get('runCompetitionFees')) !== 'true') {",
+                  "  console.log('SKIP (runCompetitionFees!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

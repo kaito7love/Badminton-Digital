@@ -35,7 +35,7 @@ const matchFeeAction = (method, path) => {
   return null;
 };
 
-const applyFee = async ({ feeService, feeAction, req, upstream, payload }) => {
+const applyFee = async ({ feeService, feeAction, req, payload }) => {
   const customerId = req.user.customer.id;
   if (feeAction.method === 'DELETE') {
     await feeService.cancelPending({ customerId, kind: feeAction.kind, targetId: feeAction.targetId });
@@ -197,7 +197,7 @@ const createGatewayRouter = ({
       const feeAction = feeService && req.user && req.user.customer ? matchFeeAction(req.method, req.path) : null;
       if (feeAction && upstream.status >= 200 && upstream.status < 300) {
         try {
-          payload = await applyFee({ feeService, feeAction, req, upstream, payload });
+          payload = await applyFee({ feeService, feeAction, req, payload });
         } catch (err) {
           return fail(res, err.statusCode || 502, err.message, err.code || 'COMPETITION_FEE_FAILED');
         }
