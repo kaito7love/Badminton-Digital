@@ -21,12 +21,42 @@ const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH']);
 const fail = (res, status, message, code) =>
   res.status(status).json({ success: false, data: null, message, errors: null, ...(code ? { code } : {}) });
 
+// Đường đăng ký / rút của khách (cùng đường service đã có): POST tạo giữ chỗ nếu có phí, DELETE bỏ giữ chỗ.
+const FEE_ROUTES = [
+  { re: /^\/me\/tournaments\/([^/]+)\/entries$/, kind: 'tournament' },
+  { re: /^\/me\/sessions\/([^/]+)\/signup$/, kind: 'session' }
+];
+const matchFeeAction = (method, path) => {
+  if (method !== 'POST' && method !== 'DELETE') return null;
+  for (const { re, kind } of FEE_ROUTES) {
+    const m = re.exec(path);
+    if (m) return { kind, targetId: m[1], method };
+  }
+  return null;
+};
+
+const applyFee = async ({ feeService, feeAction, req, upstream, payload }) => {
+  const customerId = req.user.customer.id;
+  if (feeAction.method === 'DELETE') {
+    await feeService.cancelPending({ customerId, kind: feeAction.kind, targetId: feeAction.targetId });
+    return payload;
+  }
+  let json;
+  try { json = JSON.parse(payload.toString('utf8')); } catch { return payload; }
+  if (!json || !json.data || !json.data.myHold) return payload;
+  const payment = await feeService.onHoldCreated({ customerId, kind: feeAction.kind, targetId: feeAction.targetId, detail: json.data, ipAddr: req.ip });
+  if (!payment) return payload;
+  json.data.payment = payment;
+  return Buffer.from(JSON.stringify(json));
+};
+
 const createGatewayRouter = ({
   config,
   client = createCompetitionClient(),
   middlewares = null,
   publicLimiter = null,
   streamGuard = createStreamGuard(),
+  feeService = null,
   logger = console
 }) => {
   // Nạp muộn: test không cần kéo cả tầng models (và kết nối DB) khi chỉ thử luồng cổng bằng middleware giả.
@@ -162,7 +192,18 @@ const createGatewayRouter = ({
       }
 
       res.setHeader('Cache-Control', 'no-store');
-      return res.end(Buffer.from(await upstream.arrayBuffer()));
+      let payload = Buffer.from(await upstream.arrayBuffer());
+      // Lệ phí thi đấu (kế hoạch 59): đăng ký giải / buổi CÓ PHÍ trả về giữ chỗ → lập hoá đơn + URL VNPay trước khi trả cho khách.
+      const feeAction = feeService && req.user && req.user.customer ? matchFeeAction(req.method, req.path) : null;
+      if (feeAction && upstream.status >= 200 && upstream.status < 300) {
+        try {
+          payload = await applyFee({ feeService, feeAction, req, upstream, payload });
+        } catch (err) {
+          return fail(res, err.statusCode || 502, err.message, err.code || 'COMPETITION_FEE_FAILED');
+        }
+        res.removeHeader('Content-Length');
+      }
+      return res.end(payload);
     } catch (err) {
       return next(err);
     }

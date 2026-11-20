@@ -23,6 +23,8 @@ const { createFrontendHandlers } = require('./utils/frontendStatic');
 const { securityHeaders, apiNoStore } = require('./utils/securityHeaders');
 const { getCompetitionConfig } = require('./integrations/competition/config');
 const { createGatewayRouter } = require('./integrations/competition/gateway');
+const { getFeeService } = require('./integrations/competition/feeInstance');
+const feeHooks = require('./integrations/competition/feeHooks');
 const { createDispatcher } = require('./integrations/competition/dispatcher');
 const { createCompetitionWebhookRouter } = require('./routes/competitionWebhookRoutes');
 const AuditService = require('./services/AuditService');
@@ -134,6 +136,7 @@ app.use('/api/v1/vouchers', require('./routes/voucherRoutes'));
 app.use('/api/v1/sales-orders', require('./routes/salesOrderRoutes'));
 // Đơn khách tự đặt trên web — cùng bảng sales_orders, khác đường vào và khác quyền
 app.use('/api/v1/my-orders', require('./routes/myOrderRoutes'));
+app.use('/api/v1/competition-fees', require('./routes/competitionFeeRoutes'));
 app.use('/api/v1/branches', require('./routes/branchRoutes'));
 app.use('/api/v1/sessions', require('./routes/sessionRoutes'));
 app.use('/api/v1/customers', require('./routes/customerRoutes'));
@@ -146,7 +149,7 @@ app.use('/api/v1/inbox', require('./routes/inboxRoutes'));
 app.use('/api/v1/reports', require('./routes/reportRoutes'));
 app.use('/api/v1/settings', require('./routes/settingRoutes'));
 // Cổng nối tới competition-service (tắt → 503 COMPETITION_DISABLED, phần còn lại của app không bị ảnh hưởng)
-app.use('/api/v1/competition', createGatewayRouter({ config: competition }));
+app.use('/api/v1/competition', createGatewayRouter({ config: competition, feeService: competition.enabled ? getFeeService() : null }));
 
 // Image 1 container (Render): backend phục vụ luôn bản build frontend, cùng
 // origin với API. Không đặt FRONTEND_DIST_DIR (dev, cụm compose) thì bỏ qua.
@@ -209,10 +212,13 @@ setInterval(() => {
   runJob('purgeExpiredSessions', () => AuthService.purgeExpiredSessions());
   // Dọn thông báo cũ của khách (đã đọc > 30 ngày, mọi thông báo > 90 ngày) — kế hoạch 43.
   runJob('purgeOldNotifications', () => NotificationService.purgeOld());
+  // Lệ phí thi đấu online (kế hoạch 59): đóng khoản quá hạn, thử lại xác nhận chỗ cho khoản đã trả.
+  if (competition.enabled) runJob('competitionFeeSweep', () => getFeeService().sweep());
 }, 5 * 60 * 1000);
 
 // Gửi sự kiện khách (gộp / xoá / đổi tên) sang competition-service — chỉ khi đã cấu hình.
 if (competition.enabled) {
+  feeHooks.register(getFeeService());
   createDispatcher({ config: competition, sequelize, model: require('./models').IntegrationOutbox }).start();
   logger.info({ serviceUrl: competition.serviceUrl }, 'Tích hợp competition-service đã bật');
 }
