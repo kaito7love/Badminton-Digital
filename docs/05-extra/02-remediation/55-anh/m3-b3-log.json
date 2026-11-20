@@ -1,0 +1,42 @@
+{
+  "at": "2026-11-20T08:06:48.868Z",
+  "smtp": {
+    "host": "smtp.ethereal.email",
+    "port": 587,
+    "hopThuThu": true
+  },
+  "khach": {
+    "coEmail": true
+  },
+  "lich": {
+    "id": 397,
+    "ngay": "2026-11-20",
+    "gio": "16:06:50-17:06:50"
+  },
+  "quetLan1": {
+    "soLichDuocNhac": 1
+  },
+  "email": [
+    {
+      "to": "customer@badminton.com",
+      "subject": "Sắp tới giờ chơi — Badminton Digital",
+      "text": "Xin chào Nguyễn Văn Khách,\n\nSân số 1 (Thường) · 20/11/2026 · 16:06–17:06 sắp bắt đầu. Hẹn gặp bạn tại sân!\n\nXem chi tiết trong mục \"Lịch của tôi\" trên Badminton Digital.\nBadminton Digital Management",
+      "ghiNhan": [
+        "customer@badminton.com"
+      ],
+      "tuChoi": [],
+      "phanHoiSmtp": "250 Accepted [STATUS=new MSGID=av..ndZuEQxEeqRjav..oryhcdNueQLoAAAAAduQNDYVv3CVmY03HtRG9vM]",
+      "xemThu": "https://ethereal.email/message/av..ndZuEQxEeqRjav..oryhcdNueQLoAAAAAduQNDYVv3CVmY03HtRG9vM"
+    }
+  ],
+  "thongBaoTrongApp": {
+    "type": "booking.reminder",
+    "title": "Sắp tới giờ chơi",
+    "body": "Sân số 1 (Thường) · 20/11/2026 · 16:06–17:06 sắp bắt đầu. Hẹn gặp bạn tại sân!"
+  },
+  "quetLan2": {
+    "soLichDuocNhac": 0
+  },
+  "tongSoEmailSauHaiLanQuet": 1,
+  "khongNhacDoi": true
+}

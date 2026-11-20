@@ -1,0 +1,113 @@
+{
+  "at": "2026-11-20T07:17:39.981Z",
+  "cac_canh": {
+    "xoaSan": {
+      "bamDuocNut": true,
+      "hopThoai": {
+        "title": "Xoá sân",
+        "message": "Bạn có chắc muốn xóa sân \"Sân QA M2 059982\"?",
+        "buttons": [
+          "Huỷ",
+          "Xoá"
+        ],
+        "hasInput": false,
+        "focusInside": true,
+        "focused": "Huỷ"
+      },
+      "tabKhoaTrongHop": true,
+      "sauKhiHuy": {
+        "hopThoaiConHien": false,
+        "sanConTonTai": true
+      },
+      "sauEscape": {
+        "hopThoaiConHien": false,
+        "sanConTonTai": true
+      },
+      "sauKhiDongY": {
+        "sanConTonTai": false
+      }
+    },
+    "xoaKhach": {
+      "khachTao": true,
+      "bamDuocNut": true,
+      "hopThoai": {
+        "title": "Xoá khách hàng",
+        "message": "Bạn có chắc muốn xóa khách hàng \"Khách QA M2 059982\"?",
+        "buttons": [
+          "Huỷ",
+          "Xoá"
+        ],
+        "hasInput": false,
+        "focusInside": true,
+        "focused": "Huỷ"
+      },
+      "sauKhiHuy": {
+        "khachConTonTai": true
+      },
+      "sauKhiDongY": {
+        "khachConTonTai": false
+      }
+    },
+    "doiTenKhuVuc": {
+      "themKhuVuc": true,
+      "chonKhu": false,
+      "bamDuocDoiTen": true,
+      "hopThoai": {
+        "title": "Đổi tên khu vực",
+        "message": null,
+        "buttons": [
+          "Huỷ",
+          "Lưu"
+        ],
+        "hasInput": true,
+        "focusInside": true,
+        "focused": "INPUT"
+      },
+      "sauEnter": {
+        "hopThoaiConHien": false,
+        "tenMoiTrenTrang": true
+      }
+    },
+    "khachHuyLich": {
+      "lichTao": 395,
+      "bamDuocNut": true,
+      "hopThoai": {
+        "title": "Huỷ lịch đặt",
+        "message": "Huỷ lịch đặt này?",
+        "buttons": [
+          "Giữ lại",
+          "Huỷ lịch"
+        ],
+        "hasInput": false,
+        "focusInside": true,
+        "focused": "Giữ lại"
+      },
+      "sauEscape": {
+        "hopThoaiConHien": false,
+        "trangThai": "pending"
+      },
+      "sauKhiDongY": {
+        "trangThai": "cancelled"
+      }
+    },
+    "dienThoai": {
+      "bamDuocNut": true,
+      "hopThoai": {
+        "title": "Huỷ lịch đặt",
+        "message": "Huỷ lịch đặt này?",
+        "buttons": [
+          "Giữ lại",
+          "Huỷ lịch"
+        ],
+        "hasInput": false,
+        "focusInside": true,
+        "focused": "Giữ lại"
+      },
+      "tranNgang": false,
+      "sauKhiHuyHop": {
+        "trangThai": "pending"
+      }
+    }
+  },
+  "hopThoaiGocCuaTrinhDuyet": []
+}

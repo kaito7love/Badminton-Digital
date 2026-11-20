@@ -6,6 +6,7 @@ import { formatVnd, lookFor, variantLabel } from '../../utils/shop';
 import { orderQuantity, orderTotal, statusOf } from './orderStatus';
 import { formatDateTime } from '../../utils/datetime';
 import { toast } from '../../utils/toast';
+import { confirmDialog } from '../../utils/confirmDialog';
 
 
 
@@ -129,7 +130,7 @@ export default function OrderDetailPage() {
   }, [id, order?.status, order?.paymentMethod]);
 
   const handleCancel = async () => {
-    if (!window.confirm('Huỷ đơn hàng này? Hàng sẽ được trả lại kệ.')) return;
+    if (!(await confirmDialog({ title: 'Huỷ đơn hàng', message: 'Huỷ đơn hàng này? Hàng sẽ được trả lại kệ.', confirmText: 'Huỷ đơn', cancelText: 'Giữ lại', danger: true }))) return;
     setCancelling(true);
     try {
       const res = await myOrderService.cancel(id);

@@ -1,4 +1,4 @@
-const { body, validationResult } = require('express-validator');
+const { body, param, validationResult } = require('express-validator');
 const { isValidPhone } = require('../utils/phone');
 const { checkPassword, MIN_LENGTH, MAX_BYTES, MESSAGES } = require('../utils/passwordPolicy');
 
@@ -122,10 +122,28 @@ const validateRegister = [
   }
 ];
 
+// DELETE /auth/sessions/:id — id số nguyên trong miền INT (quy ước chung: id sai là 400, không phải 500).
+const validateSessionId = [
+  param('id').isInt({ min: 1, max: 2147483647 }).withMessage('Mã thiết bị không hợp lệ.'),
+  (req, res, next) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        data: null,
+        message: 'Dữ liệu đầu vào không hợp lệ.',
+        errors: errors.array()
+      });
+    }
+    next();
+  }
+];
+
 module.exports = {
   validateLogin,
   validateRegister,
   validateChangePassword,
   validateForgotPassword,
-  validateResetPassword
+  validateResetPassword,
+  validateSessionId
 };

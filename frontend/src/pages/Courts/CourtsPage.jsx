@@ -4,6 +4,7 @@ import { courtService, sessionService, accessoryService, paymentService } from '
 import { connectRealtimeStream } from '../../services/realtimeClient';
 import { useBranch } from '../../contexts/BranchContext';
 import { toast } from '../../utils/toast';
+import { confirmDialog } from '../../utils/confirmDialog';
 
 const formatTime = (ms) => {
   if (!ms || ms < 0) return '00:00:00';
@@ -234,7 +235,7 @@ export default function CourtsPage() {
   };
 
   const handleDeleteCourt = async (courtId, courtName) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa sân "${courtName}"?`)) return;
+    if (!(await confirmDialog({ title: 'Xoá sân', message: `Bạn có chắc muốn xóa sân "${courtName}"?`, confirmText: 'Xoá', danger: true }))) return;
     try {
       await courtService.deleteCourt(courtId);
       await fetchCourts();

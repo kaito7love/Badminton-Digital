@@ -8,6 +8,7 @@ import { publicService } from '../../services/apiServices';
 import { formatVnd, lookFor, variantLabel } from '../../utils/shop';
 import { roleOf } from '../../utils/roles';
 import { toast } from '../../utils/toast';
+import { confirmDialog } from '../../utils/confirmDialog';
 
 /**
  * Giỏ hàng: chọn món nào mua chuyến này, sửa số lượng, rồi sang bước đặt đơn.
@@ -81,9 +82,9 @@ export default function CartPage() {
     setSelectedIds(allSelected ? new Set() : new Set(items.map((item) => item.variantId)));
   };
 
-  const removeSelected = () => {
+  const removeSelected = async () => {
     if (selectedItems.length === 0) return;
-    if (!window.confirm(`Xoá ${selectedItems.length} sản phẩm khỏi giỏ hàng?`)) return;
+    if (!(await confirmDialog({ title: 'Xoá khỏi giỏ hàng', message: `Xoá ${selectedItems.length} sản phẩm khỏi giỏ hàng?`, confirmText: 'Xoá', danger: true }))) return;
     removeItems(selectedItems.map((item) => item.variantId));
   };
 

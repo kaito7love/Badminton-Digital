@@ -1,3 +1,4 @@
+import { promptDialog } from '../../utils/confirmDialog';
 import React, { useEffect, useRef, useState } from 'react';
 import { courtService, publicService } from '../../services/apiServices';
 import { useBranch } from '../../contexts/BranchContext';
@@ -170,11 +171,12 @@ export default function CourtLayoutPage() {
     setSelected(null);
   };
 
-  const renameSelectedZone = () => {
+  const renameSelectedZone = async () => {
     if (!selected || selected.type !== 'zone') return;
-    const val = window.prompt('Đổi tên khu vực:', zones[selected.index].label);
-    if (val === null || !val.trim()) return;
-    setZones((z) => z.map((item, i) => (i === selected.index ? { ...item, label: val.trim() } : item)));
+    const index = selected.index;
+    const val = await promptDialog({ title: 'Đổi tên khu vực', defaultValue: zones[index].label, maxLength: 50 });
+    if (val === null) return;
+    setZones((z) => z.map((item, i) => (i === index ? { ...item, label: val } : item)));
   };
 
   const changeSelectedZoneClass = (cls) => {

@@ -89,6 +89,35 @@ class AuthController {
     }
   }
 
+  static async listSessions(req, res, next) {
+    try {
+      const data = await AuthService.listSessions(req.user.id, req.sessionId);
+      res.status(200).json({ success: true, data, message: 'OK', errors: null });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async revokeSession(req, res, next) {
+    try {
+      const data = await AuthService.revokeSession(req.user.id, Number(req.params.id));
+      await authAudit.simple(req, 'auth.session_revoked', req.user.id, { revoked: data.revoked });
+      res.status(200).json({ success: true, data, message: 'Đã đăng xuất thiết bị.', errors: null });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async revokeOtherSessions(req, res, next) {
+    try {
+      const data = await AuthService.revokeOtherSessions(req.user.id, req.sessionId);
+      if (data.revoked) await authAudit.simple(req, 'auth.session_revoked', req.user.id, { revoked: data.revoked, others: true });
+      res.status(200).json({ success: true, data, message: 'Đã đăng xuất các thiết bị khác.', errors: null });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async forgotPassword(req, res, next) {
     try {
       const { email } = req.body;

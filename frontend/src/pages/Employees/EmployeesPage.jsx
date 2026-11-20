@@ -6,6 +6,7 @@ import { roleOf, canManageStaff } from '../../utils/roles';
 import { PASSWORD_MIN_LENGTH, PASSWORD_HINT } from '../../utils/passwordRules';
 import { serverMessage } from '../../utils/serverMessage';
 import { toast } from '../../utils/toast';
+import { confirmDialog } from '../../utils/confirmDialog';
 
 // Nhãn cho những tài khoản không phải nhân viên thường, để người xem hiểu vì
 // sao thẻ đó không có nút sửa/xoá.
@@ -107,7 +108,7 @@ export default function EmployeesPage() {
   };
 
   const handleDelete = async (id, name) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa nhân viên "${name}"?`)) return;
+    if (!(await confirmDialog({ title: 'Xoá nhân viên', message: `Bạn có chắc muốn xóa nhân viên "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
     try {
       await employeeService.deleteEmployee(id);
       fetchEmployees();
