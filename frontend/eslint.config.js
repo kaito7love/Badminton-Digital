@@ -34,7 +34,9 @@ export default [
     rules: {
       'no-restricted-syntax': ['error',
         { selector: "CallExpression[callee.name='alert']", message: 'Không dùng alert(): dùng toast (utils/toast) hoặc InlineNotice.' },
-        { selector: "CallExpression[callee.object.name='window'][callee.property.name='alert']", message: 'Không dùng window.alert(): dùng toast (utils/toast) hoặc InlineNotice.' }
+        { selector: "CallExpression[callee.object.name='window'][callee.property.name='alert']", message: 'Không dùng window.alert(): dùng toast (utils/toast) hoặc InlineNotice.' },
+        { selector: "CallExpression[callee.name=/^(confirm|prompt)$/]", message: 'Không dùng confirm()/prompt(): dùng confirmDialog/promptDialog (utils/confirmDialog).' },
+        { selector: "CallExpression[callee.object.name='window'][callee.property.name=/^(confirm|prompt)$/]", message: 'Không dùng window.confirm()/prompt(): dùng confirmDialog/promptDialog (utils/confirmDialog).' }
       ]
     }
   },

@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useBranch } from '../../contexts/BranchContext';
 import { roleOf } from '../../utils/roles';
 import { toast } from '../../utils/toast';
+import { confirmDialog } from '../../utils/confirmDialog';
 
 const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + 'đ';
 
@@ -147,7 +148,7 @@ export default function PosTab() {
   // lại đơn rỗng `open` như cách xoá từng dòng trước đây.
   const clearCart = async () => {
     if (!order) return;
-    if (order.lines.length && !window.confirm('Huỷ toàn bộ giỏ hàng hiện tại? Tồn kho sẽ được hoàn lại.')) return;
+    if (order.lines.length && !(await confirmDialog({ title: 'Huỷ giỏ hàng', message: 'Huỷ toàn bộ giỏ hàng hiện tại? Tồn kho sẽ được hoàn lại.', confirmText: 'Huỷ giỏ', cancelText: 'Giữ lại', danger: true }))) return;
     try {
       await salesOrderService.cancel(order.id);
       applyOrder(null);

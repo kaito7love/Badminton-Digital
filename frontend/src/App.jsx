@@ -7,6 +7,7 @@ import { CompetitionProvider } from './features/competition/context/CompetitionC
 import AppRoutes from './routes/AppRoutes';
 import ErrorBoundary from './components/ErrorBoundary';
 import ToastHost from './components/ToastHost';
+import ConfirmHost from './components/ConfirmHost';
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
               <ErrorBoundary>
                 <AppRoutes />
                 <ToastHost />
+                <ConfirmHost />
               </ErrorBoundary>
             </CompetitionProvider>
           </CartProvider>

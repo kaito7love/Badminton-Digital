@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../utils/confirmDialog';
 import React, { useEffect, useState } from 'react';
 import { publicService } from '../../services/apiServices';
 import { useCart } from '../../contexts/CartContext';
@@ -32,13 +33,16 @@ export default function BranchPicker({ selectedBranchId, onSelect }) {
 
   if (branches.length <= 1) return null;
 
-  const handleSelect = (branch) => {
+  const handleSelect = async (branch) => {
     if (branch.id === selectedBranchId) return;
     const hasCartElsewhere = items.length > 0 && cartBranchId && cartBranchId !== branch.id;
     if (hasCartElsewhere) {
-      const confirmed = window.confirm(
-        `Giỏ hàng đang giữ ${items.length} sản phẩm của chi nhánh khác. Chuyển sang "${branch.name}" sẽ xoá giỏ hàng hiện tại?`
-      );
+      const confirmed = await confirmDialog({
+        title: 'Đổi chi nhánh',
+        confirmText: 'Đổi và xoá giỏ',
+        danger: true,
+        message: `Giỏ hàng đang giữ ${items.length} sản phẩm của chi nhánh khác. Chuyển sang "${branch.name}" sẽ xoá giỏ hàng hiện tại?`
+      });
       if (!confirmed) return;
       switchBranch(branch.id, { force: true });
     } else {

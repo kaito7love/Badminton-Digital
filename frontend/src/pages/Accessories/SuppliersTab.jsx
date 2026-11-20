@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Modal, Table, Pagination } from '../../components/UIComponents';
 import { supplierService } from '../../services/apiServices';
 import { toast } from '../../utils/toast';
+import { confirmDialog } from '../../utils/confirmDialog';
 
 const emptyForm = { name: '', phone: '', email: '', address: '', taxCode: '', note: '' };
 
@@ -70,7 +71,7 @@ export default function SuppliersTab() {
   };
 
   const handleDelete = async (id, name) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa nhà cung cấp "${name}"?`)) return;
+    if (!(await confirmDialog({ title: 'Xoá nhà cung cấp', message: `Bạn có chắc muốn xóa nhà cung cấp "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
     try {
       await supplierService.deleteSupplier(id);
       fetchSuppliers();

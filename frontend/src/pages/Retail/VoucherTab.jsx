@@ -4,6 +4,7 @@ import { voucherService } from '../../services/apiServices';
 import { formatDate } from '../../utils/datetime';
 import { useBranch } from '../../contexts/BranchContext';
 import { toast } from '../../utils/toast';
+import { confirmDialog } from '../../utils/confirmDialog';
 
 const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + 'đ';
 
@@ -90,7 +91,7 @@ export default function VoucherTab() {
   };
 
   const handleDeactivate = async (voucher) => {
-    if (!window.confirm(`Ngừng áp dụng mã "${voucher.code}"? Đơn cũ đã dùng mã này không bị ảnh hưởng.`)) return;
+    if (!(await confirmDialog({ title: 'Ngừng áp dụng mã', message: `Ngừng áp dụng mã "${voucher.code}"? Đơn cũ đã dùng mã này không bị ảnh hưởng.`, confirmText: 'Ngừng áp dụng', danger: true }))) return;
     try {
       await voucherService.deactivate(voucher.id);
       await load();
