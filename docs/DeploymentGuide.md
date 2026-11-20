@@ -176,11 +176,19 @@ Compose chỉ bind `127.0.0.1`. Đặt reverse proxy có TLS trên host (Caddy, 
 
 ## 7. Sao lưu (Backup)
 - **Bản demo (đường A):** dữ liệu là seed, tái tạo được bất cứ lúc nào bằng Demo reset — không cần backup.
-- **Vận hành thật:** backup MySQL định kỳ (cron hằng ngày), lưu ra ngoài máy chủ, và thử restore ít nhất một lần trước khi coi là "đã có backup". Không để mật khẩu trên dòng lệnh:
-  ```bash
-  mysqldump --defaults-extra-file=/root/.my.cnf --single-transaction badminton_digital_management > backup_$(date +%F).sql
-  ```
-  Backup tự động + thử restore là việc của nhóm sửa 6. Có bật thi đấu thì **dump thêm database `competition_service`** (cùng lệnh, đổi tên DB) — hai DB phải backup cùng thời điểm và restore cùng nhau, vì hồ sơ thi đấu trỏ `bd:customer:<id>`.
+- **Vận hành thật:** sao lưu MySQL hằng ngày, lưu **ra ngoài máy chủ**, và đã **diễn tập khôi phục** ít nhất một lần trước khi coi là "đã có backup" (kết quả diễn tập đầu tiên: `docs/05-extra/02-remediation/58-ket-qua-giai-doan-c.md`).
+
+  **Sao lưu** — `cd backend && BACKUP_DIR=/mnt/backup npm run backup`. Cần client MySQL (`mysqldump`, `mysql`) trong PATH, hoặc đặt `MYSQLDUMP_BIN` / `MYSQL_BIN`. Dùng cùng biến `DB_*` (và `DB_SSL`, `DB_SSL_CA` khi nối Aiven) như ứng dụng; có `COMPETITION_DB_NAME` thì **dump luôn DB thi đấu ngay sau DB chính** (hai DB phải khôi phục cùng nhau vì hồ sơ thi đấu trỏ `bd:customer:<id>`).
+  - Mỗi DB ra `<db>_<yyyyMMdd-HHmmss>.sql.gz` (giờ UTC) kèm `.manifest.json` (số dòng từng bảng, sha256, kích thước). `BACKUP_KEEP` (mặc định 14) bản mới nhất mỗi DB được giữ, bản cũ hơn tự xoá cùng manifest; tệp lạ trong thư mục không bao giờ bị đụng.
+  - Mật khẩu **không** nằm trên dòng lệnh: script ghi một tệp cấu hình tạm quyền 0600 rồi xoá ngay. Dùng `--single-transaction` nên không khoá bảng khi hệ thống đang chạy.
+  - Một bản chỉ được giữ lại khi `mysqldump` thoát 0 **và** tệp kết thúc bằng dòng `-- Dump completed` (không bị cắt); lỗi thì không để lại tệp nào, script thoát mã 1 — nối vào cảnh báo của cron/monitor.
+  - Lịch gợi ý (cron, 03:00 hằng ngày): `0 3 * * * cd /opt/badminton/backend && BACKUP_DIR=/mnt/backup npm run backup >> /var/log/bd-backup.log 2>&1`, rồi đồng bộ `/mnt/backup` sang nơi khác máy (S3/rclone/ổ mạng). **Mất tối đa** dữ liệu của một chu kỳ (24 giờ với lịch trên); cần ít hơn thì chạy dày hơn, hoặc bật binary log của MySQL để khôi phục tới thời điểm bất kỳ (chưa làm).
+  - Số dòng trong manifest đếm **sau** khi dump nên chỉ khớp tuyệt đối khi lúc đó không có ai ghi; trên hệ thống đang chạy, lệch vài dòng ở các bảng nhật ký/phiên là bình thường.
+
+  **Khôi phục** — `node scripts/restore-db.js <tệp.sql.gz> --into <tên_db_đích> [--replace]`. Luôn nêu DB đích tường minh (script không tự chọn). Đích đã có bảng thì từ chối, trừ khi có **cả** `--replace` và `RESTORE_CONFIRM=<tên_db_đích>` (xoá sạch bảng cũ rồi nạp). Tạo DB đích nếu chưa có. Nạp xong, script so số dòng từng bảng với manifest và thoát mã 2 nếu lệch. Có thi đấu: khôi phục cả hai tệp **cùng một lần sao lưu**.
+  - **Cách diễn tập không đụng dữ liệu thật:** khôi phục vào một DB mới (vd `bd_restore_test`), trỏ `DB_NAME` của một bản backend thử vào đó, đăng nhập và xem một vài màn hình; hoặc chạy `DB_NAME_TEST=bd_restore_test npm run test:security`. Làm lại sau mỗi lần đổi schema lớn và ít nhất mỗi quý.
+  - **Khôi phục thật khi sự cố:** dừng ứng dụng → khôi phục vào DB trống (hoặc `--replace`) → `npm run migrate` (đưa schema lên bản hiện tại nếu bản sao lưu cũ hơn code) → chạy ứng dụng → kiểm tra `/api/v1/health` và đăng nhập. Tốc độ đo được: xem báo cáo 58 (phụ thuộc máy, chủ yếu do số bảng chứ không phải số dòng).
+  - Giới hạn đã biết: chưa có sao lưu theo thời điểm (binary log), chưa tự mã hoá tệp sao lưu (bản sao lưu chứa dữ liệu khách và mật khẩu đã băm — giữ ở nơi có phân quyền, hoặc mã hoá bằng `gpg`/công cụ của kho lưu trữ), chưa có cảnh báo tự động khi cron thất bại.
 
 ---
 
@@ -216,6 +224,7 @@ Khi đưa code mới lên một môi trường đã có dữ liệu:
   - **Vận hành thật:** không seed, `npm run create-admin`, `DEMO_MODE=false`, `VITE_SHOW_DEMO_ACCOUNTS=false`.
 - [ ] `GET /api/v1/health` trả `ip` là IP của bạn và `version` bằng `git rev-parse --short HEAD` (bản mới đã thật sự lên).
 - [ ] Đã chạy migration mới (mục 8.1) trên cả hai DB và `npm ci`; `ENABLE_API_DOCS` để trống ở production trừ khi cố ý bật.
+- [ ] Sao lưu: cron `npm run backup` đã chạy ít nhất một lần thành công, bản sao lưu nằm ngoài máy chủ, và **đã diễn tập khôi phục** (mục 7).
 - [ ] Email: nếu muốn gửi mail quên mật khẩu và thông báo, điền đủ `MAIL_*`; để trống thì thông báo vẫn có trong ứng dụng, chỉ không có email.
 - [ ] Thi đấu — chọn một: **tắt** (không đặt `COMPETITION_*` / `COMPETITION_DB_NAME`; `/api/v1/competition/*` trả 503 `COMPETITION_DISABLED`) hoặc **bật** (mục 3.1b + 4.3b hoặc 5.2; DB thứ hai đã tạo; hai DB cùng được backup).
 - [ ] Thanh toán chuyển khoản — chọn một:

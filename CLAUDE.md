@@ -18,6 +18,8 @@ npm test -- courtService.test.js   # single test file
 npm run test:security  # tầng cần DB (backend/tests-security/, DB_NAME_TEST=<db đã migrate+seed, tên có chữ "test">): IDOR, chéo chi nhánh, phiên đăng nhập, header, chính sách mật khẩu — KHÔNG chạy trong `npm test`
 npm run migrate     # sequelize-cli db:migrate (also creates the admin/employee/customer/branch_manager roles)
 npm run seed         # sequelize-cli db:seed:all — demo data with public passwords; refuses under NODE_ENV=production unless ALLOW_DEMO_SEED=true
+npm run backup      # mysqldump -> <db>_<UTC stamp>.sql.gz + manifest (BACKUP_DIR, BACKUP_KEEP; also COMPETITION_DB_NAME); never leaves a partial file
+npm run restore -- <file.sql.gz> --into <db> [--replace]   # refuses a non-empty target without --replace + RESTORE_CONFIRM=<db>; compares row counts to the manifest
 npm run create-admin # first admin for a real install, from ADMIN_EMAIL / ADMIN_PASSWORD (>= 12 chars) / ADMIN_FULL_NAME env vars
 npm run docs:build  # regenerates src/docs/openapi.yaml from ../postman/badminton_api_collection.json (never hand-edit the YAML); exits non-zero when the collection and src/routes/ differ, so every new route must be added to the collection first
 ```
