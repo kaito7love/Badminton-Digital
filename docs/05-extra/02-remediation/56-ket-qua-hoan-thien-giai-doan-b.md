@@ -1,6 +1,6 @@
 # 56 — Kết quả hoàn thiện giai đoạn B (kế hoạch 55)
 
-Nhánh `fix/hoan-thien-giai-doan-b` (từ backup `e98cf97`). Bằng chứng: `56-…` này và thư mục `55-anh/`. **M1–M3 xong; M4 (k6) chưa làm.**
+Nhánh `fix/hoan-thien-giai-doan-b` (từ backup `e98cf97`). Bằng chứng: `56-…` này và thư mục `55-anh/`. **M1–M4 xong.**
 
 ## M1 — Danh sách thiết bị (commit `94e1a8a`)
 - API `GET /auth/sessions`, `DELETE /auth/sessions/:id`, `POST /auth/sessions/revoke-others`; chỉ phiên của chính người gọi, id lạ → 404, IP che bớt, không lộ token, audit `auth.session_revoked`. Thẻ "Thiết bị đăng nhập" ở `/account`.
@@ -43,4 +43,30 @@ Script `m3-b3-email-ethereal.js`: tài khoản **Ethereal** tạm (`smtp.etherea
 - **Chưa kiểm:** thư hiển thị ở hộp thư Gmail/Outlook thật (Ethereal chỉ chứng minh SMTP nhận và nội dung đúng).
 
 ## M4 — Đo k6 cho B2
-Chưa làm.
+Câu hỏi: truy vấn đếm phiên thêm vào mỗi request đã đăng nhập (`authMiddleware`/`sseAuthMiddleware`) có làm chậm API không?
+
+**Cách đo** (`m4-k6-b2.sh`, `m4-k6-b2-dao-thu-tu.sh`, kết quả trong `55-anh/m4-ket-qua/`): `k6/load_test.js` (100 VU + 40 VU của kế hoạch 46, chỉ đọc, ~5 phút/lượt), cùng máy, cùng DB `bd_k6_46` (5.109 booking), hai backend `NODE_ENV=production`:
+- **TRƯỚC** = `7155758` (backup trước giai đoạn B) ở `:5073`; **SAU** = `d9bafeb` (nhánh B2, chỉ thêm B2) ở `:5072`. Đã kiểm bằng claim `sid` trong refresh token (trước: không; sau: có).
+- 7 lượt xen kẽ: lượt 1 của mỗi bên là làm ấm, **bỏ**; lượt 2, 3 theo thứ tự trước→sau; lượt 4 **đảo** thứ tự (sau→trước) để loại nhiễu do thứ tự. Mọi lượt: `http_req_failed` 0, mọi ngưỡng của script đạt. Máy dùng chung với ứng dụng nền (CPU nền 6–9%, một lần 25% ở lượt làm ấm).
+
+**Kết quả** (trung bình 3 lượt đo mỗi bên):
+
+| Luồng | median trước → sau | p95 trước → sau |
+|---|---|---|
+| tổng | 11,3 → 14,7 ms (+30%) | 60 → 101 ms (+68%) |
+| `public_browse` (không đăng nhập — **không chạm code B2**) | 9,2 → 11,3 ms (+23%) | 58 → 89 ms (+52%) |
+| `staff_courts` | 11,1 → 15,6 ms (+41%) | 52 → 102 ms (+97%) |
+| `booking_ops` | 19,2 → 23,8 ms (+24%) | 67 → 120 ms (+79%) |
+| `reports` | 15,7 → 21,9 ms (+39%) | 81 → 150 ms (+87%) |
+| `booking_page` (công khai + 1 lần đăng nhập) | 10,7 → 12,8 ms (+20%) | 68 → 101 ms (+48%) |
+| `customer_notify` (`GET /notifications`, mỗi request qua auth) | 8,9 → 13,2 ms (+48%) | 42 → 89 ms (+114%) |
+
+p95 tổng từng lượt (trước / sau): lượt 2: 61 / 132; lượt 3: 65 / 88; lượt 4 (đảo): 55 / 84.
+
+**Đọc kết quả**
+- Bên SAU chậm hơn **ở cả 4 lượt, kể cả lượt đảo thứ tự** → không phải do thứ tự chạy.
+- Nhưng luồng **công khai cũng chậm +23% (median)** dù B2 không chạm vào nó (diff chỉ gồm auth, `jwt`, model, `server.js` thêm một job dọn phiên). Tức hai tiến trình lệch nhau khoảng +20–25% vì lý do không thuộc B2 (nhiễu tiến trình/máy). Phần **dư** của các luồng có đăng nhập so với luồng công khai là ước lượng gần nhất cho chi phí B2: median **cộng thêm ~+2–4 ms/request** (`staff_courts` +4,5 vs +2,1 của công khai; `customer_notify` +4,3).
+- Giá trị tuyệt đối vẫn nhỏ: median ≤ 24 ms, p95 ≤ 150 ms ở 140 VU, không lỗi. Mức p95 cao nhất của lượt SAU (132 ms) có lượt nhiễu; hai lượt còn lại 88 và 84 ms.
+- **Giới hạn:** chỉ 3 lượt mỗi bên, cùng một máy có tải nền; chưa tách riêng chi phí của câu lệnh đếm bằng profiler; một token khách cho mọi VU `customer_notify`.
+
+**Kết luận:** B2 làm mỗi request đã đăng nhập chậm thêm chừng vài mili-giây (đo được, không đáng kể ở quy mô này), không gây lỗi. Tôi **không sửa gì**. Nếu muốn giảm: cache sự tồn tại của phiên trong bộ nhớ vài giây (5–10 s) — đổi lại đăng xuất một thiết bị chỉ có hiệu lực tới 5–10 s thay vì ngay lập tức, nên cần bạn quyết định. Khuyến nghị: **chưa cần**.

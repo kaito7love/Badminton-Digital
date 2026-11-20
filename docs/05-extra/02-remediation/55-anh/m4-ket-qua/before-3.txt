@@ -1,0 +1,109 @@
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_duration
+    ✓ 'p(95)<800' p(95)=65.21ms
+
+      {name:GET /notifications}
+      ✓ 'p(95)<800' p(95)=45.49ms
+
+      {name:GET /public/availability/day}
+      ✓ 'p(95)<800' p(95)=80.29ms
+
+      {scenario:booking_ops}
+      ✓ 'p(95)<800' p(95)=73.24ms
+
+      {scenario:booking_page}
+      ✓ 'p(95)<800' p(95)=71.96ms
+
+      {scenario:customer_notify}
+      ✓ 'p(95)<800' p(95)=45.49ms
+
+      {scenario:public_browse}
+      ✓ 'p(95)<800' p(95)=62.77ms
+
+      {scenario:reports}
+      ✓ 'p(95)<1500' p(95)=89.36ms
+
+      {scenario:staff_courts}
+      ✓ 'p(95)<800' p(95)=56.15ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 115010  379.678821/s
+    checks_succeeded...: 100.00% 115010 out of 115010
+    checks_failed......: 0.00%   0 out of 115010
+
+    ✓ public/branches → 200
+    ✓ public/branches → success:true
+    ✓ public/courts → 200
+    ✓ public/courts → success:true
+    ✓ public/products → 200
+    ✓ public/products → success:true
+    ✓ public/availability → 200
+    ✓ public/availability → success:true
+    ✓ courts → 200
+    ✓ courts → success:true
+    ✓ public/availability/day → 200
+    ✓ public/availability/day → no-store
+    ✓ public/availability/day → sân và ô hợp lệ
+    ✓ courts/:id → 200
+    ✓ courts/:id → success:true
+    ✓ accessories → 200
+    ✓ accessories → success:true
+    ✓ inventory/stock-levels → 200
+    ✓ inventory/stock-levels → success:true
+    ✓ bookings → 200
+    ✓ bookings → success:true
+    ✓ bookings/availability → 200
+    ✓ bookings/availability → success:true
+    ✓ customers → 200
+    ✓ customers → success:true
+    ✓ sessions/history → 200
+    ✓ sessions/history → success:true
+    ✓ notifications → 200
+    ✓ notifications → success:true
+    ✓ notifications → items + unreadCount
+    ✓ reports/dashboard → 200
+    ✓ reports/dashboard → success:true
+    ✓ reports/revenue → 200
+    ✓ reports/revenue → success:true
+    ✓ reports/top-courts → 200
+    ✓ reports/top-courts → success:true
+    ✓ reports/revenue-breakdown → 200
+    ✓ reports/revenue-breakdown → success:true
+
+    HTTP
+    http_req_duration.........................: avg=20.02ms min=0s       med=11.47ms max=234.98ms p(90)=48.1ms  p(95)=65.21ms
+      { expected_response:true }..............: avg=20.02ms min=0s       med=11.47ms max=234.98ms p(90)=48.1ms  p(95)=65.21ms
+      { name:GET /notifications }.............: avg=15.06ms min=449.7µs  med=8.95ms  max=138.04ms p(90)=34.02ms p(95)=45.49ms
+      { name:GET /public/availability/day }...: avg=25.3ms  min=326.2µs  med=14.78ms max=196.4ms  p(90)=62.7ms  p(95)=80.29ms
+      { scenario:booking_ops }................: avg=26.32ms min=506.49µs med=19.46ms max=206.59ms p(90)=56.05ms p(95)=73.24ms
+      { scenario:booking_page }...............: avg=20.37ms min=326.2µs  med=10.8ms  max=196.4ms  p(90)=53.16ms p(95)=71.96ms
+      { scenario:customer_notify }............: avg=15.06ms min=449.7µs  med=8.95ms  max=138.04ms p(90)=34.02ms p(95)=45.49ms
+      { scenario:public_browse }..............: avg=18.09ms min=0s       med=9.41ms  max=209.11ms p(90)=45.7ms  p(95)=62.77ms
+      { scenario:reports }....................: avg=26.91ms min=514.4µs  med=15.85ms max=225.62ms p(90)=61.74ms p(95)=89.36ms
+      { scenario:staff_courts }...............: avg=18.52ms min=0s       med=11ms    max=198.11ms p(90)=42.58ms p(95)=56.15ms
+    http_req_failed...........................: 0.00%  0 out of 54396
+    http_reqs.................................: 54396  179.575769/s
+
+    EXECUTION
+    iteration_duration........................: avg=2.32s   min=1s       med=2.28s   max=5.23s    p(90)=3.24s   p(95)=3.77s  
+    iterations................................: 12659  41.79075/s
+    vus.......................................: 5      min=0          max=140
+    vus_max...................................: 140    min=140        max=140
+
+    NETWORK
+    data_received.............................: 122 MB 403 kB/s
+    data_sent.................................: 14 MB  46 kB/s
+
+
+

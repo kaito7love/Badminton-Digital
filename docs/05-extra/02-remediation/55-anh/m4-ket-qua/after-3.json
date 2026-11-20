@@ -1,0 +1,487 @@
+{
+    "metrics": {
+        "http_req_duration{name:GET /notifications}": {
+            "avg": 24.142084971098264,
+            "min": 0.3536,
+            "med": 13.2287,
+            "max": 341.474,
+            "p(90)": 51.39224000000003,
+            "p(95)": 72.84666999999999,
+            "thresholds": {
+                "p(95)<800": false
+            }
+        },
+        "http_req_duration{name:GET /public/availability/day}": {
+            "p(95)": 101.32009,
+            "avg": 31.66341540703319,
+            "min": 0.3561,
+            "med": 17.1451,
+            "max": 450.2044,
+            "p(90)": 75.78260000000002,
+            "thresholds": {
+                "p(95)<800": false
+            }
+        },
+        "http_req_duration{expected_response:true}": {
+            "p(95)": 87.95880999999994,
+            "avg": 26.572957177259678,
+            "min": 0.3536,
+            "med": 14.3904,
+            "max": 580.8631,
+            "p(90)": 63.60012000000001
+        },
+        "http_req_waiting": {
+            "min": 0.3077,
+            "med": 14.0601,
+            "max": 580.8631,
+            "p(90)": 63.23742000000003,
+            "p(95)": 87.62551999999992,
+            "avg": 26.21964288201824
+        },
+        "iteration_duration": {
+            "p(90)": 3287.7116200000005,
+            "p(95)": 3771.8476399999986,
+            "avg": 2339.942430145713,
+            "min": 1008.2661,
+            "med": 2307.5564,
+            "max": 6303.834
+        },
+        "http_req_duration{scenario:public_browse}": {
+            "min": 0.3679,
+            "med": 10.8234,
+            "max": 457.3694,
+            "p(90)": 54.97193,
+            "p(95)": 77.3340349999999,
+            "avg": 22.290291664553155,
+            "thresholds": {
+                "p(95)<800": false
+            }
+        },
+        "http_req_sending": {
+            "avg": 0.006342396680436431,
+            "min": 0,
+            "med": 0,
+            "max": 12.349,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "checks": {
+            "passes": 114147,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "http_req_duration{scenario:customer_notify}": {
+            "min": 0.3536,
+            "med": 13.2287,
+            "max": 341.474,
+            "p(90)": 51.39224000000003,
+            "p(95)": 72.84666999999999,
+            "avg": 24.142084971098264,
+            "thresholds": {
+                "p(95)<800": false
+            }
+        },
+        "http_req_connecting": {
+            "min": 0,
+            "med": 0,
+            "max": 1.1894,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.0019400718744790057
+        },
+        "vus": {
+            "value": 6,
+            "min": 0,
+            "max": 140
+        },
+        "vus_max": {
+            "value": 140,
+            "min": 140,
+            "max": 140
+        },
+        "http_reqs": {
+            "count": 53983,
+            "rate": 178.98223720074634
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_req_duration{scenario:staff_courts}": {
+            "avg": 27.955361346986294,
+            "min": 0.5083,
+            "med": 16.07675,
+            "max": 458.4892,
+            "p(90)": 64.59755,
+            "p(95)": 86.08878999999988,
+            "thresholds": {
+                "p(95)<800": false
+            }
+        },
+        "http_req_duration{scenario:booking_page}": {
+            "p(90)": 65.78448,
+            "p(95)": 88.09349999999999,
+            "avg": 25.46111492019429,
+            "min": 0.3561,
+            "med": 12.246,
+            "max": 450.2044,
+            "thresholds": {
+                "p(95)<800": false
+            }
+        },
+        "http_req_duration": {
+            "min": 0.3536,
+            "med": 14.3904,
+            "max": 580.8631,
+            "p(90)": 63.60012000000001,
+            "p(95)": 87.95880999999994,
+            "avg": 26.572957177259678,
+            "thresholds": {
+                "p(95)<800": false
+            }
+        },
+        "http_req_duration{scenario:reports}": {
+            "avg": 38.59710621716281,
+            "min": 0.5074,
+            "med": 20.93385,
+            "max": 580.8631,
+            "p(90)": 89.70005000000016,
+            "p(95)": 129.38760499999995,
+            "thresholds": {
+                "p(95)<1500": false
+            }
+        },
+        "data_sent": {
+            "count": 15119898,
+            "rate": 50130.47015332772
+        },
+        "http_req_blocked": {
+            "med": 0,
+            "max": 24.5566,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.0039026823259174183,
+            "min": 0
+        },
+        "data_received": {
+            "count": 120858887,
+            "rate": 400711.223549121
+        },
+        "iterations": {
+            "count": 12559,
+            "rate": 41.63973689873058
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 53983,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_receiving": {
+            "min": 0,
+            "med": 0,
+            "max": 12.6112,
+            "p(90)": 0.9364,
+            "p(95)": 1.0127,
+            "avg": 0.34697189856065946
+        },
+        "http_req_duration{scenario:booking_ops}": {
+            "max": 551.818,
+            "p(90)": 76.89565,
+            "p(95)": 102.80220499999984,
+            "avg": 35.23749650565255,
+            "min": 0.5832,
+            "med": 23.45545,
+            "thresholds": {
+                "p(95)<800": false
+            }
+        }
+    },
+    "setup_data": {
+        "customerToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZW1haWwiOiJjdXN0b21lckBiYWRtaW50b24uY29tIiwicm9sZSI6ImN1c3RvbWVyIiwic2lkIjoiNGYwZDE1MjktNGNkYi00NmNmLTlkZDQtMmIzMDc2ZTUwYjA0IiwidHYiOjAsImlhdCI6MTc5NTE2NjA3MCwiZXhwIjoxNzk1MTY2OTcwfQ.jRmcN7ClZ9Tr0qQnZTNbGiNOXb6ZGfnfRe-iPMX0ESk",
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJhZG1pbkBiYWRtaW50b24uY29tIiwicm9sZSI6ImFkbWluIiwic2lkIjoiMmQ5ZWZkYWItY2Y3MS00NTM0LWFiZjMtY2FjZjYyOTQwMDAwIiwidHYiOjAsImlhdCI6MTc5NTE2NjA3MCwiZXhwIjoxNzk1MTY2OTcwfQ.XphBw70b0_mLssGz_3FKJibPdU4jCZBkxTP8QUj3BLk"
+    },
+    "root_group": {
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "public/branches → 200": {
+                    "name": "public/branches → 200",
+                    "path": "::public/branches → 200",
+                    "id": "bf93f7eca4dd73f1ddf412a5d15681c8",
+                    "passes": 6001,
+                    "fails": 0
+                },
+                "public/branches → success:true": {
+                    "name": "public/branches → success:true",
+                    "path": "::public/branches → success:true",
+                    "id": "43e0b2cec561f968db513901914c5b57",
+                    "passes": 6001,
+                    "fails": 0
+                },
+                "public/courts → 200": {
+                    "name": "public/courts → 200",
+                    "path": "::public/courts → 200",
+                    "id": "fb39ec476922f29c6e4295f215c2399b",
+                    "passes": 3943,
+                    "fails": 0
+                },
+                "public/courts → success:true": {
+                    "name": "public/courts → success:true",
+                    "path": "::public/courts → success:true",
+                    "id": "cfa27b016f26836c4e84d92d1175cfd9",
+                    "passes": 3943,
+                    "fails": 0
+                },
+                "public/products → 200": {
+                    "fails": 0,
+                    "name": "public/products → 200",
+                    "path": "::public/products → 200",
+                    "id": "aaa3686a5297192b20afa195070fbf2f",
+                    "passes": 3943
+                },
+                "public/products → success:true": {
+                    "name": "public/products → success:true",
+                    "path": "::public/products → success:true",
+                    "id": "95fd1edab63ab3cc99372ab7b4f483df",
+                    "passes": 3943,
+                    "fails": 0
+                },
+                "public/availability → 200": {
+                    "id": "ba06d8661a68f449aa2b6c7873f36351",
+                    "passes": 11829,
+                    "fails": 0,
+                    "name": "public/availability → 200",
+                    "path": "::public/availability → 200"
+                },
+                "public/availability → success:true": {
+                    "passes": 11829,
+                    "fails": 0,
+                    "name": "public/availability → success:true",
+                    "path": "::public/availability → success:true",
+                    "id": "b00d14d72500703bbf83432e397be5a3"
+                },
+                "courts → 200": {
+                    "name": "courts → 200",
+                    "path": "::courts → 200",
+                    "id": "5532fa3092105b7f32e88dfaa44de49b",
+                    "passes": 3003,
+                    "fails": 0
+                },
+                "courts → success:true": {
+                    "name": "courts → success:true",
+                    "path": "::courts → success:true",
+                    "id": "1bd0409c6160dfa8e32f3c7e9fb16227",
+                    "passes": 3003,
+                    "fails": 0
+                },
+                "public/availability/day → 200": {
+                    "fails": 0,
+                    "name": "public/availability/day → 200",
+                    "path": "::public/availability/day → 200",
+                    "id": "6d585d7675fcc6ef195a5f04c52a3aca",
+                    "passes": 5147
+                },
+                "public/availability/day → no-store": {
+                    "name": "public/availability/day → no-store",
+                    "path": "::public/availability/day → no-store",
+                    "id": "f1c87d98c42c7050859b6a14bf7fd400",
+                    "passes": 5147,
+                    "fails": 0
+                },
+                "public/availability/day → sân và ô hợp lệ": {
+                    "name": "public/availability/day → sân và ô hợp lệ",
+                    "path": "::public/availability/day → sân và ô hợp lệ",
+                    "id": "87b22dfffe0fa402ed5586492110527d",
+                    "passes": 5147,
+                    "fails": 0
+                },
+                "courts/:id → 200": {
+                    "name": "courts/:id → 200",
+                    "path": "::courts/:id → 200",
+                    "id": "1f22d1ac1fced838202cf29857f5a50f",
+                    "passes": 3003,
+                    "fails": 0
+                },
+                "courts/:id → success:true": {
+                    "name": "courts/:id → success:true",
+                    "path": "::courts/:id → success:true",
+                    "id": "80976c0f3f3b8e767e98b577698cb343",
+                    "passes": 3003,
+                    "fails": 0
+                },
+                "accessories → 200": {
+                    "name": "accessories → 200",
+                    "path": "::accessories → 200",
+                    "id": "76260809d6d04f38eb1558f498df57e7",
+                    "passes": 3003,
+                    "fails": 0
+                },
+                "accessories → success:true": {
+                    "name": "accessories → success:true",
+                    "path": "::accessories → success:true",
+                    "id": "1f2f5d34f1f394dc19f3fa50d9344f78",
+                    "passes": 3003,
+                    "fails": 0
+                },
+                "inventory/stock-levels → 200": {
+                    "name": "inventory/stock-levels → 200",
+                    "path": "::inventory/stock-levels → 200",
+                    "id": "4ea7a95d617911699d5adf8f8eaf9531",
+                    "passes": 3003,
+                    "fails": 0
+                },
+                "inventory/stock-levels → success:true": {
+                    "fails": 0,
+                    "name": "inventory/stock-levels → success:true",
+                    "path": "::inventory/stock-levels → success:true",
+                    "id": "c706a19d3d2f550cd824cd83a08b3bdd",
+                    "passes": 3003
+                },
+                "bookings → 200": {
+                    "name": "bookings → 200",
+                    "path": "::bookings → 200",
+                    "id": "df41adcbb7e1b7fc5bfbb4c85782a966",
+                    "passes": 1946,
+                    "fails": 0
+                },
+                "bookings → success:true": {
+                    "name": "bookings → success:true",
+                    "path": "::bookings → success:true",
+                    "id": "f0ada6ec53e410fa7fdab4adf23199e0",
+                    "passes": 1946,
+                    "fails": 0
+                },
+                "bookings/availability → 200": {
+                    "name": "bookings/availability → 200",
+                    "path": "::bookings/availability → 200",
+                    "id": "e856cff061b0001af1984078bc8ce2d6",
+                    "passes": 1946,
+                    "fails": 0
+                },
+                "bookings/availability → success:true": {
+                    "fails": 0,
+                    "name": "bookings/availability → success:true",
+                    "path": "::bookings/availability → success:true",
+                    "id": "6c64d4db7c2d23509c50ddb697914da7",
+                    "passes": 1946
+                },
+                "customers → 200": {
+                    "name": "customers → 200",
+                    "path": "::customers → 200",
+                    "id": "3db3b0f7e60771a8a9a3449f700fbe9d",
+                    "passes": 1946,
+                    "fails": 0
+                },
+                "customers → success:true": {
+                    "fails": 0,
+                    "name": "customers → success:true",
+                    "path": "::customers → success:true",
+                    "id": "1ab367384bc04ee156ddb2824460a8ba",
+                    "passes": 1946
+                },
+                "sessions/history → 200": {
+                    "name": "sessions/history → 200",
+                    "path": "::sessions/history → 200",
+                    "id": "a60494db98aaf40ba4066f394e29a1f2",
+                    "passes": 1946,
+                    "fails": 0
+                },
+                "sessions/history → success:true": {
+                    "id": "7e98e172a63f7e7a9970cf5d971c8715",
+                    "passes": 1946,
+                    "fails": 0,
+                    "name": "sessions/history → success:true",
+                    "path": "::sessions/history → success:true"
+                },
+                "notifications → 200": {
+                    "path": "::notifications → 200",
+                    "id": "732539adb64002b37e5622d371e02550",
+                    "passes": 1038,
+                    "fails": 0,
+                    "name": "notifications → 200"
+                },
+                "notifications → success:true": {
+                    "id": "a42ea46fac9ef6b6280137745592d65a",
+                    "passes": 1038,
+                    "fails": 0,
+                    "name": "notifications → success:true",
+                    "path": "::notifications → success:true"
+                },
+                "notifications → items + unreadCount": {
+                    "passes": 1038,
+                    "fails": 0,
+                    "name": "notifications → items + unreadCount",
+                    "path": "::notifications → items + unreadCount",
+                    "id": "f129e93a60d7b5fdd83f90ef2bbeb32b"
+                },
+                "reports/dashboard → 200": {
+                    "name": "reports/dashboard → 200",
+                    "path": "::reports/dashboard → 200",
+                    "id": "314a200a258cb0c927d4d0079cb4c40f",
+                    "passes": 571,
+                    "fails": 0
+                },
+                "reports/dashboard → success:true": {
+                    "id": "dc8c85377da3827e4c63b25ec3be7bf9",
+                    "passes": 571,
+                    "fails": 0,
+                    "name": "reports/dashboard → success:true",
+                    "path": "::reports/dashboard → success:true"
+                },
+                "reports/revenue → 200": {
+                    "id": "18bc21c2ed66a24433edb41b45b54ea8",
+                    "passes": 571,
+                    "fails": 0,
+                    "name": "reports/revenue → 200",
+                    "path": "::reports/revenue → 200"
+                },
+                "reports/revenue → success:true": {
+                    "fails": 0,
+                    "name": "reports/revenue → success:true",
+                    "path": "::reports/revenue → success:true",
+                    "id": "8e369ce39566d5f551fa420b96f7627a",
+                    "passes": 571
+                },
+                "reports/top-courts → 200": {
+                    "fails": 0,
+                    "name": "reports/top-courts → 200",
+                    "path": "::reports/top-courts → 200",
+                    "id": "bab463af4c7beb465106174d0770c878",
+                    "passes": 571
+                },
+                "reports/top-courts → success:true": {
+                    "name": "reports/top-courts → success:true",
+                    "path": "::reports/top-courts → success:true",
+                    "id": "b785d9d28c8442bd7f4169fd5fff9f34",
+                    "passes": 571,
+                    "fails": 0
+                },
+                "reports/revenue-breakdown → 200": {
+                    "name": "reports/revenue-breakdown → 200",
+                    "path": "::reports/revenue-breakdown → 200",
+                    "id": "c2298abbbe450f110b42a15d6e77dbdc",
+                    "passes": 571,
+                    "fails": 0
+                },
+                "reports/revenue-breakdown → success:true": {
+                    "id": "b09ac38df149e2503097b5530d872dfd",
+                    "passes": 571,
+                    "fails": 0,
+                    "name": "reports/revenue-breakdown → success:true",
+                    "path": "::reports/revenue-breakdown → success:true"
+                }
+            },
+        "name": ""
+    }
+}
