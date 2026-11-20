@@ -1,3 +1,5 @@
+const logger = require('./logger');
+const { maskEmail } = logger;
 const nodemailer = require('nodemailer');
 
 let cachedTransporter = null;
@@ -80,7 +82,8 @@ const sendPasswordResetEmail = async ({ to, fullName, resetUrl }) => {
 
   // Ethereal/test SMTP trả về link xem trước, tiện cho môi trường dev
   const previewUrl = nodemailer.getTestMessageUrl(info);
-  console.log(`[Mailer] Đã gửi email đặt lại mật khẩu tới ${to} (id: ${info.messageId})${previewUrl ? ` | preview: ${previewUrl}` : ''}`);
+  // Địa chỉ email là dữ liệu cá nhân: log chỉ giữ dạng đã che.
+  logger.info({ to: maskEmail(to), messageId: info.messageId, ...(previewUrl ? { previewUrl } : {}) }, 'Đã gửi email đặt lại mật khẩu');
 
   return info;
 };

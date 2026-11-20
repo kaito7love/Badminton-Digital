@@ -1,3 +1,4 @@
+const logger = require('../utils/logger');
 const { Op } = require('sequelize');
 const { SalesOrder, SalesOrderLine, ProductVariant, Product, Invoice, InvoiceLine, Payment, Customer, Employee, User, Branch, sequelize } = require('../models');
 const InventoryService = require('./InventoryService');
@@ -321,7 +322,7 @@ class SalesOrderService {
         if (!transaction.finished) {
           await transaction.rollback().catch(() => {});
         }
-        console.error(`[SalesOrderService] Lỗi khi huỷ đơn tại quầy bỏ dở #${id}:`, error.message);
+        logger.error({ orderId: id, errMessage: error.message }, 'Lỗi khi huỷ đơn tại quầy bỏ dở');
       }
     }
     return { released, checked: candidates.length };

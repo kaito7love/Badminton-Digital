@@ -1,4 +1,9 @@
 require('dotenv').config();
+// Báo lỗi ra ngoài (Sentry) — tắt hẳn nếu không đặt SENTRY_DSN. Khởi tạo trước mọi thứ để bắt cả lỗi lúc nạp module.
+const { initSentry, captureServerError, flushSentry } = require('./utils/sentry');
+initSentry();
+const logger = require('./utils/logger');
+const { errorFields } = require('./utils/logger');
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
@@ -7,6 +12,7 @@ const { sequelize } = require('./models');
 const authRoutes = require('./routes/authRoutes');
 const errorHandler = require('./middleware/errorHandler');
 const requestContextMiddleware = require('./middleware/requestContextMiddleware');
+const accessLog = require('./middleware/accessLog');
 const OnlineOrderService = require('./services/OnlineOrderService');
 const SalesOrderService = require('./services/SalesOrderService');
 const BookingService = require('./services/BookingService');
@@ -52,6 +58,8 @@ app.use('/api/v1/integrations/competition', createCompetitionWebhookRouter({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(requestContextMiddleware);
+// Một dòng log JSON cho mỗi request API (đường dẫn không query, mã, thời gian, id người dùng).
+app.use(accessLog);
 
 // Health Check Endpoints
 // `version` = 7 ký tự đầu của commit đang chạy, để sau khi deploy biết chắc bản
@@ -103,7 +111,7 @@ if (apiDocsEnabled) {
     // Cho công cụ khác (sinh SDK, import Postman/Insomnia) tải spec thô.
     app.get('/api-docs.json', (req, res) => res.json(swaggerDocument));
   } else {
-    console.warn('⚠️  Chưa có src/docs/openapi.yaml — chạy `npm run docs:build` để sinh. Bỏ qua /api-docs.');
+    logger.warn('Chưa có src/docs/openapi.yaml — chạy `npm run docs:build` để sinh. Bỏ qua /api-docs.');
   }
 }
 
@@ -167,15 +175,15 @@ const PORT = process.env.PORT || 5000;
 // Verify Database Connection before listening
 sequelize.authenticate()
   .then(() => {
-    console.log('✅ Database connection to MySQL has been established successfully.');
+    logger.info('Đã kết nối MySQL.');
   })
   .catch(err => {
-    console.error('❌ Unable to connect to MySQL database:', err.message);
-    console.error('👉 Vui lòng kiểm tra dịch vụ MySQL (đã bật chưa, đúng port/user/pass trong backend/.env chưa).');
+    logger.error({ ...errorFields(err) }, 'Không kết nối được MySQL — kiểm tra dịch vụ MySQL (đã bật chưa, đúng host/port/user/mật khẩu trong backend/.env chưa).');
+    captureServerError(err, { kind: 'db-connect' });
   });
 
 app.listen(PORT, () => {
-  console.log(`🚀 Badminton Digital Management API running at http://localhost:${PORT}`);
+  logger.info({ port: Number(PORT) }, 'Badminton Digital Management API đang chạy');
 });
 
 // Đơn online chọn chuyển khoản mà quá 30 phút không thanh toán thì tự huỷ,
@@ -184,35 +192,41 @@ app.listen(PORT, () => {
 // service/route — chỉ chạy khi chính server.js này được khởi động.
 // Cùng nhịp đó: đơn tại quầy bỏ dở quá 6 giờ (tab đóng, máy tắt giữa lúc quét
 // hàng) được huỷ để hàng về lại kho (FE-02).
+// Mỗi tác vụ nền lỗi riêng: ghi log có cấu trúc + báo Sentry (nếu bật) mà không làm các tác vụ còn lại ngừng chạy.
+const runJob = (name, job) => job().catch((err) => {
+  logger.error({ job: name, ...errorFields(err) }, 'Tác vụ nền lỗi');
+  captureServerError(err, { kind: `job:${name}` });
+});
+
 setInterval(() => {
-  OnlineOrderService.expireStalePendingOrders().catch((err) => {
-    console.error('❌ Lỗi khi quét đơn online quá hạn thanh toán:', err.message);
-  });
-  SalesOrderService.releaseAbandonedPosOrders().catch((err) => {
-    console.error('❌ Lỗi khi dọn đơn tại quầy bỏ dở:', err.message);
-  });
+  runJob('expireStalePendingOrders', () => OnlineOrderService.expireStalePendingOrders());
+  runJob('releaseAbandonedPosOrders', () => SalesOrderService.releaseAbandonedPosOrders());
   // Lịch đặt sân chờ duyệt quá hạn của khách (báo cáo 40, F3b) — xem BookingService.expireStalePendingBookings.
-  BookingService.expireStalePendingBookings().catch((err) => {
-    console.error('❌ Lỗi khi huỷ lịch đặt sân quá hạn chờ duyệt:', err.message);
-  });
+  runJob('expireStalePendingBookings', () => BookingService.expireStalePendingBookings());
   // Nhắc khách trước giờ chơi (kế hoạch 51) — theo `notification_policy.reminderMinutes`.
-  NotificationService.sendDueReminders().catch((err) => {
-    console.error('❌ Lỗi khi nhắc lịch đặt sân:', err.message);
-  });
+  runJob('sendDueReminders', () => NotificationService.sendDueReminders());
   // Dọn phiên đăng nhập bỏ quên (không dùng > 8 ngày) — kế hoạch 50, B2.
-  AuthService.purgeExpiredSessions().catch((err) => {
-    console.error('❌ Lỗi khi dọn phiên đăng nhập cũ:', err.message);
-  });
+  runJob('purgeExpiredSessions', () => AuthService.purgeExpiredSessions());
   // Dọn thông báo cũ của khách (đã đọc > 30 ngày, mọi thông báo > 90 ngày) — kế hoạch 43.
-  NotificationService.purgeOld().catch((err) => {
-    console.error('❌ Lỗi khi dọn thông báo cũ:', err.message);
-  });
+  runJob('purgeOldNotifications', () => NotificationService.purgeOld());
 }, 5 * 60 * 1000);
 
 // Gửi sự kiện khách (gộp / xoá / đổi tên) sang competition-service — chỉ khi đã cấu hình.
 if (competition.enabled) {
   createDispatcher({ config: competition, sequelize, model: require('./models').IntegrationOutbox }).start();
-  console.log('🏸 Tích hợp competition-service đã bật:', competition.serviceUrl);
+  logger.info({ serviceUrl: competition.serviceUrl }, 'Tích hợp competition-service đã bật');
+}
+
+// Lỗi không ai bắt: ghi log + báo Sentry rồi THOÁT như hành vi mặc định của Node (không để tiến trình sống tiếp ở trạng thái
+// không rõ). Không đăng ký khi test để jest không bị dừng và không cộng dồn listener.
+if (process.env.NODE_ENV !== 'test') {
+  const dieWith = (err, kind) => {
+    logger.fatal({ kind, ...errorFields(err instanceof Error ? err : new Error(String(err))) }, 'Lỗi không bắt được — thoát tiến trình');
+    captureServerError(err instanceof Error ? err : new Error(String(err)), { kind });
+    flushSentry(2000).finally(() => process.exit(1));
+  };
+  process.on('uncaughtException', (err) => dieWith(err, 'uncaughtException'));
+  process.on('unhandledRejection', (reason) => dieWith(reason, 'unhandledRejection'));
 }
 
 module.exports = app;

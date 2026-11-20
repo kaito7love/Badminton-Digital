@@ -118,3 +118,24 @@ describe('Cache-Control cho API (R10)', () => {
     expect(res.headers['cache-control']).toBeUndefined();
   });
 });
+
+describe('CSP_CONNECT_EXTRA (kế hoạch 57, M3: frontend gửi lỗi tới Sentry)', () => {
+  const { parseConnectExtra, withConnectExtra } = require('../src/utils/securityHeaders');
+
+  test('không đặt → CSP không đổi', () => {
+    expect(withConnectExtra(CSP_DIRECTIVES, '')).toBe(CSP_DIRECTIVES);
+    expect(withConnectExtra(CSP_DIRECTIVES, undefined)).toBe(CSP_DIRECTIVES);
+  });
+
+  test('đặt → chỉ connect-src thêm origin, các directive khác giữ nguyên', () => {
+    const out = withConnectExtra(CSP_DIRECTIVES, 'https://o123.ingest.sentry.io, https://x.example:8443');
+    expect(out['connect-src']).toEqual(["'self'", 'https://o123.ingest.sentry.io', 'https://x.example:8443']);
+    expect(out['script-src']).toEqual(CSP_DIRECTIVES['script-src']);
+    expect(CSP_DIRECTIVES['connect-src']).toEqual(["'self'"]); // không sửa bản gốc
+  });
+
+  test.each(['*', 'http://a.test', 'https://a.test/path', 'https://*.sentry.io', "https://a.test 'unsafe-inline'", 'a.test', 'https://'])(
+    'origin sai dạng "%s" bị từ chối (server không khởi động)', (bad) => {
+      expect(() => parseConnectExtra(bad)).toThrow(/CSP_CONNECT_EXTRA/);
+    });
+});

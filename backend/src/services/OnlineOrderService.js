@@ -1,3 +1,4 @@
+const logger = require('../utils/logger');
 const {
   Branch,
   Invoice,
@@ -509,7 +510,7 @@ class OnlineOrderService {
         if (!transaction.finished) {
           await transaction.rollback().catch(() => {});
         }
-        console.error(`[OnlineOrderService] Lỗi khi tự huỷ đơn #${id} quá hạn thanh toán:`, error.message);
+        logger.error({ orderId: id, errMessage: error.message }, 'Lỗi khi tự huỷ đơn online quá hạn thanh toán');
       }
     }
     return { expired, checked: candidates.length };

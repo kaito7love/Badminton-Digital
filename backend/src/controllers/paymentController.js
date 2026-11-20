@@ -1,3 +1,5 @@
+const logger = require('../utils/logger');
+const { captureServerError } = require('../utils/sentry');
 const PaymentService = require('../services/PaymentService');
 const { successResponse } = require('../utils/responseHandler');
 const { buildInvoicePdf } = require('../utils/reportExporter');
@@ -86,7 +88,8 @@ const vnpayIpn = async (req, res) => {
   try {
     return res.status(200).json(await PaymentService.processVnpayIpn(req.query, { requestId: req.requestId }));
   } catch (err) {
-    console.error('[vnpay] IPN lỗi:', err.message);
+    logger.error({ errMessage: err.message, requestId: req.requestId }, 'VNPay IPN lỗi');
+    captureServerError(err, { requestId: req.requestId, kind: 'vnpay-ipn' });
     return res.status(200).json({ RspCode: '99', Message: 'Unknown error' });
   }
 };

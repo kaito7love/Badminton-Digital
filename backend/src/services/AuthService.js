@@ -1,3 +1,4 @@
+const logger = require('../utils/logger');
 const bcrypt = require("bcrypt");
 const { Op } = require("sequelize");
 const { User, UserSession, Role, Employee, Customer, Branch, sequelize } = require("../models");
@@ -367,10 +368,7 @@ class AuthService {
         resetUrl,
       });
     } catch (err) {
-      console.error(
-        `[forgotPassword] Không gửi được email đặt lại mật khẩu cho userId=${user.id}:`,
-        err.message
-      );
+      logger.error({ userId: user.id, errMessage: err.message }, 'Không gửi được email đặt lại mật khẩu');
     }
 
     return { message: genericMessage };

@@ -1,3 +1,4 @@
+const logger = require('../utils/logger');
 const { Op } = require('sequelize');
 const { CustomerNotification, Customer, User, Court, Booking, Branch, sequelize } = require('../models');
 const { isReminderDue } = require('../utils/reminderPolicy');
@@ -75,7 +76,7 @@ class NotificationService {
         body: result.notification.body
       });
     }).catch((err) => {
-      console.error(`[notification] Không gửi được email thông báo #${result.notification.id}:`, err.message);
+      logger.error({ notificationId: result.notification.id, errMessage: err.message }, 'Không gửi được email thông báo');
     });
   }
 
@@ -127,7 +128,7 @@ class NotificationService {
         reminded += 1;
       } catch (error) {
         await transaction.rollback();
-        console.error(`[notification] Không nhắc được lịch #${candidate.id}:`, error.message);
+        logger.error({ bookingId: candidate.id, errMessage: error.message }, 'Không nhắc được lịch đặt sân');
       }
     }
     return reminded;
