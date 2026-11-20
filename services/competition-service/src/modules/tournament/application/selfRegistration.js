@@ -17,7 +17,7 @@ const { ratingConfig } = require('../../rating').domain;
 
 const LEVELS = Object.keys(ratingConfig.QUICK_LEVEL_POINTS);
 
-const createSelfRegistration = ({ models, players, rating, service, ctx, pub }) => {
+const createSelfRegistration = ({ models, players, rating, service, ctx, pub, holds }) => {
   const { TournamentEntry } = models;
 
   const loadPublic = async (auth, id) => {
@@ -81,6 +81,14 @@ const createSelfRegistration = ({ models, players, rating, service, ctx, pub }) 
     const t = await loadPublic(auth, id);
     const me = auth.player ? await players.findByRef(auth.tenant, auth.player) : null;
     const entry = me ? await TournamentEntry.findOne({ where: { tournamentId: t.id, playerId: me.id, status: { [Op.ne]: 'withdrawn' } } }) : null;
+    if (!entry && me) {
+      // Chưa có đăng ký thật nhưng đang giữ chỗ chờ thanh toán (do chính mình bấm) → bỏ giữ chỗ.
+      const held = await holds.findLive('tournament', t.id, [me.id]);
+      if (held && held.playerId === me.id) {
+        await holds.release({ auth, id: held.id, requestId, reason: 'cancelled_by_player' });
+        return pub.detail({ auth, id: t.id });
+      }
+    }
     if (!entry) throw new AppError(404, 'NOT_REGISTERED', 'Bạn chưa đăng ký giải này');
     if (t.status !== 'open') {
       throw conflict('WITHDRAW_LOCKED', 'Giải đã bốc thăm — hãy liên hệ nhân viên nếu bạn không thể tham gia nữa');

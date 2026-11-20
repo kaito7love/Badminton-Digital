@@ -199,7 +199,7 @@ describe('danh sách và chi tiết giải', () => {
   test('không rò trường nội bộ: đúng tập khoá của giải, không có courtRefs / createdByRef / drawSeed / version', async () => {
     const item = (await get(anon, '/v1/public/tournaments?status=open')).data.items[0];
     expect(Object.keys(item).sort()).toEqual([
-      'advancePerGroup', 'courtCount', 'description', 'discipline', 'finalizedAt', 'format', 'genderRule', 'groupCount', 'id', 'matchMinutes',
+      'advancePerGroup', 'courtCount', 'description', 'discipline', 'entryFee', 'finalizedAt', 'format', 'genderRule', 'groupCount', 'id', 'matchMinutes',
       'maxEntries', 'name', 'organizerRef', 'pairingMode', 'ranked', 'rated', 'ratingRule', 'registration', 'scoring', 'stage', 'startTime',
       'startsOn', 'status', 'thirdPlaceMatch', 'tier'
     ]);
@@ -358,7 +358,7 @@ describe('buổi giao lưu', () => {
 
   test('không rò trường nội bộ của buổi (courtRefs, seed, createdByRef)', async () => {
     const item = (await get(anon, '/v1/public/sessions?status=open')).data.items.find((s) => s.name === 'PUB giao lưu đang mở');
-    expect(Object.keys(item).sort()).toEqual(['closedAt', 'courtCount', 'format', 'id', 'mode', 'name', 'organizerRef', 'players', 'rated', 'rounds', 'scoring', 'signup', 'startsAt', 'status']);
+    expect(Object.keys(item).sort()).toEqual(['closedAt', 'courtCount', 'entryFee', 'format', 'id', 'mode', 'name', 'organizerRef', 'players', 'rated', 'rounds', 'scoring', 'signup', 'startsAt', 'status']);
     const text = JSON.stringify(await get(anon, `/v1/public/sessions/${S.open.id}`));
     for (const leak of ['courtRefs', '"seed"', 'createdByRef', '"version"', 'bd:user']) expect(text).not.toContain(leak);
   });

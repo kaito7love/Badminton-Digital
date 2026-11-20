@@ -115,7 +115,7 @@ describe('giải đơn: đăng ký, hết chỗ → danh sách chờ, rút như�
     const res = await register(people.a, t.id);
     expect(res.status).toBe(201);
     expect(res.body.message).toBe('Đã đăng ký');
-    expect(res.body.data.registration).toMatchObject({ open: true, needsPartner: false, registered: 1, waitlisted: 0, spotsLeft: 1 });
+    expect(res.body.data.registration).toMatchObject({ open: true, needsPartner: false, registered: 1, waitlisted: 0, held: 0, spotsLeft: 1 });
     expect(res.body.data.me).toMatchObject({ canWithdraw: true, entry: { status: 'registered', waitlistReason: null, waitlistPosition: null, mine: true } });
     expect(res.body.data.me.entry.players).toEqual([{ id: people.a.id, name: people.a.displayName, masked: false }]);
   });
@@ -134,7 +134,7 @@ describe('giải đơn: đăng ký, hết chỗ → danh sách chờ, rút như�
     expect(c.body.data.me.entry).toMatchObject({ status: 'waitlisted', waitlistReason: 'capacity', waitlistPosition: 1 });
     const d = await register(people.d, t.id);
     expect(d.body.data.me.entry).toMatchObject({ status: 'waitlisted', waitlistPosition: 2 });
-    expect(d.body.data.registration).toMatchObject({ registered: 2, waitlisted: 2, spotsLeft: 0 });
+    expect(d.body.data.registration).toMatchObject({ registered: 2, waitlisted: 2, held: 0, spotsLeft: 0 });
   });
 
   test('chi tiết giải: chỉ khách đăng nhập có `me`; người chưa đăng ký → me = null; chưa đăng nhập / nhân viên → không có khoá me', async () => {
@@ -284,7 +284,7 @@ describe('giải đôi cặp cố định: đăng ký mình + 1 đồng đội, 
     pair = { a, b };
     const res = await register(a, t.id, { partner: { playerId: b.id } });
     expect(res.status).toBe(201);
-    expect(res.body.data.registration).toMatchObject({ needsPartner: true, registered: 2, waitlisted: 0, spotsLeft: 2 });
+    expect(res.body.data.registration).toMatchObject({ needsPartner: true, registered: 2, waitlisted: 0, held: 0, spotsLeft: 2 });
     expect(res.body.data.me.entry.players.map((p) => p.name).sort()).toEqual(['Nguyễn Văn An', 'Trần Thị Bích']);
     const rows = await staffEntries(t.id);
     expect(rows).toHaveLength(2);

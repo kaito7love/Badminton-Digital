@@ -118,6 +118,10 @@ const loadConfig = (env = process.env) => {
       snapshotHour: parseIntEnv(env, 'SNAPSHOT_HOUR', 3),
       snapshotUtcOffsetMinutes: parseIntEnv(env, 'SNAPSHOT_UTC_OFFSET_MINUTES', 420)
     },
+    holds: {
+      // Giữ chỗ chờ thanh toán lệ phí online (kế hoạch 59): hết hạn thì nhả chỗ.
+      ttlMinutes: parseIntEnv(env, 'HOLD_TTL_MINUTES', 15)
+    },
     log: {
       level: env.LOG_LEVEL || (nodeEnv === 'test' ? 'silent' : 'info')
     }

@@ -11,9 +11,9 @@ const { createSessionRouter } = require('./infrastructure/http/routes');
 const { createSessionPublicRouter } = require('./infrastructure/http/publicRoutes');
 const sessionRules = require('./domain/sessionRules');
 
-const createSessionModule = ({ models, sequelize, platform, players, rating, match, stream }) => {
+const createSessionModule = ({ models, sequelize, platform, players, rating, match, stream, holds }) => {
   const ctx = createSessionContext({ models });
-  const signups = createSignupService({ models, players, platform, ctx });
+  const signups = createSignupService({ models, players, platform, ctx, holds });
   const service = createSessionService({
     models, sequelize, players, ratings: rating.service, ratingQueries: rating.queries, matches: match.service, platform, ctx, signups
   });
@@ -32,7 +32,7 @@ const createSessionModule = ({ models, sequelize, platform, players, rating, mat
   players.registerMergeHandler(service.mergeHandler);
 
   // Trang công khai của buổi giao lưu + khách tự đăng ký (plan 27).
-  const pub = createSessionPublic({ models, players, queries, service });
+  const pub = createSessionPublic({ models, players, queries, service, holds });
   const staffRouter = createSessionRouter({ service, queries, ctx, idempotency: platform.idempotency, stream, signups, pub });
   const router = express.Router();
   router.use(staffRouter);

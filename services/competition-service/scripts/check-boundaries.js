@@ -18,8 +18,9 @@ const ALLOWED_DEPS = {
   ranking: ['player', 'rating'],
   matchmaking: [],
   match: ['player'],
-  tournament: ['player', 'rating', 'ranking', 'matchmaking', 'match'],
-  session: ['player', 'rating', 'matchmaking', 'match']
+  hold: [],
+  tournament: ['player', 'rating', 'ranking', 'matchmaking', 'match', 'hold'],
+  session: ['player', 'rating', 'matchmaking', 'match', 'hold']
 };
 
 const walk = (dir) =>

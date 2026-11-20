@@ -49,6 +49,7 @@ const createSessionContext = ({ models }) => {
     scoring: s.scoring,
     rated: s.rated,
     maxPlayers: s.maxPlayers ?? null,
+    entryFee: s.entryFee ?? 0,
     seed: s.seed,
     rounds: s.rounds,
     status: s.status,

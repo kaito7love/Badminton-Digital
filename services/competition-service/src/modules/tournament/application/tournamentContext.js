@@ -53,6 +53,7 @@ const createTournamentContext = ({ models }) => {
     pairingMode: t.pairingMode,
     maxPartnerGap: num(t.maxPartnerGap),
     maxEntries: t.maxEntries ?? null,
+    entryFee: t.entryFee ?? 0,
     checkInRequired: Boolean(t.checkInRequired),
     ratingRule: t.ratingRule ?? null,
     format: t.format,
