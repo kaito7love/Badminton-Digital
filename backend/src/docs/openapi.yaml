@@ -2954,6 +2954,32 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  '/api/v1/my-orders/{id}/vnpay-url':
+    post:
+      tags:
+        - '15 · My Orders (đặt hàng online — vai trò customer)'
+      summary: 'Lấy liên kết thanh toán VNPay'
+      operationId: post_my_orders_id_vnpay_url
+      description: 'Khách (customer) lấy địa chỉ cổng VNPay để trả đơn của mình. Điều kiện: VNPay đã cấu hình (không thì 400), đơn `open`, giao dịch của cổng còn `pending`, chưa quá hạn 30 phút (không thì 409). Đơn của người khác → 404. Mỗi lần gọi sinh mã tham chiếu mới.'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 'Mã định danh bản ghi'
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   '/api/v1/my-orders/{id}/cancel':
     post:
       tags:
@@ -3494,6 +3520,60 @@ paths:
       security: []
       responses:
         '201':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/payments/vnpay/ipn:
+    get:
+      tags:
+        - '18 · Payments'
+      summary: 'VNPay IPN (VNPay gọi máy chủ)'
+      operationId: get_payments_vnpay_ipn
+      description: 'Công khai, KHÔNG qua JWT — máy chủ VNPay gọi khi khách trả xong. Bảo vệ bằng chữ ký HMAC-SHA512 (`vnp_SecureHash`) trên từng request. Trả HTTP 200 + `{ RspCode, Message }` (không có envelope): `00` đã ghi nhận, `01` không thấy hoá đơn, `02` đã xác nhận trước đó, `04` sai số tiền, `97` sai chữ ký, `99` lỗi khác. Đây là nơi DUY NHẤT đổi đơn sang đã trả; chưa cấu hình VNPay → 503.'
+      parameters:
+        -
+          name: '{{vnpayQuery}}'
+          in: query
+          required: false
+          schema:
+            type: string
+          example: ""
+      security: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/payments/vnpay/return:
+    get:
+      tags:
+        - '18 · Payments'
+      summary: 'VNPay kết quả quay về (trình duyệt khách)'
+      operationId: get_payments_vnpay_return
+      description: 'Công khai. Trang `/thanh-toan/vnpay` gửi nguyên query VNPay trả về URL; server xác minh chữ ký rồi trả trạng thái THẬT từ DB (`paid`), không tin tham số. Sai chữ ký → `valid:false`. Chưa cấu hình VNPay → 503.'
+      parameters:
+        -
+          name: '{{vnpayQuery}}'
+          in: query
+          required: false
+          schema:
+            type: string
+          example: ""
+      security: []
+      responses:
+        '200':
           $ref: '#/components/responses/Success'
         '400':
           $ref: '#/components/responses/ValidationError'

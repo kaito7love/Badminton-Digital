@@ -38,6 +38,7 @@ const CartPage = lazy(() => import('../pages/Cart/CartPage'));
 const CheckoutPage = lazy(() => import('../pages/Cart/CheckoutPage'));
 const OrdersPage = lazy(() => import('../pages/Orders/OrdersPage'));
 const OrderDetailPage = lazy(() => import('../pages/Orders/OrderDetailPage'));
+const VnpayReturnPage = lazy(() => import('../pages/Orders/VnpayReturnPage'));
 
 const RouteFallback = () => (
   <div className="flex min-h-[60vh] items-center justify-center text-slate-500 dark:text-slate-400">
@@ -77,6 +78,8 @@ export default function AppRoutes() {
           <Route path="/checkout" element={<ProtectedRoute roles={['customer']}><CheckoutPage /></ProtectedRoute>} />
           <Route path="/orders" element={<ProtectedRoute roles={['customer']}><OrdersPage /></ProtectedRoute>} />
           <Route path="/orders/:id" element={<ProtectedRoute roles={['customer']}><OrderDetailPage /></ProtectedRoute>} />
+          {/* VNPay đưa khách quay về đây (VNPAY_RETURN_URL = <domain>/thanh-toan/vnpay); công khai vì chỉ hiển thị kết quả đã ký */}
+          <Route path="/thanh-toan/vnpay" element={<VnpayReturnPage />} />
 
           {/* Bàn làm việc của nhân viên & quản trị — nested route dùng chung 1
               SidebarLayout (render <Outlet/> nội bộ) thay vì mỗi route tự

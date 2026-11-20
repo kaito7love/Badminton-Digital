@@ -7,6 +7,7 @@ import { orderQuantity, orderTotal, statusOf } from './orderStatus';
 import { formatDateTime } from '../../utils/datetime';
 import { toast } from '../../utils/toast';
 import { confirmDialog } from '../../utils/confirmDialog';
+import { isSafeGatewayUrl } from './vnpayFlow';
 
 
 
@@ -30,6 +31,52 @@ function useCountdown(deadlineIso) {
   }, [deadlineIso]);
 
   return Math.max(0, remainingMs);
+}
+
+/**
+ * Thanh toán qua cổng VNPay: nút sang cổng + đồng hồ đếm ngược. Chỉ hiện khi backend báo `gatewayPayable`
+ * (đơn mở, giao dịch còn chờ, chưa quá hạn). Mỗi lần bấm xin một liên kết mới nên khách thử lại được sau khi lỡ đóng cổng.
+ */
+function VnpayPayCard({ order }) {
+  const remainingMs = useCountdown(order.paymentDeadlineAt);
+  const [busy, setBusy] = useState(false);
+  if (!order.gatewayPayable) return null;
+
+  const goToGateway = async () => {
+    setBusy(true);
+    try {
+      const res = await myOrderService.getVnpayUrl(order.id);
+      const paymentUrl = res.data?.data?.paymentUrl;
+      if (!isSafeGatewayUrl(paymentUrl)) throw new Error('Liên kết thanh toán không hợp lệ');
+      window.location.assign(paymentUrl);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Không mở được cổng VNPay. Vui lòng thử lại.');
+      setBusy(false);
+    }
+  };
+
+  const runningOut = remainingMs > 0 && remainingMs < 5 * 60 * 1000;
+  return (
+    <section className="nike-card-static border-amber-500/30 p-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-kinetic text-xl font-black uppercase tracking-tight text-slate-900 dark:text-white">💳 Thanh toán qua VNPay</h2>
+        {order.paymentDeadlineAt && (
+          <span className={`font-mono text-sm font-black ${runningOut ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-amber-300'}`}>
+            Còn {formatCountdown(remainingMs)}
+          </span>
+        )}
+      </div>
+      <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">
+        Số tiền cần trả <span className="font-bold text-slate-900 dark:text-white">{formatVnd(order.invoice?.totalAmount)}</span>. Bạn sẽ sang cổng VNPay để chọn thẻ, QR hoặc app ngân hàng.
+      </p>
+      <button type="button" onClick={goToGateway} disabled={busy} data-testid="vnpay-pay" className="btn-nike-bolt mt-5 text-xs disabled:opacity-60">
+        {busy ? 'Đang mở cổng…' : 'Thanh toán qua VNPay'}
+      </button>
+      <p className="mt-4 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-slate-950/60 p-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+        Trang này tự làm mới khi VNPay báo đã nhận tiền. Quá <span className="font-bold text-amber-700 dark:text-amber-300">30 phút</span> chưa trả, đơn tự huỷ và hàng trả về kệ.
+      </p>
+    </section>
+  );
 }
 
 /**
@@ -168,7 +215,9 @@ export default function OrderDetailPage() {
   const canCancel = order.status === 'open';
   const statusHint =
     order.status === 'open' && order.paymentMethod === 'transfer'
-      ? 'Quét mã QR bên dưới để chuyển khoản trước, hoặc trả tiền mặt khi bạn tới lấy hàng.'
+      ? (order.invoice?.payment?.provider === 'vnpay'
+        ? 'Bấm "Thanh toán qua VNPay" bên dưới để trả trong 30 phút.'
+        : 'Quét mã QR bên dưới để chuyển khoản trước, hoặc trả tiền mặt khi bạn tới lấy hàng.')
       : meta.hint;
 
   return (
@@ -223,7 +272,7 @@ export default function OrderDetailPage() {
                   <div className="mt-2 flex justify-between text-slate-600 dark:text-slate-400">
                     <span>Giao dịch</span>
                     <span className="font-bold text-slate-900 dark:text-white">
-                      {order.invoice.payment.method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'} •{' '}
+                      {order.invoice.payment.method === 'cash' ? 'Tiền mặt' : order.invoice.payment.provider === 'vnpay' ? 'VNPay' : 'Chuyển khoản'} •{' '}
                       {order.invoice.payment.status === 'paid'
                         ? `đã nhận lúc ${formatDateTime(order.invoice.payment.paidAt, order.branch?.timezone)}`
                         : 'đang chờ thanh toán'}
@@ -246,6 +295,7 @@ export default function OrderDetailPage() {
           </section>
 
           <PaymentQrCard order={order} />
+          <VnpayPayCard order={order} />
 
           <section className="nike-card-static p-7">
             <h2 className="font-kinetic text-xl font-black uppercase tracking-tight text-slate-900 dark:text-white">📦 Sản phẩm</h2>
@@ -309,7 +359,7 @@ export default function OrderDetailPage() {
               <div className="flex justify-between text-slate-600 dark:text-slate-400">
                 <span>Phương thức</span>
                 <span className="font-bold text-slate-900 dark:text-white">
-                  {order.paymentMethod === 'transfer' ? '🏦 Chuyển khoản' : '💵 Tiền mặt tại quầy'}
+                  {order.invoice?.payment?.provider === 'vnpay' ? '💳 VNPay' : order.paymentMethod === 'transfer' ? '🏦 Chuyển khoản' : '💵 Tiền mặt tại quầy'}
                 </span>
               </div>
               <div className="flex justify-between text-slate-600 dark:text-slate-400">
@@ -332,6 +382,8 @@ export default function OrderDetailPage() {
             <p className="mt-4 text-xs leading-relaxed text-slate-600 dark:text-slate-500">
               {order.status === 'paid'
                 ? 'Đơn đã thanh toán.'
+                : order.invoice?.payment?.provider === 'vnpay'
+                  ? 'Thanh toán qua cổng VNPay ở trên; hết 30 phút chưa trả thì đơn tự huỷ.'
                 : order.paymentMethod === 'transfer'
                   ? 'Quét mã QR ở trên để chuyển khoản trước, hoặc trả tiền mặt khi tới quầy.'
                   : 'Thanh toán tiền mặt hoặc chuyển khoản khi bạn tới lấy hàng.'}

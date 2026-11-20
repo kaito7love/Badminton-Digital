@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { myOrderService, publicService, voucherService } from '../../services/apiServices';
 import { formatVnd, lookFor, variantLabel } from '../../utils/shop';
 import { CART_SELECTION_KEY } from './CartPage';
+import { isSafeGatewayUrl } from '../Orders/vnpayFlow';
 
 /**
  * Bước xác nhận đơn: ai nhận, nhận ở đâu, trả bao nhiêu.
@@ -56,6 +57,7 @@ export default function CheckoutPage() {
   const discountAmount = voucher?.discountAmount || 0;
   const grandTotal = Math.max(0, total - discountAmount);
   const transferEnabled = Boolean(branch?.transferEnabled);
+  const vnpayEnabled = Boolean(branch?.vnpayEnabled);
 
   useEffect(() => {
     publicService
@@ -68,10 +70,11 @@ export default function CheckoutPage() {
   }, [branchId]);
 
   useEffect(() => {
-    if (!transferEnabled && form.paymentMethod === 'transfer') {
+    const unavailable = (form.paymentMethod === 'transfer' && !transferEnabled) || (form.paymentMethod === 'vnpay' && !vnpayEnabled);
+    if (unavailable) {
       setForm((prev) => ({ ...prev, paymentMethod: 'cash' }));
     }
-  }, [transferEnabled, form.paymentMethod]);
+  }, [transferEnabled, vnpayEnabled, form.paymentMethod]);
 
   const handleApplyVoucher = async () => {
     const code = voucherInput.trim();
@@ -118,14 +121,28 @@ export default function CheckoutPage() {
         contactName: form.contactName.trim(),
         contactPhone: form.contactPhone.trim(),
         customerNote: form.customerNote.trim() || undefined,
-        paymentMethod: transferEnabled ? form.paymentMethod : 'cash',
+        paymentMethod: ({ transfer: transferEnabled, vnpay: vnpayEnabled }[form.paymentMethod]) ? form.paymentMethod : 'cash',
         voucherCode: voucher?.code || undefined
       });
 
       // Chỉ bỏ khỏi giỏ những món đã đặt thành công — món chưa chọn vẫn nằm lại.
       removeItems(orderedItems.map((item) => item.variantId));
       sessionStorage.removeItem(CART_SELECTION_KEY);
-      navigate(`/orders/${res.data?.data?.id}`, { state: { justPlaced: true }, replace: true });
+      const placed = res.data?.data;
+      // Chọn VNPay: sang thẳng cổng thanh toán. Nếu không lấy được liên kết, đơn vẫn đã đặt — vào trang đơn bấm "Thanh toán" lại.
+      if (form.paymentMethod === 'vnpay' && placed?.gatewayPayable) {
+        try {
+          const link = await myOrderService.getVnpayUrl(placed.id);
+          const paymentUrl = link.data?.data?.paymentUrl;
+          if (isSafeGatewayUrl(paymentUrl)) {
+            window.location.assign(paymentUrl);
+            return;
+          }
+        } catch {
+          // rơi xuống: mở trang đơn, ở đó có nút thanh toán lại
+        }
+      }
+      navigate(`/orders/${placed?.id}`, { state: { justPlaced: true }, replace: true });
     } catch (err) {
       setError(
         err.response?.data?.errors?.[0]?.message ||
@@ -293,7 +310,35 @@ export default function CheckoutPage() {
                     </p>
                   </div>
                 </label>
-              ) : (
+              ) : null}
+
+              {vnpayEnabled && (
+                <label
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+                    form.paymentMethod === 'vnpay'
+                      ? 'border-emerald-500/40 bg-emerald-500/5'
+                      : 'border-slate-200 dark:border-white/10 bg-slate-100/70 dark:bg-slate-950/40 hover:border-slate-300 dark:hover:border-white/20'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="vnpay"
+                    checked={form.paymentMethod === 'vnpay'}
+                    onChange={() => setForm({ ...form, paymentMethod: 'vnpay' })}
+                    className="mt-1 h-4 w-4 accent-emerald-400"
+                  />
+                  <div>
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">💳 Thanh toán qua VNPay</p>
+                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                      Đặt xong chuyển sang cổng VNPay để trả bằng thẻ, QR hoặc app ngân hàng. Bạn có{' '}
+                      <span className="font-bold text-amber-700 dark:text-amber-300">30 phút</span> để hoàn tất, quá giờ đơn tự huỷ và hàng trả về kệ.
+                    </p>
+                  </div>
+                </label>
+              )}
+
+              {!transferEnabled && !vnpayEnabled && (
                 branch && (
                   <p className="text-xs text-slate-600 dark:text-slate-500">
                     Cửa hàng chưa nhận chuyển khoản trước — bạn thanh toán tiền mặt khi tới lấy hàng.

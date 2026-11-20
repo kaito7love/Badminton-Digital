@@ -43,4 +43,13 @@ const cancelMyOrder = async (req, res, next) => {
   }
 };
 
-module.exports = { placeOrder, getMyOrders, getMyOrderById, cancelMyOrder };
+const createVnpayUrl = async (req, res, next) => {
+  try {
+    const result = await OnlineOrderService.createVnpayPaymentUrl(req.params.id, buildContext(req), req.ip);
+    return successResponse(res, result, 'Đã tạo liên kết thanh toán VNPay');
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { createVnpayUrl, placeOrder, getMyOrders, getMyOrderById, cancelMyOrder };
