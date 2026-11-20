@@ -1,3 +1,4 @@
+const logger = require('../utils/logger');
 const { Op } = require('sequelize');
 const { ActivityLog, Employee, User, Branch } = require('../models');
 const { getPagination, getPagingData } = require('../utils/pagination');
@@ -46,7 +47,7 @@ class AuditService {
     try {
       return await AuditService.record(entry);
     } catch (err) {
-      console.error(`[audit] Không ghi được nhật ký ${entry?.action}:`, err.message);
+      logger.error({ action: entry?.action, errMessage: err.message }, 'Không ghi được nhật ký kiểm toán');
       return null;
     }
   }

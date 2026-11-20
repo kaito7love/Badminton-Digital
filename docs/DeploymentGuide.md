@@ -40,6 +40,8 @@ Nguồn tham chiếu chính thức là `backend/.env.example` — đọc comment
 | `CORS_ORIGIN` | Chỉ cần khi frontend ở origin khác. Cả hai đường ở đây đều cùng origin → để trống (production khi đó không cho origin nào khác) |
 | `FRONTEND_URL` | Dựng link đặt lại mật khẩu; trên Render tự lấy `RENDER_EXTERNAL_URL` |
 | `MAIL_*` | SMTP cho "Quên mật khẩu" (bỏ trống thì tính năng này không gửi được mail) |
+| `LOG_LEVEL` | Mức log của backend (`debug`/`info`/`warn`/`error`; mặc định `info`) — xem mục 9 |
+| `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `VITE_SENTRY_DSN`, `CSP_CONNECT_EXTRA` | Báo lỗi lên Sentry — tắt khi để trống; frontend bật thì phải mở CSP, xem mục 9 |
 | `PAYMENT_*` | Chuyển khoản chỉ bật khi đủ cả 4 biến — xem mục 10 |
 | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL` (`VNPAY_URL` tuỳ chọn) | Thanh toán qua cổng VNPay cho đơn hàng online; bật khi đủ ba biến đầu, `VNPAY_URL` mặc định là cổng sandbox. Phải khai thêm **IPN URL** `<domain backend>/api/v1/payments/vnpay/ipn` ở trang quản trị VNPay (địa chỉ công khai — `localhost` không nhận được IPN). Đơn chỉ chuyển sang đã trả khi IPN tới; trang quay về `/thanh-toan/vnpay` chỉ hiển thị |
 | `ENABLE_API_DOCS` | Trang Swagger `/api-docs` phơi toàn bộ bề mặt API nên **tắt mặc định ở production**; đặt `true` mới bật (dev và test luôn bật) |
@@ -212,7 +214,20 @@ Khi đưa code mới lên một môi trường đã có dữ liệu:
 - `GET /api/v1/health`: kèm `ip` để kiểm `TRUST_PROXY_HOPS`, và `version` như trên.
 - **Kiểm deploy đã lên chưa:** so `version` với `git rev-parse --short HEAD`. Cần thế vì Render giữ instance cũ phục vụ cho tới khi instance mới qua health check — site vẫn sống **không** chứng minh bản mới đã lên. Trước khi có trường này, một lần deploy chỉ đổi kiểu cột là không có cách nào xác minh từ bên ngoài.
   Render tự đặt sẵn `RENDER_GIT_COMMIT`; nơi khác (compose, CI) truyền `GIT_COMMIT`. Không có hoặc giá trị không phải SHA → `dev`.
-- Chưa có readiness chạm DB, log có rotation, cảnh báo — nhóm sửa 6.
+- **Log có cấu trúc (backend):** mỗi dòng stdout là một JSON (`pino`): `level`, `time` (ISO), `msg`, `service`, `version`, và **`requestId` trùng header `X-Request-Id`** của response — khách/nhân viên báo mã đó là tìm ra đúng chuỗi log. Mỗi request API có một dòng `msg:"request"` (`method`, `path` **không query**, `status`, `ms`, `userId`); 2xx/3xx = `info`, 4xx = `warn`, 5xx = `error` kèm `stack`. `LOG_LEVEL` (mặc định `info`; `debug` bật cả dòng `/health`). Không bao giờ ghi body, query, header, mật khẩu, token; email trong log đã che (`n***@gmail.com`). Gom log: Render/Docker đã thu stdout — lọc theo `level:error` hoặc `requestId`. Chưa có xoay vòng/lưu trữ lâu dài ngoài những gì nền tảng đó cung cấp.
+- **Báo lỗi lên Sentry (tuỳ chọn, tắt mặc định):**
+  - Backend: đặt `SENTRY_DSN` (+ `SENTRY_ENVIRONMENT` tuỳ chọn; bản phát hành lấy từ `GIT_COMMIT`/`RENDER_GIT_COMMIT`). Chỉ gửi **lỗi máy chủ** (5xx, tác vụ nền lỗi, `uncaughtException`, `unhandledRejection`, mất kết nối DB lúc khởi động) — lỗi 4xx không phải sự cố nên không gửi. Không có DSN thì SDK không được nạp.
+  - Frontend: đặt `VITE_SENTRY_DSN` **lúc build** (Vite nhúng vào bundle; đổi thì phải build lại). SDK nạp động nên bản không bật không nặng thêm. Chỉ gửi lỗi chưa bắt và lỗi render; không breadcrumb, không đo hiệu năng.
+  - **Bật frontend thì phải mở CSP:** đặt `CSP_CONNECT_EXTRA=https://oXXXX.ingest.sentry.io` (origin trong DSN; nhiều origin cách nhau dấu phẩy; chỉ nhận `https://host[:port]`, sai dạng thì server **không khởi động**) và thêm cùng origin vào `connect-src` của `docker/nginx.conf` nếu chạy đường B.
+  - Quyền riêng tư: mọi sự kiện đi qua bộ lọc (`sentryScrub`) trước khi rời máy — che email/SĐT/token trong thông báo lỗi, bỏ body, query, header, cookie, IP, tên máy; người dùng chỉ là **id số**. Đây là dữ liệu khách ở dịch vụ bên ngoài: dùng gói/khu vực phù hợp chính sách của quán, và xem lại mục "giới hạn" trong báo cáo 58.
+- **Giới hạn: chỉ chạy MỘT instance backend (kế hoạch 57, N3).** Một số trạng thái nằm trong RAM của tiến trình, nên chạy hai bản sao song song (Render "scale", compose `--scale`) sẽ sai:
+  - **Rate limit** (đăng nhập 10/15 phút/IP, đăng ký 5/giờ/IP, đặt sân của khách, cổng thi đấu, webhook) dùng bộ nhớ trong: mỗi instance đếm riêng nên giới hạn thực tế nhân lên theo số instance.
+  - **Realtime SSE** (`utils/realtimeBus`, bộ đếm `streamGuard`): sự kiện chỉ tới được các kết nối đang mở trên **cùng** instance — thiết bị ở instance khác không thấy đặt sân/đơn mới cho tới lần tải lại. Cần Redis pub/sub (hoặc tương đương) trước khi scale ngang.
+  - **Tác vụ nền mỗi 5 phút** (`server.js`: huỷ đơn quá hạn, nhắc lịch, dọn phiên/thông báo…) chạy trong **mọi** instance. Chưa kiểm chạy đồng thời có an toàn tuyệt đối không (đặc biệt nhắc lịch có thể gửi đôi); cách đúng là khoá DB (`GET_LOCK`) hoặc tách một worker riêng.
+  - **Sơ đồ mặt bằng sân** là tệp `backend/public/layouts/branch-<id>.json` trên đĩa của instance (xem mục 8.1) — hai instance sẽ thấy hai bản khác nhau.
+  - Dispatcher gửi sự kiện sang service thi đấu thì **đã** an toàn khi có nhiều bản sao (`FOR UPDATE SKIP LOCKED`).
+  Vì vậy bản Render demo và compose đều đặt **một** instance; muốn chịu tải hơn thì tăng cấu hình máy trước, đừng tăng số bản sao.
+- Chưa có readiness chạm DB và cảnh báo chủ động (email/Slack khi lỗi tăng) — Sentry có thể làm việc này khi đã bật.
 
 ---
 
@@ -224,6 +239,7 @@ Khi đưa code mới lên một môi trường đã có dữ liệu:
   - **Vận hành thật:** không seed, `npm run create-admin`, `DEMO_MODE=false`, `VITE_SHOW_DEMO_ACCOUNTS=false`.
 - [ ] `GET /api/v1/health` trả `ip` là IP của bạn và `version` bằng `git rev-parse --short HEAD` (bản mới đã thật sự lên).
 - [ ] Đã chạy migration mới (mục 8.1) trên cả hai DB và `npm ci`; `ENABLE_API_DOCS` để trống ở production trừ khi cố ý bật.
+- [ ] Một instance backend duy nhất (mục 9); `LOG_LEVEL` để `info`; nếu bật Sentry: đã thử một lỗi thật hiện lên và `CSP_CONNECT_EXTRA` khớp origin trong DSN frontend.
 - [ ] Sao lưu: cron `npm run backup` đã chạy ít nhất một lần thành công, bản sao lưu nằm ngoài máy chủ, và **đã diễn tập khôi phục** (mục 7).
 - [ ] Email: nếu muốn gửi mail quên mật khẩu và thông báo, điền đủ `MAIL_*`; để trống thì thông báo vẫn có trong ứng dụng, chỉ không có email.
 - [ ] Thi đấu — chọn một: **tắt** (không đặt `COMPETITION_*` / `COMPETITION_DB_NAME`; `/api/v1/competition/*` trả 503 `COMPETITION_DISABLED`) hoặc **bật** (mục 3.1b + 4.3b hoặc 5.2; DB thứ hai đã tạo; hai DB cùng được backup).

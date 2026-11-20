@@ -15,11 +15,12 @@ const normalizeIp = (ip) => String(ip).replace(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i,
 const runWithRequest = (req, fn) => {
   const userAgent = req.get ? req.get('user-agent') : req.headers?.['user-agent'];
   return storage.run({
+    requestId: req.requestId || null,
     ip: req.ip ? normalizeIp(req.ip) : null,
     userAgent: userAgent ? String(userAgent).slice(0, MAX_UA) : null
   }, fn);
 };
 
-const getRequestContext = () => storage.getStore() || { ip: null, userAgent: null };
+const getRequestContext = () => storage.getStore() || { requestId: null, ip: null, userAgent: null };
 
 module.exports = { runWithRequest, getRequestContext };

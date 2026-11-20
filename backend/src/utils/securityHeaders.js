@@ -28,10 +28,30 @@ const CSP_DIRECTIVES = Object.freeze({
   'frame-ancestors': ["'none'"]
 });
 
+/**
+ * Nguồn bổ sung cho `connect-src` từ biến `CSP_CONNECT_EXTRA` (danh sách origin https, cách nhau bằng dấu phẩy) — dùng khi
+ * frontend gửi lỗi tới Sentry (`https://o123.ingest.sentry.io`). Không đặt thì CSP y như cũ. Origin sai dạng làm server
+ * từ chối khởi động (thà dừng ngay còn hơn âm thầm mở CSP rộng hơn ý định: không nhận `*`, `http:`, đường dẫn).
+ */
+const parseConnectExtra = (raw) => {
+  const list = String(raw || '').split(',').map((x) => x.trim()).filter(Boolean);
+  for (const origin of list) {
+    if (!/^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?$/.test(origin)) {
+      throw new Error(`CSP_CONNECT_EXTRA chứa origin không hợp lệ: "${origin}" (chỉ nhận https://host[:port], không đường dẫn, không ký tự đại diện).`);
+    }
+  }
+  return list;
+};
+
+const withConnectExtra = (directives, raw) => {
+  const extra = parseConnectExtra(raw);
+  return extra.length ? { ...directives, 'connect-src': [...directives['connect-src'], ...extra] } : directives;
+};
+
 const buildCsp = (directives = CSP_DIRECTIVES) =>
   Object.entries(directives).map(([name, sources]) => `${name} ${sources.join(' ')}`).join('; ');
 
-const CSP = buildCsp();
+const CSP = buildCsp(withConnectExtra(CSP_DIRECTIVES, process.env.CSP_CONNECT_EXTRA));
 
 const STATIC_HEADERS = Object.freeze({
   'Content-Security-Policy': CSP,
@@ -72,4 +92,4 @@ const apiNoStore = (req, res, next) => {
   next();
 };
 
-module.exports = { securityHeaders, apiNoStore, buildCsp, CSP, CSP_DIRECTIVES, STATIC_HEADERS, HSTS_VALUE };
+module.exports = { securityHeaders, apiNoStore, buildCsp, CSP, CSP_DIRECTIVES, STATIC_HEADERS, HSTS_VALUE, parseConnectExtra, withConnectExtra };

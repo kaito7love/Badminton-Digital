@@ -1,4 +1,5 @@
 import React from 'react';
+import { reportRenderError } from '../utils/errorReporting';
 
 // Lỗi tải chunk (deploy mới đổi hash file, mất mạng giữa chừng, cache cũ...)
 // cần thông báo khác hẳn lỗi render thông thường — "tải lại trang" thực sự
@@ -32,6 +33,7 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     console.error('[ErrorBoundary]', error, info);
+    reportRenderError(error, info);
   }
 
   render() {

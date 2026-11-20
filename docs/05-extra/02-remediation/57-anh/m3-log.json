@@ -1,0 +1,81 @@
+{
+  "at": "2026-11-20T17:22:40.030Z",
+  "cac_ca": {
+    "A_khoe_co_dsn": {
+      "moiDongLaJson": true,
+      "truyCap200": {
+        "level": "info",
+        "time": "2026-11-20T17:22:43.761Z",
+        "service": "badminton-backend",
+        "requestId": "bfbe2ac9-ef5f-4ead-be18-4d46a4eba244",
+        "method": "GET",
+        "path": "/api/v1/public/branches",
+        "status": 200,
+        "ms": 12.1,
+        "msg": "request"
+      },
+      "truyCap401": {
+        "level": "warn",
+        "time": "2026-11-20T17:22:44.320Z",
+        "service": "badminton-backend",
+        "requestId": "608c1dab-d6e0-463b-b679-5f97ebf9ba35",
+        "method": "POST",
+        "path": "/api/v1/auth/login",
+        "status": 401,
+        "ms": 531.7,
+        "msg": "request"
+      },
+      "requestIdKhopHeader": true,
+      "khongLogQuery": true,
+      "khongLogEmailHayMatKhau": true,
+      "suKienSentryNhan": 0
+    },
+    "B_db_hong_500": {
+      "trangThaiHttp": 500,
+      "thongBaoChoKhach": "Lỗi máy chủ nội bộ.",
+      "logLoi": {
+        "level": "error",
+        "msg": "Lỗi máy chủ",
+        "status": 500,
+        "path": "/api/v1/public/branches",
+        "requestId": "e440f79e-6d11-4663-901e-ed4490ea1b9c",
+        "errName": "SequelizeAccessDeniedError",
+        "coStack": true
+      },
+      "logKhongQueryKhongToken": true,
+      "logKetNoiDbLoi": true,
+      "sentry": {
+        "soRequestToiIngest": 2,
+        "cacSuKien": [
+          {
+            "loaiMuc": [
+              "event"
+            ],
+            "loi": "SequelizeAccessDeniedError",
+            "tag": "db-connect"
+          },
+          {
+            "loaiMuc": [
+              "event"
+            ],
+            "loi": "SequelizeAccessDeniedError",
+            "tag": "http"
+          }
+        ],
+        "duongDan": "/api/7/envelope/?sentry_version=7&sentry_key=publickey&sentry_client=sentry.javascript.node%2F11.16.0",
+        "coRequestIdDungTrongSuKien": true,
+        "coTagRoute": true,
+        "coMoiTruong": true,
+        "coBanPhatHanh": true,
+        "khongCoQuery": true,
+        "khongCoToken": true,
+        "khongCoMatKhauDb": true
+      }
+    },
+    "C_khong_dsn": {
+      "suKienSentryNhan": 0,
+      "moiDongLaJson": true,
+      "coDongTruyCap": true
+    }
+  }
+}

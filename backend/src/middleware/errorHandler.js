@@ -1,4 +1,7 @@
 const { UniqueConstraintError, ValidationError, ForeignKeyConstraintError } = require('sequelize');
+const logger = require('../utils/logger');
+const { errorFields } = require('../utils/logger');
+const { captureServerError } = require('../utils/sentry');
 
 const GENERIC_MESSAGE = 'Lỗi máy chủ nội bộ.';
 
@@ -61,9 +64,15 @@ const classifyError = (err) => {
 // kết nối SSE truyền access token qua `?token=`.
 const logError = (err, req, statusCode) => {
   const path = String(req.originalUrl || req.url || '').split('?')[0];
-  const dbCode = err.parent?.code ? ` [${err.parent.code}]` : '';
-  console.error(`[Error Handler] ${statusCode} ${req.method} ${path} — ${err.name}${dbCode}: ${err.message}`);
-  if (statusCode >= 500 && err.stack) console.error(err.stack);
+  const context = { method: req.method, path, status: statusCode, userId: req.user?.id, branchId: req.branchId };
+  if (statusCode >= 500) {
+    // Sự cố thật: log đủ stack và báo ra ngoài (Sentry, nếu bật). Lỗi 4xx chỉ là người gọi sai — không phải sự cố.
+    logger.error({ ...context, ...errorFields(err) }, 'Lỗi máy chủ');
+    captureServerError(err, { ...context, requestId: req.requestId, kind: 'http' });
+  } else {
+    const { stack, ...withoutStack } = errorFields(err);
+    logger.warn({ ...context, ...withoutStack }, 'Yêu cầu bị từ chối');
+  }
 };
 
 const errorHandler = (err, req, res, _next) => {

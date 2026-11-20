@@ -1,3 +1,4 @@
+const logger = require('../utils/logger');
 const { Booking, Branch, Court, Customer, User, Role, sequelize } = require("../models");
 const { Op } = require("sequelize");
 const { getPagination, getPagingData } = require("../utils/pagination");
@@ -420,7 +421,7 @@ class BookingService {
         expired += 1;
       } catch (error) {
         await transaction.rollback();
-        console.error("❌ Không huỷ được lịch quá hạn chờ duyệt #" + candidate.id + ":", error.message);
+        logger.error({ bookingId: candidate.id, errMessage: error.message }, 'Không huỷ được lịch quá hạn chờ duyệt');
       }
     }
     return expired;

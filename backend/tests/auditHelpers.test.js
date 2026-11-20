@@ -72,12 +72,12 @@ describe('requestContext (AsyncLocalStorage)', () => {
   const fakeReq = (ip, ua) => ({ ip, get: (h) => (h.toLowerCase() === 'user-agent' ? ua : undefined) });
 
   test('ngoài request: rỗng', () => {
-    expect(getRequestContext()).toEqual({ ip: null, userAgent: null });
+    expect(getRequestContext()).toEqual({ requestId: null, ip: null, userAgent: null });
   });
   test('trong request: có IP/UA và đi theo chuỗi await', async () => {
     await runWithRequest(fakeReq('10.0.0.5', 'Mozilla/5.0 Test'), async () => {
       await new Promise((r) => setTimeout(r, 5));
-      expect(getRequestContext()).toEqual({ ip: '10.0.0.5', userAgent: 'Mozilla/5.0 Test' });
+      expect(getRequestContext()).toEqual({ requestId: null, ip: '10.0.0.5', userAgent: 'Mozilla/5.0 Test' });
     });
   });
   test('hai request song song không lẫn nhau', async () => {

@@ -1,6 +1,6 @@
 # Kết quả kế hoạch 57 — Giai đoạn C (hướng portfolio)
 
-Nhánh `feat/giai-doan-c-thanh-toan-sandbox`. Báo cáo được viết dần theo từng mục: **M1 và M2 xong (dưới đây)**, M3 chưa làm.
+Nhánh `feat/giai-doan-c-thanh-toan-sandbox`. Báo cáo được viết dần theo từng mục: **M1, M2 và M3 xong (dưới đây)**.
 
 ## M1 — Thanh toán VNPay cho đơn hàng cửa hàng online
 
@@ -76,5 +76,38 @@ Hai lỗi thật bắt được nhờ chạy thật (không lộ ra ở lần đ
 - Một test cũ `priceCalculator.test.js` gãy **một lần** trong lúc chạy cả bộ song song (khi máy đang khôi phục DB và chạy test bảo mật cùng lúc); chạy riêng ba lần đều qua. Nghi do tải máy, chưa tái hiện được.
 - DB tạm `bd_restore_test` (bản khôi phục dùng để diễn tập) vẫn còn trong MySQL của máy dev; tệp sao lưu nằm ở thư mục scratchpad của phiên, không đưa vào git.
 
-## M3
-Chưa làm.
+## M3 — Log có cấu trúc, báo lỗi Sentry, ghi chú một instance
+
+### Đã làm
+- **Log backend** (`utils/logger.js`, pino — cùng thư viện với service thi đấu): mỗi dòng stdout là JSON (`level` chữ, `time` ISO, `msg`, `service`, `version`); **`requestId` tự gắn vào mọi dòng trong một request và trùng header `X-Request-Id`** (đọc từ `requestContext`, 55 chỗ gọi log không phải truyền `req`). Mỗi request `/api/*` có một dòng `request` (đường dẫn **không query**, mã, ms, id người dùng; không body/IP) — 2xx/3xx info, 4xx warn, 5xx error. Mọi `console.*` trong `src/` (trừ migration/config) đã chuyển sang logger; 6 tác vụ nền chạy qua `runJob` (log + báo Sentry khi lỗi, không làm các tác vụ khác ngừng). `LOG_LEVEL` (mặc định info, `silent` khi test).
+- **Che bí mật**: khoá nhạy cảm (`password`, `token`, `authorization`, `cookie`, `secret`, `vnp_SecureHash`…) bị che ở gốc và hai cấp lồng; `errorFields(err)` chỉ lấy tên/thông báo/mã DB/stack — **không** mang `instance` (cả bản ghi có `passwordHash`) hay câu SQL của lỗi Sequelize; email trong log gửi mail đã che (`n***@gmail.com`; trước đây log in nguyên địa chỉ).
+- **Sentry, tắt mặc định** — backend (`utils/sentry.js`, `sentryScrub.js`) bật khi có `SENTRY_DSN`; frontend (`utils/errorReporting.js`) bật khi build có `VITE_SENTRY_DSN`, nạp động (bundle chính **348,8 kB**, không đổi so với trước khi thêm; chunk Sentry 477 kB / 161 kB gzip chỉ tải khi bật). Chỉ gửi lỗi máy chủ (5xx, tác vụ nền, uncaughtException/unhandledRejection, mất kết nối DB lúc khởi động) và lỗi chưa bắt/lỗi render ở trình duyệt; không tracing, không breadcrumb ở frontend. Bộ lọc trước khi rời máy: che email/SĐT/JWT/Bearer/chuỗi hex dài trong thông báo; bỏ body, query, header, cookie, IP, tên máy; người dùng chỉ là **id số**. Lỗi không đáng báo (tải chunk thất bại sau deploy, `ResizeObserver`, `Script error`) bị bỏ.
+- **`uncaughtException`/`unhandledRejection`**: log fatal + báo Sentry + flush rồi **thoát mã 1** (giữ hành vi sập mặc định của Node, không sống tiếp ở trạng thái không rõ); không đăng ký khi test.
+- **CSP**: `CSP_CONNECT_EXTRA` (danh sách origin `https://host[:port]`) thêm vào `connect-src`; không đặt = CSP y như cũ; sai dạng (`*`, `http:`, có đường dẫn…) thì server **không khởi động**.
+- **N3 — giới hạn một instance** (không code): `DeploymentGuide.md` mục 9 liệt kê cái gì nằm trong RAM của tiến trình (rate limit, bus SSE + `streamGuard`, 6 tác vụ nền 5 phút, tệp sơ đồ sân) và hậu quả khi chạy hai bản sao; dispatcher sang service thi đấu thì đã an toàn nhiều bản (`SKIP LOCKED`). Cùng mục: bảng biến môi trường + `.env.example` (cả frontend), checklist mục 10, `CLAUDE.md`.
+
+### Kiểm chứng
+| Kiểm tra | Kết quả |
+|---|---|
+| Backend `npm test` | 1049/1049 (71 file; thêm `logger` 11, `sentryScrub` 15, `sentry` 3, CSP extra 10, và sửa 2 test cũ cho khớp) |
+| Frontend vitest | 608/608 (thêm 12 test `errorReporting`) |
+| `test:security` | **237/237** (11 file) |
+| Lint / build / `docs:build` | 0 lỗi / thành công / 131 route khớp |
+| `npm audit --omit=dev` | backend **10 (giữ nguyên baseline)**, frontend 3 (giữ nguyên) — xem "đã bắt được" dưới |
+
+**Chạy server THẬT, gây lỗi THẬT** (`57-anh/m3-log-sentry-luong-that.js`, log `m3-log.json`; một "ingest giả" đứng làm Sentry, SDK thật gửi qua mạng thật):
+- A (server khoẻ + DSN): log JSON hợp lệ 100%; `GET` 200 = info, đăng nhập sai 401 = warn; `requestId` trong log **khớp header response**; query `?token=…`, email và mật khẩu của body **không có trong log**; Sentry nhận **0** sự kiện (4xx không phải sự cố).
+- B (DB sai mật khẩu → request thật ra **500**): khách chỉ thấy "Lỗi máy chủ nội bộ."; log `error` có `requestId`, `status`, `path`, `errName: SequelizeAccessDeniedError`, `stack`; log mất kết nối DB lúc khởi động; ingest nhận **2** sự kiện (mất kết nối DB lúc khởi động + lỗi 500) với `requestId` đúng, tag `GET /api/v1/public/branches`, môi trường, bản phát hành (commit), **không** có query/token Bearer/mật khẩu DB.
+- C (khoẻ, **không** DSN): 0 request tới ingest — tắt thật sự; log và dòng truy cập vẫn bình thường.
+
+Đã bắt được và sửa trong lúc làm: (1) **`@sentry/node` 8.x kéo theo 22 cảnh báo `npm audit` mới** (OpenTelemetry, `uuid`) — backend từ 10 lên 32; nâng lên 11.16 đưa **về đúng 10 (baseline)**, các test và chạy thật đều lặp lại trên bản 11.16 (bản này cũng không còn gửi thêm phong bì "session"); (2) test `errorHandler` cũ kiểm "log không lộ bí mật" bằng cách theo dõi `console.error` — sau khi chuyển logger nó **qua mà vô nghĩa**; đã viết lại theo dõi logger và thêm ràng buộc phải thật sự có log; (3) `requestContext` thiếu `requestId` (test cũ khoá hình dạng object, đã cập nhật).
+
+Tình cờ có bằng chứng cho M1/M2: `test:security` chạy lúc 00:18 (sáng hôm sau) ra 237/237 — test `booking-flow` từng gãy lúc 23:30 giờ đây **qua**, ủng hộ giả thuyết "gãy vì chạy sau giờ đóng cửa" (chưa phải chứng minh trực tiếp). `priceCalculator` cũng không gãy lại.
+
+### Chưa chắc / giới hạn (nói thẳng)
+- **Chưa thử với Sentry.io thật** (không có tài khoản/DSN): đường SDK → bộ lọc → HTTP đã chạy thật tới một ingest giả, nhưng giao diện Sentry chưa được thấy; chưa thấy lỗi **trình duyệt** hiện lên (chỉ có test đơn vị cho bộ lọc frontend, và bản build có chunk lazy; chưa chạy Chrome với DSN).
+- **Bật Sentry frontend ở production cần CSP đúng** — `CSP_CONNECT_EXTRA` đã có test nhưng chưa quan sát trình duyệt chặn/cho gửi trên bản build thật; `docker/nginx.conf` **chưa sửa** (chỉ ghi trong hướng dẫn, vì origin phụ thuộc DSN của chủ dự án).
+- **Quyền riêng tư**: bộ lọc là hàng rào chính; chuỗi lạ không khớp mẫu (ví dụ tên người trong thông báo lỗi tự viết) vẫn có thể lọt. Dùng dịch vụ bên ngoài = đưa dữ liệu ra ngoài; quyết định bật hay không là của chủ dự án.
+- Tác vụ nền lỗi lặp lại (DB sập) sẽ gửi nhiều sự kiện giống nhau — Sentry gộp theo vân tay nhưng chưa đặt ngưỡng tần suất riêng.
+- **Chưa kiểm chạy hai instance** (N3 chỉ là tài liệu): "chạy đồng thời tác vụ nền có an toàn không" là điều chưa biết, đã ghi là chưa kiểm.
+- Chưa có cảnh báo chủ động (email/Slack) khi tỉ lệ lỗi tăng, và log chưa được lưu trữ/xoay vòng ngoài thứ nền tảng (Render/Docker) cung cấp.
