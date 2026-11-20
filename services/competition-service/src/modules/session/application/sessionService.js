@@ -17,9 +17,10 @@ const {
 // Thứ tự khoá: BUỔI trước, TRẬN sau — giống giải, và giống module match khi ghi kết
 // quả trận giao lưu (khoá ngữ cảnh rồi mới khoá trận).
 
-const FIELDS = ['name', 'startsAt', 'courtRefs', 'format', 'mode', 'scoring', 'rated', 'maxPlayers'];
+const FIELDS = ['name', 'startsAt', 'courtRefs', 'format', 'mode', 'scoring', 'rated', 'maxPlayers', 'entryFee'];
 const pick = (obj) => Object.fromEntries(FIELDS.filter((k) => obj[k] !== undefined).map((k) => [k, obj[k]]));
 const PLAYED = new Set(['in_play', 'ended', 'completed']); // đã ra sân → vào lịch sử đồng đội / đối thủ
+const MAX_ENTRY_FEE = 50000000;
 const DEFAULTS = { format: 'doubles', mode: 'balanced', scoring: '1x21', rated: false };
 
 const createSessionService = ({ models, sequelize, players, ratings, ratingQueries, matches, platform, ctx, signups }) => {
@@ -35,6 +36,9 @@ const createSessionService = ({ models, sequelize, players, ratings, ratingQueri
       const scoring = typeof out.scoring === 'string' ? PRESETS[out.scoring] : out.scoring;
       if (!scoring) throw new DomainError('INVALID_SESSION', `Preset không có: ${out.scoring}`, [{ field: 'scoring', message: 'Không có preset này' }]);
       out.scoring = validateScoring(scoring);
+    }
+    if (out.entryFee !== undefined && (!Number.isInteger(out.entryFee) || out.entryFee < 0 || out.entryFee > MAX_ENTRY_FEE)) {
+      throw new DomainError('INVALID_SESSION', 'Lệ phí không hợp lệ', [{ field: 'entryFee', message: `Lệ phí là số nguyên VND từ 0 đến ${MAX_ENTRY_FEE}` }]);
     }
     if (out.courtRefs !== undefined) out.courtRefs = validateCourts(out.courtRefs);
     if (out.startsAt !== undefined) out.startsAt = new Date(out.startsAt);

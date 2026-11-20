@@ -26,6 +26,7 @@ const { createMatchmakingRouter } = require('./modules/matchmaking');
 const { createMatchModule } = require('./modules/match');
 const { createTournamentModule } = require('./modules/tournament');
 const { createSessionModule } = require('./modules/session');
+const { createHoldModule } = require('./modules/hold');
 
 // Composition root: dựng platform, lắp các module theo đúng chiều phụ thuộc
 // (player ← rating ← ranking; player ← match; tất cả ← tournament / session;
@@ -58,8 +59,9 @@ const createApp = ({ config, sequelize, models, logger }) => {
       channel: platform.realtime.key(req.auth.tenant, contextType, contextId),
       snapshot: () => match.live.snapshot(req.auth.tenant, contextType, contextId)
     });
-  const tournament = createTournamentModule({ models, sequelize, platform, players: player.service, rating, ranking, match, stream });
-  const session = createSessionModule({ models, sequelize, platform, players: player.service, rating, match, stream });
+  const hold = createHoldModule({ models, sequelize, platform, config });
+  const tournament = createTournamentModule({ models, sequelize, platform, players: player.service, rating, ranking, match, stream, holds: hold.service });
+  const session = createSessionModule({ models, sequelize, platform, players: player.service, rating, match, stream, holds: hold.service });
 
   const dispatcher = createDispatcher({
     sequelize,
@@ -70,6 +72,8 @@ const createApp = ({ config, sequelize, models, logger }) => {
   });
   const scheduler = createScheduler({ logger, utcOffsetMinutes: config.jobs.snapshotUtcOffsetMinutes });
   scheduler.dailyAt('leaderboard-snapshot', config.jobs.snapshotHour, (now) => ranking.service.dailySnapshot(now));
+  // Giữ chỗ quá hạn → nhả chỗ, đôn người chờ (kế hoạch 59). Nhịp 1 phút: hạn 15 phút nên trễ tối đa ~1 phút.
+  scheduler.everyMinutes('hold-expiry', 1, () => hold.service.expireDue());
   scheduler.everyMinutes('idempotency-purge', 60, () => platform.idempotency.purgeExpired());
 
   const app = express();
@@ -99,6 +103,7 @@ const createApp = ({ config, sequelize, models, logger }) => {
   v1.use(match.router);
   v1.use(tournament.router);
   v1.use(session.router);
+  v1.use(hold.router);
 
   // Vận hành: xem / gửi lại sự kiện kẹt (scope ops:admin — gateway không cấp).
   v1.get(
@@ -131,7 +136,7 @@ const createApp = ({ config, sequelize, models, logger }) => {
   app.use((req, res, next) => next(notFound('Không có endpoint này')));
   app.use(createErrorHandler(logger));
 
-  return { app, modules: { player, rating, ranking, match, tournament, session }, platform, dispatcher, scheduler, openapi, sse };
+  return { app, modules: { player, rating, ranking, match, tournament, session, hold }, platform, dispatcher, scheduler, openapi, sse };
 };
 
 module.exports = { createApp };

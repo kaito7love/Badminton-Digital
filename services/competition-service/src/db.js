@@ -7,6 +7,7 @@ const { defineRankingModels } = require('./modules/ranking');
 const { defineMatchModels } = require('./modules/match');
 const { defineTournamentModels } = require('./modules/tournament');
 const { defineSessionModels } = require('./modules/session');
+const { defineHoldModels } = require('./modules/hold');
 
 const defineModels = (sequelize) => ({
   ...definePlatformModels(sequelize),
@@ -15,7 +16,8 @@ const defineModels = (sequelize) => ({
   ...defineRankingModels(sequelize),
   ...defineMatchModels(sequelize),
   ...defineTournamentModels(sequelize),
-  ...defineSessionModels(sequelize)
+  ...defineSessionModels(sequelize),
+  ...defineHoldModels(sequelize)
 });
 
 module.exports = { defineModels };

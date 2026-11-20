@@ -19,6 +19,8 @@ const defineSessionModels = (sequelize) => {
       rated: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
       // Sức chứa cho đăng ký online (plan 27): null = không giới hạn.
       maxPlayers: { type: DataTypes.INTEGER, allowNull: true },
+      // Lệ phí mỗi người (VND, 0 = miễn phí). Có phí thì khách tự đăng ký online phải giữ chỗ + thanh toán (kế hoạch 59).
+      entryFee: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       seed: { type: DataTypes.STRING(64), allowNull: false },
       rounds: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       status: { type: DataTypes.ENUM('open', 'closed', 'cancelled'), allowNull: false },

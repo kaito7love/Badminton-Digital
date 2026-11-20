@@ -25,6 +25,7 @@ tags:
   - name: session
   - name: public
   - name: ops
+  - name: hold
 
 paths:
   /v1/me:
@@ -1019,6 +1020,78 @@ paths:
                           eventId: { type: string }
                           status: { type: string, enum: [processed, ignored, duplicate] }
                           result: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+
+  # --- Giữ chỗ chờ thanh toán lệ phí (kế hoạch 59): chỉ app chính (scope hold:manage), gateway không cấp cho khách / nhân viên ---
+  /v1/holds/{id}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      tags: [hold]
+      summary: Xem một giữ chỗ
+      description: 'Scope: hold:manage (app chính).'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/RegistrationHold' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/holds/{id}/confirm:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      tags: [hold]
+      summary: Tiền đã về — biến giữ chỗ thành đăng ký thật (idempotent)
+      description: |
+        Scope: hold:manage. `outcome`: `confirmed` | `already_confirmed` (gọi lại — không tạo thêm đăng ký) | `late_confirmed` (giữ chỗ đã quá hạn nhưng
+        vẫn còn chỗ). Lỗi: 409 HOLD_NO_SEAT (quá hạn và chỗ đã có người khác — app chính chuyển sang hoàn tiền thủ công), 409 HOLD_RELEASED,
+        409 INVALID_STATE (giải / buổi không còn nhận đăng ký), 409 ALREADY_REGISTERED.
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [hold, outcome]
+                        properties:
+                          hold: { $ref: '#/components/schemas/RegistrationHold' }
+                          outcome: { type: string, enum: [confirmed, already_confirmed, late_confirmed] }
+        default: { $ref: '#/components/responses/Error' }
+
+  /v1/holds/{id}/release:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    post:
+      tags: [hold]
+      summary: Nhả giữ chỗ (thanh toán thất bại / khách bỏ) — idempotent
+      description: 'Scope: hold:manage. Nhả chỗ và đôn người chờ. Giữ chỗ đã xác nhận → 409 HOLD_CONFIRMED (phải rút đăng ký).'
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [hold]
+                        properties:
+                          hold: { $ref: '#/components/schemas/RegistrationHold' }
         default: { $ref: '#/components/responses/Error' }
 
   /v1/ops/outbox:
@@ -2611,7 +2684,9 @@ paths:
         Giải đánh đôi cặp cố định bắt buộc `partner`: `playerId` (người đã có hồ sơ mà thành viên thấy được — hồ sơ hidden coi như
         không tồn tại) HOẶC `guest` (người chưa có tài khoản: tên, SĐT, giới tính, mức trình → tạo hồ sơ khách + điểm tạm chưa xác nhận,
         nhân viên xác nhận sau; cùng SĐT dùng lại hồ sơ cũ). Hết chỗ → cả hai vào danh sách chờ. Trả chi tiết giải kèm `me`.
-        Lỗi: 404 giải nháp / huỷ; 409 INVALID_STATE (giải không còn mở đăng ký) hoặc ALREADY_REGISTERED; 422 NEEDS_ASSESSMENT,
+        Giải CÓ PHÍ (`entryFee` > 0): không vào danh sách ngay mà GIỮ CHỖ (`myHold`, hết hạn sau HOLD_TTL_MINUTES, mặc định 15) chờ app chính xác nhận
+        thanh toán; hết chỗ → 409 EVENT_FULL (không có hàng chờ cho người chưa trả tiền).
+        Lỗi: 404 giải nháp / huỷ; 409 INVALID_STATE (giải không còn mở đăng ký) , ALREADY_REGISTERED, ALREADY_HELD (người hoặc đồng đội đang được giữ chỗ cho đăng ký khác) hoặc EVENT_FULL (giải có phí hết chỗ); 422 NEEDS_ASSESSMENT,
         NOT_ELIGIBLE, PARTNER_REQUIRED, PARTNER_NOT_ALLOWED, PARTNER_INVALID, INVALID_GUEST, GUEST_LIMIT.
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody:
@@ -2652,6 +2727,7 @@ paths:
         Scope: entry:self. Người đăng ký là chính mình (claim `player`). Chỗ = người đã đăng ký giữ chỗ ∪ người đang có mặt, so với
         `maxPlayers` của buổi (null = không giới hạn); hết chỗ → vào danh sách chờ. Điểm danh thật vẫn do nhân viên làm tại quầy
         (khi đó đăng ký thành "đã đến"). Trả chi tiết buổi công khai kèm `me`.
+        Buổi CÓ PHÍ: giữ chỗ (`myHold`) chờ thanh toán thay vì vào danh sách; hết chỗ → 409 EVENT_FULL.
         Lỗi: 404 buổi huỷ / không có; 409 SESSION_CLOSED (buổi đã đóng), ALREADY_SIGNED_UP, ALREADY_PRESENT (đã điểm danh).
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       responses:
@@ -3561,6 +3637,7 @@ components:
         pairingMode: { type: string, enum: [fixed, random_balanced] }
         maxPartnerGap: { type: number, nullable: true, minimum: 0, maximum: 6 }
         maxEntries: { type: integer, nullable: true, minimum: 2, maximum: 512 }
+        entryFee: { type: integer, minimum: 0, maximum: 50000000, description: 'Lệ phí mỗi NGƯỜI (VND), 0 = miễn phí. Có phí thì khách tự đăng ký online phải giữ chỗ + thanh toán (hold); nhân viên đăng ký hộ thu tại quầy.' }
         checkInRequired: { type: boolean, description: 'Bốc thăm tại sân: chỉ lấy người đã điểm danh (đôi cặp sẵn cần cả hai)' }
         courtRefs: { type: array, nullable: true, minItems: 1, maxItems: 32, items: { type: string, minLength: 1, maxLength: 64 }, description: 'Sân của giải; có thì courtCount = số sân' }
         ratingRule: { $ref: '#/components/schemas/RatingRule' }
@@ -3598,6 +3675,7 @@ components:
         pairingMode: { type: string, enum: [fixed, random_balanced] }
         maxPartnerGap: { type: number, nullable: true }
         maxEntries: { type: integer, nullable: true }
+        entryFee: { type: integer }
         checkInRequired: { type: boolean }
         ratingRule: { $ref: '#/components/schemas/RatingRule' }
         format: { type: string, enum: [round_robin, groups_knockout, knockout] }
@@ -3888,6 +3966,7 @@ components:
         mode: { type: string, enum: [balanced, level, random], description: 'balanced = đội cân trong từng sân; level = cùng trình vào cùng sân; random = ngẫu nhiên, chỉ tránh lặp đồng đội' }
         scoring: { $ref: '#/components/schemas/Scoring' }
         rated: { type: boolean, description: 'Tính điểm trình khi đóng buổi (hệ số 0.5). Mặc định tắt.' }
+        entryFee: { type: integer, minimum: 0, maximum: 50000000, description: 'Lệ phí mỗi người (VND), 0 = miễn phí; có phí thì đăng ký online phải giữ chỗ + thanh toán.' }
         maxPlayers: { type: integer, nullable: true, minimum: 2, maximum: 200, description: 'Sức chứa cho đăng ký online (chỗ = đã đăng ký giữ chỗ ∪ đang có mặt); null = không giới hạn. Tăng / bỏ sức chứa thì người chờ được lên.' }
     SessionInput:
       type: object
@@ -3912,6 +3991,7 @@ components:
         rated: { type: boolean }
         seed: { type: string }
         maxPlayers: { type: integer, nullable: true }
+        entryFee: { type: integer }
         rounds: { type: integer, description: 'Số lần "Xếp sân trống" đã xác nhận' }
         status: { type: string, enum: [open, closed, cancelled] }
         closedAt: { type: string, format: date-time, nullable: true }
@@ -4135,18 +4215,19 @@ components:
     PublicRegistration:
       type: object
       additionalProperties: false
-      required: [open, needsPartner, registered, waitlisted, maxEntries, spotsLeft]
+      required: [open, needsPartner, registered, waitlisted, held, maxEntries, spotsLeft]
       properties:
         open: { type: boolean, description: 'Giải đang mở đăng ký (status = open)' }
         needsPartner: { type: boolean, description: 'Đôi cặp cố định — đăng ký phải kèm đồng đội' }
         registered: { type: integer, description: 'Số NGƯỜI đã đăng ký chính thức' }
         waitlisted: { type: integer, description: 'Số NGƯỜI đang chờ' }
+        held: { type: integer, description: 'Số chỗ đang giữ chờ thanh toán (chưa hết hạn) — tính vào sức chứa' }
         maxEntries: { type: integer, nullable: true, description: 'Giới hạn tính theo người' }
         spotsLeft: { type: integer, nullable: true }
     PublicTournament:
       type: object
       additionalProperties: false
-      required: [id, organizerRef, name, description, startsOn, startTime, tier, discipline, genderRule, pairingMode, maxEntries, ratingRule, format, groupCount, advancePerGroup, thirdPlaceMatch, scoring, courtCount, matchMinutes, rated, ranked, status, stage, finalizedAt, registration]
+      required: [id, organizerRef, name, description, startsOn, startTime, tier, discipline, genderRule, pairingMode, maxEntries, entryFee, ratingRule, format, groupCount, advancePerGroup, thirdPlaceMatch, scoring, courtCount, matchMinutes, rated, ranked, status, stage, finalizedAt, registration]
       properties:
         id: { type: string, format: uuid }
         organizerRef: { type: string }
@@ -4159,6 +4240,7 @@ components:
         genderRule: { type: string, enum: [open, men, women, mixed] }
         pairingMode: { type: string, enum: [fixed, random_balanced] }
         maxEntries: { type: integer, nullable: true }
+        entryFee: { type: integer, description: 'Lệ phí mỗi người (VND), 0 = miễn phí' }
         ratingRule: { $ref: '#/components/schemas/RatingRule' }
         format: { type: string, enum: [round_robin, groups_knockout, knockout] }
         groupCount: { type: integer, nullable: true }
@@ -4190,6 +4272,7 @@ components:
           properties:
             entry: { $ref: '#/components/schemas/PublicEntry' }
             canWithdraw: { type: boolean, description: 'Chỉ rút được trước bốc thăm (giải còn mở đăng ký)' }
+        myHold: { $ref: '#/components/schemas/PublicHold' }
     PublicEntry:
       type: object
       additionalProperties: false
@@ -4251,7 +4334,7 @@ components:
     PublicSession:
       type: object
       additionalProperties: false
-      required: [id, organizerRef, name, startsAt, format, mode, rated, scoring, status, courtCount, rounds, closedAt, players, signup]
+      required: [id, organizerRef, name, startsAt, format, mode, entryFee, rated, scoring, status, courtCount, rounds, closedAt, players, signup]
       properties:
         id: { type: string, format: uuid }
         organizerRef: { type: string }
@@ -4259,6 +4342,7 @@ components:
         startsAt: { type: string, format: date-time }
         format: { type: string, enum: [doubles, singles] }
         mode: { type: string, enum: [balanced, level, random] }
+        entryFee: { type: integer, description: 'Lệ phí mỗi người (VND), 0 = miễn phí' }
         rated: { type: boolean }
         scoring: { $ref: '#/components/schemas/ScoringObject' }
         status: { type: string, enum: [open, closed] }
@@ -4283,6 +4367,7 @@ components:
             ended: { type: integer }
         signup: { $ref: '#/components/schemas/PublicSessionSignupSummary' }
         me: { $ref: '#/components/schemas/PublicSessionMe' }
+        myHold: { $ref: '#/components/schemas/PublicHold' }
     PublicSessionBoard:
       type: object
       additionalProperties: false
@@ -4375,13 +4460,40 @@ components:
     PublicSessionSignupSummary:
       type: object
       additionalProperties: false
-      required: [open, maxPlayers, registered, waitlisted, spotsLeft]
+      required: [open, maxPlayers, registered, waitlisted, held, spotsLeft]
       properties:
         open: { type: boolean, description: 'Buổi còn mở (status = open) — đóng rồi thì không đăng ký / huỷ được' }
         maxPlayers: { type: integer, nullable: true, description: 'Sức chứa; null = không giới hạn' }
         registered: { type: integer, description: 'Số người đã đăng ký giữ chỗ (chưa điểm danh)' }
         waitlisted: { type: integer, description: 'Số người đang chờ' }
-        spotsLeft: { type: integer, nullable: true, description: 'maxPlayers − (đã đăng ký ∪ đang có mặt); null khi không giới hạn' }
+        held: { type: integer, description: 'Số chỗ đang giữ chờ thanh toán (chưa hết hạn)' }
+        spotsLeft: { type: integer, nullable: true, description: 'maxPlayers − (đã đăng ký ∪ đang có mặt) − đang giữ chỗ; null khi không giới hạn' }
+    PublicHold:
+      type: object
+      nullable: true
+      description: 'Chỉ khi người xem đang giữ chỗ chờ thanh toán (chưa hết hạn); null = không có'
+      additionalProperties: false
+      required: [id, seats, amount, expiresAt, isOwner]
+      properties:
+        id: { type: string, format: uuid }
+        seats: { type: integer, description: '1 người, hoặc 2 với cặp đôi' }
+        amount: { type: integer, description: 'Tổng lệ phí (VND) = số người × lệ phí' }
+        expiresAt: { type: string, format: date-time }
+        isOwner: { type: boolean, description: 'Người xem là người bấm đăng ký (không phải đồng đội được thêm vào)' }
+    RegistrationHold:
+      type: object
+      additionalProperties: false
+      required: [id, kind, targetId, playerId, partnerPlayerId, seats, amount, status, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [tournament, session] }
+        targetId: { type: string, format: uuid }
+        playerId: { type: string, format: uuid }
+        partnerPlayerId: { type: string, format: uuid, nullable: true }
+        seats: { type: integer }
+        amount: { type: integer }
+        status: { type: string, enum: [held, confirmed, released, expired] }
+        expiresAt: { type: string, format: date-time }
     PublicSessionMe:
       type: object
       nullable: true

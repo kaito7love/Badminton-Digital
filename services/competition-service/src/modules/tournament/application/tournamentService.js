@@ -18,9 +18,11 @@ const { courtErrors } = require('../../../shared/courts');
 // ký / rút, bốc thăm (xem trước → xác nhận bản đã chỉnh tay), mở lại, thêm trận,
 // sơ đồ loại trực tiếp. Chốt / huỷ chốt ở finalizeService.
 
+const MAX_ENTRY_FEE = 50000000;
+
 const invalid = (errors) => new DomainError('INVALID_TOURNAMENT', `Thông tin giải không hợp lệ: ${errors[0].message}`, errors);
 
-const createTournamentService = ({ models, sequelize, players, ratingQueries, matches, platform, ctx }) => {
+const createTournamentService = ({ models, sequelize, players, ratingQueries, matches, platform, ctx, holds }) => {
   const { Tournament, TournamentEntry, TournamentTeam } = models;
   const { outbox, audit, realtime } = platform;
   // Lịch / bảng đấu / TV của giải tải lại khi trận đổi — phát sau commit (plan 19).
@@ -40,6 +42,9 @@ const createTournamentService = ({ models, sequelize, players, ratingQueries, ma
     if (typeof scoring === 'string') {
       scoring = PRESETS[scoring];
       if (!scoring) errors.push({ field: 'scoring', message: `Preset không có: ${t.scoring}` });
+    }
+    if (t.entryFee !== undefined && t.entryFee !== null && (!Number.isInteger(t.entryFee) || t.entryFee < 0 || t.entryFee > MAX_ENTRY_FEE)) {
+      errors.push({ field: 'entryFee', message: `Lệ phí là số nguyên VND từ 0 đến ${MAX_ENTRY_FEE}` });
     }
     if (errors.length) throw invalid(errors);
     t.scoring = validateScoring(scoring);
@@ -62,7 +67,7 @@ const createTournamentService = ({ models, sequelize, players, ratingQueries, ma
   };
 
   const FIELDS = [
-    'name', 'description', 'startsOn', 'startTime', 'tier', 'discipline', 'genderRule', 'pairingMode', 'maxPartnerGap', 'maxEntries', 'checkInRequired',
+    'name', 'description', 'startsOn', 'startTime', 'tier', 'discipline', 'genderRule', 'pairingMode', 'maxPartnerGap', 'maxEntries', 'entryFee', 'checkInRequired',
     'ratingRule', 'format', 'groupCount', 'groupMode', 'advancePerGroup', 'thirdPlaceMatch', 'scoring', 'courtCount', 'courtRefs', 'matchMinutes', 'rated', 'ranked'
   ];
   const pick = (obj) => Object.fromEntries(FIELDS.filter((k) => obj[k] !== undefined).map((k) => [k, obj[k]]));
@@ -140,8 +145,12 @@ const createTournamentService = ({ models, sequelize, players, ratingQueries, ma
   // ---------- đăng ký ----------
   // `self`: khách tự đăng ký trên trang công khai (plan 27) — quyền do selfRegistration kiểm (entry:self + người đăng ký là chính mình),
   // giải chưa xem công khai được (nháp / huỷ) coi như không tồn tại; mọi luật còn lại y như nhân viên đăng ký.
-  const register = async ({ auth, id, playerId, partnerPlayerId, requestId, self = false }) =>
-    sequelize.transaction(async (transaction) => {
+  // Khách tự đăng ký giải CÓ PHÍ không vào danh sách ngay: giữ chỗ (tính vào sức chứa) chờ app chính xác nhận tiền đã về
+  // (module hold). Nhân viên đăng ký hộ không qua thanh toán online. Hết chỗ thì giải có phí báo EVENT_FULL (không có hàng chờ
+  // cho người chưa trả tiền). `confirmingHold`: lệnh gọi từ xác nhận giữ chỗ — chỗ đã được giữ nên chỉ ghi đăng ký.
+  const register = async (args) => sequelize.transaction((transaction) => registerTx(transaction, args));
+
+  const registerTx = async (transaction, { auth, id, playerId, partnerPlayerId, requestId, self = false, confirmingHold = null }) => {
       const t = await ctx.load(transaction, auth.tenant, id, { lock: true });
       if (self) {
         if (['draft', 'cancelled'].includes(t.status)) throw notFound('Không tìm thấy giải');
@@ -164,8 +173,30 @@ const createTournamentService = ({ models, sequelize, players, ratingQueries, ma
       if (active.length) {
         throw conflict('ALREADY_REGISTERED', `${byId.get(active[0].playerId).displayName} đã đăng ký giải này`);
       }
+      const paid = self && t.entryFee > 0 && !confirmingHold;
+      if (paid) {
+        const live = await holds.findLive('tournament', t.id, ids, { transaction });
+        if (live) {
+          // Gọi lại đúng đăng ký cũ → trả giữ chỗ cũ; một người (hoặc đồng đội) đang nằm trong giữ chỗ của cặp khác → từ chối.
+          if (live.playerId === playerId && (live.partnerPlayerId || null) === (partnerPlayerId || null)) return { tournament: t, entries: [], hold: live };
+          throw conflict('ALREADY_HELD', 'Một trong hai người đang được giữ chỗ cho một đăng ký khác, đợi hết hạn hoặc huỷ đăng ký đó');
+        }
+      }
       const registered = await TournamentEntry.count({ where: { tournamentId: t.id, status: 'registered' }, transaction });
-      const full = t.maxEntries && registered + ids.length > t.maxEntries;
+      const held = await holds.seatsHeld('tournament', t.id, { transaction });
+      const full = t.maxEntries && registered + held + ids.length > t.maxEntries;
+      if (full && (paid || confirmingHold)) throw conflict('EVENT_FULL', 'Giải đã hết chỗ');
+      if (paid) {
+        const hold = await holds.create(transaction, {
+          tenant: auth.tenant, kind: 'tournament', targetId: t.id, playerId, partnerPlayerId: partnerPlayerId || null,
+          seats: ids.length, amount: t.entryFee * ids.length, byRef: auth.sub
+        });
+        await audit.record(transaction, {
+          tenant: auth.tenant, actorRef: auth.sub, action: 'tournament.entry_held', targetType: 'tournament', targetId: t.id,
+          after: { players: ids, holdId: hold.id, amount: hold.amount }, requestId
+        });
+        return { tournament: t, entries: [], hold };
+      }
       const status = full ? 'waitlisted' : 'registered';
       const now = new Date();
       const out = [];
@@ -191,7 +222,7 @@ const createTournamentService = ({ models, sequelize, players, ratingQueries, ma
         after: { players: ids, status, via: self ? 'self' : 'staff' }, requestId
       });
       return { tournament: t, entries: out };
-    });
+    };
 
   // Cả đội rút sau bốc thăm (rút lui / vắng mặt): trận chưa đánh thành W.O. cho đối thủ.
   // Đánh dấu MỌI đội rút trước rồi mới xử trận, để hai đội cùng rút gặp nhau không "thắng" nhau:
@@ -225,6 +256,39 @@ const createTournamentService = ({ models, sequelize, players, ratingQueries, ma
     if (t.status === 'drawn' && list.some((m) => m.status === 'completed')) await t.update({ status: 'in_progress' }, { transaction });
   };
 
+  // Người chờ vì hết chỗ, sớm nhất trước, lên đủ số chỗ trống (chỗ đang giữ chờ thanh toán không phải chỗ trống).
+  const promoteWaiting = async (transaction, t, cap = Infinity) => {
+    const waiting = await TournamentEntry.findAll({
+      where: { tournamentId: t.id, status: 'waitlisted', waitlistReason: 'capacity' },
+      order: [['registeredAt', 'ASC'], ['id', 'ASC']],
+      transaction
+    });
+    if (!waiting.length) return;
+    let free = cap;
+    if (t.maxEntries) {
+      const registered = await TournamentEntry.count({ where: { tournamentId: t.id, status: 'registered' }, transaction });
+      free = Math.min(cap, t.maxEntries - registered - (await holds.seatsHeld('tournament', t.id, { transaction })));
+    }
+    for (const w of waiting) {
+      if (free <= 0) break;
+      await w.update({ status: 'registered', waitlistReason: null }, { transaction });
+      free -= 1;
+    }
+  };
+
+  // Giữ chỗ chờ thanh toán (module hold): xác nhận → đăng ký thật; nhả / hết hạn → đôn người chờ.
+  holds.registerResolver('tournament', {
+    confirm: (transaction, h, { requestId }) =>
+      registerTx(transaction, {
+        auth: { tenant: h.tenantId, sub: h.requestedByRef }, id: h.targetId, playerId: h.playerId, partnerPlayerId: h.partnerPlayerId,
+        requestId, self: true, confirmingHold: h
+      }),
+    onFreed: async (transaction, h) => {
+      const t = await ctx.load(transaction, h.tenantId, h.targetId, { lock: true });
+      if (t.status === 'open') await promoteWaiting(transaction, t);
+    }
+  });
+
   // Rút: trước bốc thăm → nhường chỗ cho người chờ; sau bốc thăm → cả đội rút, trận
   // chưa đánh thành W.O. cho đối thủ (docs/06 mục 7.4).
   const withdraw = async ({ auth, id, entryId, requestId, self = false }) =>
@@ -245,18 +309,7 @@ const createTournamentService = ({ models, sequelize, players, ratingQueries, ma
       if (t.status === 'open') {
         for (const e of group) await e.update({ status: 'withdrawn', waitlistReason: null }, { transaction });
         if (wasRegistered) {
-          // Người chờ vì hết chỗ, sớm nhất trước.
-          const waiting = await TournamentEntry.findAll({
-            where: { tournamentId: t.id, status: 'waitlisted', waitlistReason: 'capacity' },
-            order: [['registeredAt', 'ASC'], ['id', 'ASC']],
-            transaction
-          });
-          let free = group.length;
-          for (const w of waiting) {
-            if (free <= 0) break;
-            await w.update({ status: 'registered', waitlistReason: null }, { transaction });
-            free -= 1;
-          }
+          await promoteWaiting(transaction, t, group.length);
         }
       } else {
         const team = await TournamentTeam.findOne({

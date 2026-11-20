@@ -20,10 +20,10 @@ const draw = require('./domain/draw');
 const eligibility = require('./domain/eligibility');
 const operations = require('./domain/operations');
 
-const createTournamentModule = ({ models, sequelize, platform, players, rating, ranking, match, stream }) => {
+const createTournamentModule = ({ models, sequelize, platform, players, rating, ranking, match, stream, holds }) => {
   const ctx = createTournamentContext({ models });
   const service = createTournamentService({
-    models, sequelize, players, ratingQueries: rating.queries, matches: match.service, platform, ctx
+    models, sequelize, players, ratingQueries: rating.queries, matches: match.service, platform, ctx, holds
   });
   const finalizer = createFinalizeService({
     models, sequelize, players, ratings: rating.service, ratingQueries: rating.queries, points: ranking.points, matches: match.service, platform, ctx
@@ -45,8 +45,8 @@ const createTournamentModule = ({ models, sequelize, platform, players, rating, 
   });
 
   // Trang công khai của giải (plan 27): xem không cần quyền nhân viên, qua bộ gọt riêng; khách tự đăng ký / rút.
-  const pub = createTournamentPublic({ models, players, queries });
-  const selfRegistration = createSelfRegistration({ models, players, rating, service, ctx, pub });
+  const pub = createTournamentPublic({ models, players, queries, holds });
+  const selfRegistration = createSelfRegistration({ models, players, rating, service, ctx, pub, holds });
   const staffRouter = createTournamentRouter({ service, finalizer, queries, ctx, players, matches: match.service, idempotency: platform.idempotency, stream, selfRegistration });
   const router = express.Router();
   router.use(staffRouter);
