@@ -59,7 +59,9 @@ const PUBLIC = [
   'GET /public/branches', 'GET /public/courts', 'GET /public/products', 'GET /public/products/:id',
   'GET /public/availability', 'GET /public/availability/day',
   'POST /auth/register', 'POST /auth/login', 'POST /auth/refresh-token', 'POST /auth/forgot-password', 'POST /auth/reset-password',
-  'POST /payments/webhook'
+  'POST /payments/webhook',
+  // VNPay (kế hoạch 57): công khai nhưng ký HMAC-SHA512 trên từng request — payments.vnpay.security.test.js
+  'GET /payments/vnpay/ipn', 'GET /payments/vnpay/return'
 ];
 
 // Route chỉ cần đăng nhập, KHÔNG có roleMiddleware: quyền sở hữu / chi nhánh phải do service kiểm.
@@ -129,7 +131,8 @@ describe('Ma trận phân quyền của mọi route (kế hoạch 32, nhóm B1)'
       'DELETE /bookings/:id',
       'POST /bookings',
       'POST /my-orders',
-      'POST /my-orders/:id/cancel'
+      'POST /my-orders/:id/cancel',
+      'POST /my-orders/:id/vnpay-url'
     ].sort());
   });
 });

@@ -54,7 +54,36 @@ const assertTransferEnabled = (env = process.env) => {
   throw error;
 };
 
+// VNPay (cổng thanh toán thẻ/QR/app ngân hàng) — bật khi có ĐỦ mã website, khoá băm (>= 32 ký tự) và URL quay về.
+// Thiếu một thứ là tắt hẳn: chọn VNPay khi đặt hàng trả 400, IPN trả 503 (cùng triết lý fail-closed với chuyển khoản).
+// URL cổng mặc định là SANDBOX; lên thật phải đặt VNPAY_URL tường minh.
+const DEFAULT_VNPAY_URL = 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
+
+/** `{ tmnCode, hashSecret, url, returnUrl }` hoặc null nếu thiếu biến nào. */
+const getVnpayConfig = (env = process.env) => {
+  const config = {
+    tmnCode: clean(env.VNPAY_TMN_CODE),
+    hashSecret: clean(env.VNPAY_HASH_SECRET),
+    url: clean(env.VNPAY_URL) || DEFAULT_VNPAY_URL,
+    returnUrl: clean(env.VNPAY_RETURN_URL)
+  };
+  if (!config.tmnCode || config.hashSecret.length < MIN_WEBHOOK_SECRET_LENGTH || !config.returnUrl) return null;
+  return config;
+};
+
+const isVnpayEnabled = (env = process.env) => getVnpayConfig(env) !== null;
+
+const assertVnpayEnabled = (env = process.env) => {
+  if (isVnpayEnabled(env)) return;
+  const error = new Error('Thanh toán VNPay chưa được bật. Vui lòng chọn phương thức khác.');
+  error.statusCode = 400;
+  throw error;
+};
+
 module.exports = {
+  getVnpayConfig,
+  isVnpayEnabled,
+  assertVnpayEnabled,
   MIN_WEBHOOK_SECRET_LENGTH,
   getTransferAccount,
   isWebhookConfigured,

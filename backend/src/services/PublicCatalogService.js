@@ -10,7 +10,7 @@ const {
 } = require('../models');
 const BookingService = require('./BookingService');
 const SettingService = require('./SettingService');
-const { isTransferEnabled } = require('../utils/paymentConfig');
+const { isTransferEnabled, isVnpayEnabled } = require('../utils/paymentConfig');
 const { localDateString, DEFAULT_TIMEZONE } = require('../utils/dateTime');
 const {
   BOOKING_WINDOW_DAYS,
@@ -309,6 +309,7 @@ class PublicCatalogService {
       order: [['id', 'ASC']]
     });
     const transferEnabled = isTransferEnabled();
+    const vnpayEnabled = isVnpayEnabled();
     return branches.map((branch) => ({
       id: branch.id,
       name: branch.name,
@@ -318,7 +319,8 @@ class PublicCatalogService {
       // phải thấy đúng lịch quán). Công khai được: múi giờ của một chi nhánh không
       // bí mật hơn địa chỉ của nó.
       timezone: branch.timezone,
-      transferEnabled
+      transferEnabled,
+      vnpayEnabled
     }));
   }
 }

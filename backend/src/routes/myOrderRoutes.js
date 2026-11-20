@@ -14,6 +14,7 @@ router.use(authMiddleware, roleMiddleware(['customer']));
 router.get('/', onlineOrderController.getMyOrders);
 router.post('/', placeOrderRules, onlineOrderController.placeOrder);
 router.get('/:id', orderIdRules, onlineOrderController.getMyOrderById);
+router.post('/:id/vnpay-url', orderIdRules, onlineOrderController.createVnpayUrl);
 router.post('/:id/cancel', orderIdRules, onlineOrderController.cancelMyOrder);
 
 module.exports = router;

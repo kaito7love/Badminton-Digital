@@ -4879,6 +4879,51 @@
           ]
         },
         {
+          "name": "Lấy liên kết thanh toán VNPay",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/my-orders/{{tmpOnlineOrderId}}/vnpay-url",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "my-orders",
+                "{{tmpOnlineOrderId}}",
+                "vnpay-url"
+              ]
+            },
+            "description": "Khách (customer) lấy địa chỉ cổng VNPay để trả đơn của mình. Điều kiện: VNPay đã cấu hình (không thì 400), đơn `open`, giao dịch của cổng còn `pending`, chưa quá hạn 30 phút (không thì 409). Đơn của người khác → 404. Mỗi lần gọi sinh mã tham chiếu mới.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can VNPay duoc cau hinh (VNPAY_TMN_CODE / VNPAY_HASH_SECRET / VNPAY_RETURN_URL) va du lieu that: can mot don dat bang paymentMethod=vnpay",
+                  "// bat bang: newman run ... --env-var runVnpay=true",
+                  "if (String(pm.variables.get('runVnpay')) !== 'true') {",
+                  "  console.log('SKIP (runVnpay!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Huỷ đơn của tôi",
           "request": {
             "method": "POST",
@@ -5849,6 +5894,94 @@
                 "exec": [
                   "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });",
                   "pm.test(pm.info.requestName + ' -> success:true', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VNPay IPN (VNPay gọi máy chủ)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/vnpay/ipn?{{vnpayQuery}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "vnpay",
+                "ipn"
+              ],
+              "query": [
+                {
+                  "key": "{{vnpayQuery}}",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Công khai, KHÔNG qua JWT — máy chủ VNPay gọi khi khách trả xong. Bảo vệ bằng chữ ký HMAC-SHA512 (`vnp_SecureHash`) trên từng request. Trả HTTP 200 + `{ RspCode, Message }` (không có envelope): `00` đã ghi nhận, `01` không thấy hoá đơn, `02` đã xác nhận trước đó, `04` sai số tiền, `97` sai chữ ký, `99` lỗi khác. Đây là nơi DUY NHẤT đổi đơn sang đã trả; chưa cấu hình VNPay → 503.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can VNPay duoc cau hinh (VNPAY_TMN_CODE / VNPAY_HASH_SECRET / VNPAY_RETURN_URL) va du lieu that: can chuoi query co chu ky that cua VNPay trong bien vnpayQuery",
+                  "// bat bang: newman run ... --env-var runVnpay=true",
+                  "if (String(pm.variables.get('runVnpay')) !== 'true') {",
+                  "  console.log('SKIP (runVnpay!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VNPay kết quả quay về (trình duyệt khách)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/vnpay/return?{{vnpayQuery}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "vnpay",
+                "return"
+              ],
+              "query": [
+                {
+                  "key": "{{vnpayQuery}}",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Công khai. Trang `/thanh-toan/vnpay` gửi nguyên query VNPay trả về URL; server xác minh chữ ký rồi trả trạng thái THẬT từ DB (`paid`), không tin tham số. Sai chữ ký → `valid:false`. Chưa cấu hình VNPay → 503.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can VNPay duoc cau hinh (VNPAY_TMN_CODE / VNPAY_HASH_SECRET / VNPAY_RETURN_URL) va du lieu that: can chuoi query co chu ky that cua VNPay trong bien vnpayQuery",
+                  "// bat bang: newman run ... --env-var runVnpay=true",
+                  "if (String(pm.variables.get('runVnpay')) !== 'true') {",
+                  "  console.log('SKIP (runVnpay!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
                 ]
               }
             }

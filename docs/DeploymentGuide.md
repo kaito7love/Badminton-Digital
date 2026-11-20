@@ -41,6 +41,7 @@ Nguồn tham chiếu chính thức là `backend/.env.example` — đọc comment
 | `FRONTEND_URL` | Dựng link đặt lại mật khẩu; trên Render tự lấy `RENDER_EXTERNAL_URL` |
 | `MAIL_*` | SMTP cho "Quên mật khẩu" (bỏ trống thì tính năng này không gửi được mail) |
 | `PAYMENT_*` | Chuyển khoản chỉ bật khi đủ cả 4 biến — xem mục 10 |
+| `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL` (`VNPAY_URL` tuỳ chọn) | Thanh toán qua cổng VNPay cho đơn hàng online; bật khi đủ ba biến đầu, `VNPAY_URL` mặc định là cổng sandbox. Phải khai thêm **IPN URL** `<domain backend>/api/v1/payments/vnpay/ipn` ở trang quản trị VNPay (địa chỉ công khai — `localhost` không nhận được IPN). Đơn chỉ chuyển sang đã trả khi IPN tới; trang quay về `/thanh-toan/vnpay` chỉ hiển thị |
 | `ENABLE_API_DOCS` | Trang Swagger `/api-docs` phơi toàn bộ bề mặt API nên **tắt mặc định ở production**; đặt `true` mới bật (dev và test luôn bật) |
 | `FRONTEND_DIST_DIR` | Khi đặt, backend phục vụ luôn bản build frontend (cùng origin). Image Render (`docker/app.Dockerfile`) đặt sẵn; đường B dùng nginx nên không cần |
 | `GIT_COMMIT` / `RENDER_GIT_COMMIT` | Mã commit hiển thị ở `/health` (xem mục 9). Render tự đặt; nơi khác truyền `GIT_COMMIT` |

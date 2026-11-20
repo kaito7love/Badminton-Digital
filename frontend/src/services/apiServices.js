@@ -41,6 +41,13 @@ export const myOrderService = {
   getById: (id) => apiClient.get(`/my-orders/${id}`),
   place: (data) => apiClient.post('/my-orders', data),
   cancel: (id) => apiClient.post(`/my-orders/${id}/cancel`),
+  // Địa chỉ cổng VNPay để trả đơn (kế hoạch 57): { paymentUrl }
+  getVnpayUrl: (id) => apiClient.post(`/my-orders/${id}/vnpay-url`),
+};
+
+// ─── VNPay: kết quả quay về (public, server tự xác minh chữ ký) ──
+export const vnpayService = {
+  getReturn: (query) => apiClient.get('/payments/vnpay/return', { params: query }),
 };
 
 // ─── Branches (chỉ admin — bộ chuyển chi nhánh) ─────────────────
