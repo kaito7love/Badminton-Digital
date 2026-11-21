@@ -60,12 +60,12 @@ Nhánh `feat/giai-doan-d`. Trạng thái: **D1 xong, chờ duyệt**; D2, D3 ch�
 2. IPN hợp lệ → khoản `confirmed`, danh sách chính thức 5 → 6, `held` 0; trang quay về báo "Thanh toán thành công — Bạn đã được đăng ký"; trang giải hiện "BẠN" + "Rút khỏi giải".
 3. Điện thoại 375px: giữ chỗ buổi giao lưu 30.000đ — hộp thoại gọn, không tràn.
 4. **Chạy đua thật**: buổi đầy (8/8), hộp giữ chỗ hết hạn, IPN tới trễ trong ân hạn → service thật trả `HOLD_NO_SEAT` → khoản `paid_unconfirmed`; khách thấy trang "Đã nhận tiền nhưng chưa giữ được chỗ"; admin thấy ở `/competition/fees` kèm lý do, bấm "Đã hoàn tiền" → khoản đóng.
-5. "Bỏ giữ chỗ" → khoản `cancelled`, chỗ nhả (`held` 1 → 0). Hết hạn giữ chỗ → service nhả chỗ ngay (`held` 0).
+5. "Bỏ giữ chỗ" → khoản `cancelled`, chỗ nhả (`held` 1 → 0). Hết hạn giữ chỗ → service nhả chỗ ngay (`held` 0), và tác vụ quét 5 phút của app chính đóng khoản `pending` quá hạn thành `expired` (đo thật: ~4 phút sau khi ép hết hạn, đúng nhịp quét).
 6. Giải / buổi **miễn phí** không đổi: đăng ký vào thẳng danh sách, không có `payment`, không tạo khoản phí.
 
 ### Kiểm
 - Frontend: Vitest 629/629 (thêm `holdPay.test.js`, test thẻ/khung/hộp thoại có phí, `returnState` cho lệ phí, `parseEntryFee`, body tạo giải / buổi có `entryFee`), build đạt, eslint 0 lỗi (21 cảnh báo có sẵn).
-- Backend: thêm test `GET /competition-fees/mine` (chỉ của mình, lọc, 400 / 403 / 401) → `competition-fees.security.test.js` 19/19; `docs:build` khớp 136 route.
+- Backend: thêm test `GET /competition-fees/mine` (chỉ của mình, lọc, 400 / 403 / 401) → `competition-fees.security.test.js` 19/19; `npm run test:security` 256/256 (12 suite); `npm test` backend 1049/1049; eslint sạch; `docs:build` khớp 136 route.
 
 ### Chưa kiểm / còn hở
 - **Chưa có VNPay sandbox thật** (không có `TMN_CODE`/`HASH_SECRET` của chủ dự án): nút "Thanh toán qua VNPay" chỉ kiểm được tới việc URL đúng (https, `sandbox.vnpayment.vn`, số tiền ×100, hạn = hạn giữ chỗ); chưa bấm sang trang cổng thật.
