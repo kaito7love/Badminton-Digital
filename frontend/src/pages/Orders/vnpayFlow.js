@@ -26,6 +26,17 @@ export const gatewayMessage = (code) => GATEWAY_MESSAGES[String(code)] || 'Giao 
  */
 export function returnState(result) {
   if (!result || result.valid !== true) return { kind: 'invalid' };
+  // Lệ phí thi đấu (kế hoạch 59): tiền về chưa chắc đã giữ được chỗ — `competitionFeeStatus` mới là sự thật về đăng ký.
+  if (result.competitionFeeId) {
+    const fee = { feeId: result.competitionFeeId, feeStatus: result.competitionFeeStatus };
+    if (result.paid) {
+      if (result.competitionFeeStatus === 'confirmed') return { kind: 'paid', ...fee };
+      if (result.competitionFeeStatus === 'paid_unconfirmed') return { kind: 'unconfirmed', ...fee };
+      return { kind: 'waiting', ...fee }; // đã nhận tiền, đang xác nhận chỗ ở service thi đấu
+    }
+    if (result.gatewaySuccess) return { kind: 'waiting', ...fee };
+    return { kind: 'failed', ...fee, message: gatewayMessage(result.gatewayCode) };
+  }
   if (result.paid) return { kind: 'paid', orderId: result.orderId };
   if (result.gatewaySuccess) return { kind: 'waiting', orderId: result.orderId };
   return { kind: 'failed', orderId: result.orderId, message: gatewayMessage(result.gatewayCode) };

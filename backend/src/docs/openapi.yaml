@@ -4543,6 +4543,39 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/v1/competition-fees/mine:
+    get:
+      tags:
+        - '28 · Competition fees (lệ phí thi đấu online)'
+      summary: 'Các khoản lệ phí của tôi (lọc theo giải / buổi)'
+      operationId: get_competition_fees_mine
+      description: 'Khách liệt kê khoản lệ phí CỦA MÌNH (mới nhất trước, tối đa 20), lọc được theo kind + targetId; trang giải dùng để tìm khoản đang chờ trả. Nhân viên → 403.'
+      parameters:
+        -
+          name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+          example: tournament
+        -
+          name: targetId
+          in: query
+          required: false
+          schema:
+            type: string
+          example: tmpCompetitionTargetId
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   '/api/v1/competition-fees/{id}':
     get:
       tags:

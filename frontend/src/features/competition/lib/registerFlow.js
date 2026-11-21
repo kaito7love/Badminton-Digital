@@ -1,5 +1,5 @@
 import { QUICK_LEVELS } from './labels';
-import { FEE_PER_PERSON_VND, formatVnd } from './publicHub';
+import { formatVnd } from './publicHub';
 
 // Logic thuần của hộp thoại "Đăng ký giải" trên trang công khai (plan 27, p4): kiểm thông tin đồng đội chưa có tài khoản, dựng body gửi lên,
 // đọc lỗi theo ô, câu tiền. Luật khớp service (`player/domain/guest.js`) — service vẫn là nơi quyết định, đây chỉ để báo lỗi sớm, không chờ một vòng gọi mạng.
@@ -65,10 +65,13 @@ export const buildRegisterBody = ({ needsPartner, mode, picked, guest }) => {
   return { partner: { playerId: picked.id } };
 };
 
-/** Lệ phí dự kiến của lần đăng ký: số người × 200.000đ — chỉ hiển thị, thanh toán tại quầy. */
-export const feeSummary = (needsPartner) => {
+/** Lệ phí của lần đăng ký: số người × lệ phí mỗi người (`fee` = `entryFee` của giải, 0 = miễn phí). */
+export const feeSummary = (needsPartner, fee = 0) => {
   const people = needsPartner ? 2 : 1;
-  return { people, total: people * FEE_PER_PERSON_VND, text: people === 1 ? `${formatVnd(FEE_PER_PERSON_VND)}` : `${people} × ${formatVnd(FEE_PER_PERSON_VND)} = ${formatVnd(people * FEE_PER_PERSON_VND)}` };
+  const unit = Math.max(0, Number(fee) || 0);
+  const total = people * unit;
+  const text = unit === 0 ? 'Miễn phí' : people === 1 ? formatVnd(unit) : `${people} × ${formatVnd(unit)} = ${formatVnd(total)}`;
+  return { people, unit, total, free: unit === 0, text };
 };
 
 /** Người này đã có điểm cho nội dung của giải chưa? `me` = hồ sơ `/me` (`ratings.singles|doubles`). */

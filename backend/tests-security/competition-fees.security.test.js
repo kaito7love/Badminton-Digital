@@ -357,4 +357,18 @@ describe('quyền xem / trả khoản của mình', () => {
     expect(ret.status).toBe(200);
     expect(ret.body.data).toMatchObject({ valid: true, paid: true, competitionFeeId: reg.body.data.payment.id, competitionFeeStatus: 'confirmed' });
   });
+  test('GET /competition-fees/mine chỉ liệt kê khoản của chính mình, lọc theo giải', async () => {
+    const reg = await register(buyer, { hold: holdFor() });
+    const id = reg.body.data.payment.id;
+    const mine = await helpers.api().get('/api/v1/competition-fees/mine').query({ kind: 'tournament' }).set('Authorization', AUTH(buyer));
+    expect(mine.status).toBe(200);
+    expect(mine.body.data.map((f) => f.id)).toContain(id);
+    const theirs = await helpers.api().get('/api/v1/competition-fees/mine').set('Authorization', AUTH(other));
+    expect(theirs.body.data.map((f) => f.id)).not.toContain(id);
+    const none = await helpers.api().get('/api/v1/competition-fees/mine').query({ kind: 'tournament', targetId: 'khong-co' }).set('Authorization', AUTH(buyer));
+    expect(none.body.data).toEqual([]);
+    expect((await helpers.api().get('/api/v1/competition-fees/mine').query({ kind: 'xxx' }).set('Authorization', AUTH(buyer))).status).toBe(400);
+    expect((await helpers.api().get('/api/v1/competition-fees/mine').set('Authorization', helpers.bearer('employeeCn1'))).status).toBe(403);
+    expect((await helpers.api().get('/api/v1/competition-fees/mine')).status).toBe(401);
+  });
 });

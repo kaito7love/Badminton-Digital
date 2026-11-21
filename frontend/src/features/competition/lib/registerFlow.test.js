@@ -64,10 +64,12 @@ describe('chọn đồng đội / gửi đăng ký', () => {
       partner: { guest: { name: 'Trần Thị Bích', phone: '0912345678', gender: 'female', level: 'tb' } }
     });
   });
-  test('lệ phí hiển thị: 1 người 200.000đ, cặp 2 × = 400.000đ (chỉ hiển thị)', () => {
-    expect(feeSummary(false)).toMatchObject({ people: 1, total: 200000 });
-    expect(feeSummary(true)).toMatchObject({ people: 2, total: 400000 });
-    expect(feeSummary(true).text).toMatch(/2 × .*200\.000đ = .*400\.000đ/);
+  test('lệ phí lấy từ entryFee: 1 người 200.000đ, cặp 2 × = 400.000đ; 0 = miễn phí', () => {
+    expect(feeSummary(false, 200000)).toMatchObject({ people: 1, total: 200000, free: false, text: '200.000đ' });
+    expect(feeSummary(true, 200000)).toMatchObject({ people: 2, total: 400000 });
+    expect(feeSummary(true, 200000).text).toMatch(/2 × .*200\.000đ = .*400\.000đ/);
+    expect(feeSummary(true, 0)).toMatchObject({ total: 0, free: true, text: 'Miễn phí' });
+    expect(feeSummary(false)).toMatchObject({ total: 0, free: true });
   });
   test('tìm đồng đội cần ≥ 2 ký tự có nghĩa', () => {
     expect(canSearchPartners('a')).toBe(false);

@@ -6,6 +6,7 @@ import { Card, ConnectionDot, Notice, Spinner } from '../../components/ui';
 import { Fact, Pill } from '../../components/public/atoms';
 import { SessionSignupPanel } from '../../components/public/Panels';
 import { ConfirmDialog } from '../../components/Dialog';
+import { HoldPayDialog } from '../../components/public/HoldPay';
 import { SessionBoardView, SignupList } from '../../components/public/Lists';
 import { loadPublicSession, publicSessionsApi } from '../../api/publicApi';
 import { useAction } from '../../hooks/useAction';
@@ -34,12 +35,16 @@ export default function PublicSessionPage() {
   const board = useMemo(() => withLiveBoard(data ? data.board : null, liveMap), [data, liveMap]);
   const { toast } = useCompetition();
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [payment, setPayment] = useState(null);
   const [run, { busy, error: actionError, clearError }] = useAction({ onReload: reload });
 
   const signUp = async () => {
     const res = await run(() => publicSessionsApi.signUp(id));
     if (!res) return;
-    toast(signupToast(res.me));
+    if (res.payment) {
+      setPayment(res.payment);
+      toast('Đã giữ chỗ — thanh toán trong 15 phút để hoàn tất');
+    } else toast(signupToast(res.me));
     reload({ silent: true });
   };
   const cancel = async () => {
@@ -47,6 +52,14 @@ export default function PublicSessionPage() {
     if (!res) return;
     setConfirmCancel(false);
     toast('Đã huỷ đăng ký');
+    reload({ silent: true });
+  };
+
+  const cancelHold = async () => {
+    const res = await run(() => publicSessionsApi.cancel(id));
+    if (!res) return;
+    setPayment(null);
+    toast('Đã bỏ giữ chỗ');
     reload({ silent: true });
   };
 
@@ -108,9 +121,10 @@ export default function PublicSessionPage() {
 
         <aside className="min-w-0 space-y-3">
           {actionError && !confirmCancel && <Notice error={actionError} onClose={clearError} />}
-          <SessionSignupPanel s={s} user={user} busy={busy} onSignUp={signUp} onCancel={() => { clearError(); setConfirmCancel(true); }} />
+          <SessionSignupPanel s={s} user={user} busy={busy} onSignUp={signUp} onCancel={() => { clearError(); setConfirmCancel(true); }} onHoldExpired={() => reload({ silent: true })} onCancelHold={cancelHold} />
         </aside>
       </div>
+      {payment && <HoldPayDialog title={`Thanh toán: ${s.name}`} payment={payment} onClose={() => setPayment(null)} onExpired={() => reload({ silent: true })} />}
       {confirmCancel && (
         <ConfirmDialog
           title="Huỷ đăng ký buổi này?"

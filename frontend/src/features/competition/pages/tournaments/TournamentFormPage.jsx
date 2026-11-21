@@ -7,6 +7,7 @@ import { useAction } from '../../hooks/useAction';
 import { useCourts } from '../../hooks/useCourts';
 import { useCourtUsage } from '../../hooks/useCourtUsage';
 import { useCompetition } from '../../context/CompetitionContext';
+import { parseEntryFee } from '../../lib/publicHub';
 import { permissionsFor } from '../../lib/permissions';
 import { FORMAT, MATCH_MINUTES, SCORING_PRESETS } from '../../lib/labels';
 import { addMinutes, courtName, orgName } from '../../lib/format';
@@ -21,7 +22,7 @@ const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
 
 const INITIAL = {
   name: '', startsOn: today(), startTime: '18:00', tier: 'club', description: '', courts: null,
-  discipline: 'doubles', genderRule: 'open', pairingMode: 'fixed', ruleScope: '', ruleMin: '', ruleMax: '', maxEntries: '', checkInRequired: false,
+  discipline: 'doubles', genderRule: 'open', pairingMode: 'fixed', ruleScope: '', ruleMin: '', ruleMax: '', maxEntries: '', entryFee: '', checkInRequired: false,
   format: '', groupCount: '', advancePerGroup: '', groupMode: 'seeded', thirdPlaceMatch: false,
   scoring: '1x21', matchMinutes: 15, rated: true, ranked: true, teams: 8
 };
@@ -32,6 +33,8 @@ export const buildTournamentBody = (f, { organizerRef, advice }) => {
   const format = f.format || (advice && advice.format);
   if (!format) return { error: 'Chưa chọn được thể thức — xem lại số đội dự kiến.' };
   if (!f.courts || !f.courts.length) return { error: 'Chọn ít nhất một sân của giải.' };
+  const fee = parseEntryFee(f.entryFee);
+  if (fee.error) return { error: fee.error };
   const body = {
     organizerRef,
     name: f.name.trim(),
@@ -43,6 +46,7 @@ export const buildTournamentBody = (f, { organizerRef, advice }) => {
     genderRule: f.genderRule,
     pairingMode: doubles ? f.pairingMode : 'fixed',
     maxEntries: f.maxEntries ? Number(f.maxEntries) : null,
+    entryFee: fee.value,
     checkInRequired: f.checkInRequired,
     format,
     thirdPlaceMatch: format !== 'round_robin' && f.thirdPlaceMatch,
@@ -219,6 +223,9 @@ export default function TournamentFormPage() {
             {f.ruleScope && <Field label="Đến"><input type="number" step="0.1" min="1" max="14" className={inputClass} value={f.ruleMax} onChange={(e) => set({ ruleMax: e.target.value })} /></Field>}
             <Field label={`Tối đa (${doubles ? 'người' : 'người'})`} hint="Trống = không giới hạn; quá → danh sách chờ.">
               <input type="number" min="2" max="512" className={inputClass} value={f.maxEntries} onChange={(e) => set({ maxEntries: e.target.value })} />
+            </Field>
+            <Field label="Lệ phí mỗi người (đ)" hint="Trống = miễn phí. Có phí: khách đăng ký online giữ chỗ 15 phút và thanh toán VNPay; hết chỗ là hết (không có danh sách chờ).">
+              <input type="text" inputMode="numeric" className={inputClass} value={f.entryFee} onChange={(e) => set({ entryFee: e.target.value })} placeholder="Miễn phí" aria-label="Lệ phí mỗi người" />
             </Field>
           </div>
           <Check checked={f.checkInRequired} onChange={(v) => set({ checkInRequired: v })}>

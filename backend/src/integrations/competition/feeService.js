@@ -169,6 +169,15 @@ const createFeeService = ({ config, client = createCompetitionClient({ logger })
 
   const getOwn = async (id, customerId) => view(await findOwn(id, customerId));
 
+  /** Các khoản của CHÍNH khách (mới nhất trước); lọc theo loại + mã giải/buổi để trang giải tìm khoản đang chờ trả của mình. */
+  const listOwn = async ({ customerId, kind = null, targetId = null, limit = 20 }) => {
+    const where = { customerId };
+    if (kind) where.kind = kind;
+    if (targetId) where.targetId = String(targetId);
+    const rows = await CompetitionFeePayment.findAll({ where, order: [['id', 'DESC']], limit });
+    return rows.map(view);
+  };
+
   /** Khách bấm "Thanh toán lại" (đóng cổng giữa chừng): URL mới với mã tham chiếu mới, hạn = hạn giữ chỗ. */
   const payUrl = async (id, customerId, ipAddr = null) => {
     assertVnpayEnabled();
@@ -297,7 +306,7 @@ const createFeeService = ({ config, client = createCompetitionClient({ logger })
     return view(fee);
   };
 
-  return { onHoldCreated, getOwn, payUrl, confirmFee, confirmByInvoice, cancelPending, sweep, listForStaff, resolveRefunded, view, GRACE_MS };
+  return { onHoldCreated, getOwn, listOwn, payUrl, confirmFee, confirmByInvoice, cancelPending, sweep, listForStaff, resolveRefunded, view, GRACE_MS };
 };
 
 module.exports = { createFeeService, GRACE_MS, MAX_CONFIRM_ATTEMPTS, FINAL_FAILURES, branchIdFromOrganizer };

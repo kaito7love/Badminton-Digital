@@ -7,6 +7,7 @@ import { Fact, Pill } from '../../components/public/atoms';
 import { RegistrationPanel } from '../../components/public/Panels';
 import RegisterDialog from '../../components/public/RegisterDialog';
 import { ConfirmDialog } from '../../components/Dialog';
+import { HoldPayDialog } from '../../components/public/HoldPay';
 import { BracketCard, EntriesList, PlacementsCard, ScheduleList, StandingsTables } from '../../components/public/Lists';
 import { loadPublicTournament, publicTournamentsApi } from '../../api/publicApi';
 import { useAction } from '../../hooks/useAction';
@@ -34,7 +35,8 @@ export default function PublicTournamentPage() {
   });
   const matches = useMemo(() => withLiveList(data ? data.matches : [], liveMap), [data, liveMap]);
   const { toast } = useCompetition();
-  const [dialog, setDialog] = useState(null); // 'register' | 'withdraw' | null
+  const [dialog, setDialog] = useState(null); // 'register' | 'withdraw' | 'pay' | null
+  const [payment, setPayment] = useState(null);
   const [run, { busy, error: actionError, clearError }] = useAction({ onReload: reload });
   const closeDialog = () => { clearError(); setDialog(null); };
 
@@ -63,6 +65,20 @@ export default function PublicTournamentPage() {
   const onRegistered = (detail) => {
     setDialog(null);
     toast(registerToast(detail.me, needsPartner));
+    reload({ silent: true });
+  };
+  const onHeld = (detail) => {
+    setPayment(detail.payment);
+    setDialog('pay');
+    toast('Đã giữ chỗ — thanh toán trong 15 phút để hoàn tất');
+    reload({ silent: true });
+  };
+  const cancelHold = async () => {
+    const res = await run(() => publicTournamentsApi.withdraw(id));
+    if (!res) return;
+    setPayment(null);
+    setDialog(null);
+    toast('Đã bỏ giữ chỗ');
     reload({ silent: true });
   };
   const withdraw = async () => {
@@ -121,10 +137,11 @@ export default function PublicTournamentPage() {
         </div>
 
         <aside className="min-w-0">
-          <RegistrationPanel t={t} user={user} busy={busy} onRegister={() => setDialog('register')} onWithdraw={() => setDialog('withdraw')} />
+          <RegistrationPanel t={t} user={user} busy={busy} onRegister={() => setDialog('register')} onWithdraw={() => setDialog('withdraw')} onHoldExpired={() => reload({ silent: true })} onCancelHold={cancelHold} />
         </aside>
       </div>
-      {dialog === 'register' && <RegisterDialog t={t} onClose={closeDialog} onDone={onRegistered} />}
+      {dialog === 'register' && <RegisterDialog t={t} onClose={closeDialog} onDone={onRegistered} onHeld={onHeld} />}
+      {dialog === 'pay' && payment && <HoldPayDialog title={`Thanh toán: ${t.name}`} payment={payment} onClose={closeDialog} onExpired={() => reload({ silent: true })} />}
       {dialog === 'withdraw' && (
         <ConfirmDialog title="Rút khỏi giải?" text={withdrawText(t.me, needsPartner)} confirmLabel="Rút khỏi giải" danger busy={busy} error={actionError} onConfirm={withdraw} onClose={closeDialog} />
       )}
