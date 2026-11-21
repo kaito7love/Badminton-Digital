@@ -1,9 +1,10 @@
 const { Op } = require('sequelize');
-const { Invoice, InvoiceLine, Payment, CourtSession, SessionExtra, Extra, Customer, Court, SalesOrder, SalesOrderLine, sequelize } = require('../models');
+const { Invoice, InvoiceLine, Payment, CourtSession, SessionExtra, Extra, Customer, Court, SalesOrder, SalesOrderLine, CompetitionFeePayment, sequelize } = require('../models');
 const { calculateSessionCourtFee, calculateInvoiceTotals } = require('../utils/priceCalculator');
 const { generateVietQRUrl } = require('../utils/vietqr');
 const { assertTransferEnabled, getVnpayConfig } = require('../utils/paymentConfig');
 const vnpay = require('../utils/vnpay');
+const feeHooks = require('../integrations/competition/feeHooks');
 const { resolveManualDiscount, assertManualDiscountAllowed } = require('../utils/discountPolicy');
 const { nextInvoiceNumber } = require('../utils/documentNumber');
 const { computeLoyaltyTier } = require('../utils/loyalty');
@@ -548,6 +549,8 @@ class PaymentService {
           await recordRejection('already_paid');
         }
         await transaction.commit();
+        // IPN gọi lại: nếu lần trước xác nhận chỗ thi đấu chưa xong (service tạm ngưng) thì thử lại — idempotent.
+        await feeHooks.afterInvoicePaid(invoice.id);
         return payment;
       }
       if (!['pending', 'processing'].includes(payment.status)) {
@@ -560,6 +563,8 @@ class PaymentService {
       const oldValues = payment.toJSON();
       await payment.update({ status: 'paid', provider, providerReference, paidAt: new Date(), confirmedAt: new Date(), webhookPayload: payload }, { transaction });
       await invoice.update({ status: 'paid' }, { transaction });
+      // Hoá đơn lệ phí thi đấu (kế hoạch 59): đánh dấu `paid` CÙNG giao dịch với tiền; xác nhận giữ chỗ ở service làm sau commit.
+      await CompetitionFeePayment.update({ status: 'paid', paidAt: new Date() }, { where: { invoiceId: invoice.id, status: 'pending' }, transaction });
 
       // Invoice của một buổi chơi hay của một đơn bán lẻ (POS/online) là hai
       // nhánh loại trừ nhau (sessionId với salesOrderId không bao giờ cùng có
@@ -591,6 +596,7 @@ class PaymentService {
       }
       await AuditService.record({ branchId: invoice.branchId, action: 'payment.webhook_confirmed', targetType: 'payment', targetId: payment.id, oldValues, newValues: payment.toJSON(), requestId, transaction });
       await transaction.commit();
+      await feeHooks.afterInvoicePaid(invoice.id);
       return payment;
     } catch (error) {
       // Nhánh từ chối đã tự commit nhật ký rồi mới ném lỗi — không rollback lại.
@@ -665,9 +671,12 @@ class PaymentService {
     const invoice = invoiceNo ? await Invoice.findOne({ where: { invoiceNo } }) : null;
     const payment = invoice ? await Payment.findOne({ where: { invoiceId: invoice.id }, attributes: ['id', 'status', 'provider'] }) : null;
     if (!invoice || !payment || payment.provider !== 'vnpay') return { valid: false };
+    const fee = await CompetitionFeePayment.findOne({ where: { invoiceId: invoice.id }, attributes: ['id', 'status'] });
     return {
       valid: true,
       orderId: invoice.salesOrderId,
+      competitionFeeId: fee ? fee.id : null,
+      competitionFeeStatus: fee ? fee.status : null,
       invoiceNo,
       amount: vnpay.amountFromVnpay(query.vnp_Amount),
       gatewaySuccess: vnpay.isSuccessful(query),

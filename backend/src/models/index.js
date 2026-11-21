@@ -45,8 +45,11 @@ db.IntegrationOutbox = require('./IntegrationOutbox')(sequelize);
 db.CustomerNotification = require('./CustomerNotification')(sequelize);
 db.UserSession = require('./UserSession')(sequelize);
 db.IntegrationInbox = require('./IntegrationInbox')(sequelize);
+db.CompetitionFeePayment = require('./CompetitionFeePayment')(sequelize);
 
 // Associations
+db.CompetitionFeePayment.belongsTo(db.Invoice, { foreignKey: 'invoiceId', as: 'invoice' });
+db.CompetitionFeePayment.belongsTo(db.Customer, { foreignKey: 'customerId', as: 'customer' });
 // Role <-> User
 db.Role.hasMany(db.User, { foreignKey: 'roleId', as: 'users' });
 db.User.belongsTo(db.Role, { foreignKey: 'roleId', as: 'role' });
