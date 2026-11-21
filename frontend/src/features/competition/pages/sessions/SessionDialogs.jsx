@@ -5,6 +5,7 @@ import { Notice, Spinner } from '../../components/ui';
 import { sessionsApi } from '../../api/tournaments';
 import { useAction } from '../../hooks/useAction';
 import { useLoad } from '../../hooks/useLoad';
+import { parseEntryFee } from '../../lib/publicHub';
 import { courtName, fmtDelta, fmtNumber } from '../../lib/format';
 import { MODE, presetOf, QUICK_LEVELS, SCORING_PRESETS } from '../../lib/labels';
 import { buildFillBody, initFill, parseMaxPlayers, personLabel, repeatWarning, swapFill, SESSION_FORMAT } from '../../lib/sessionModel';
@@ -27,6 +28,8 @@ export const buildSessionBody = (f, { organizerRef, creating }) => {
   if (!f.courts.length) return { error: 'Chọn ít nhất một sân.' };
   const max = parseMaxPlayers(f.maxPlayers);
   if (max.error) return { error: max.error };
+  const fee = parseEntryFee(f.entryFee);
+  if (fee.error) return { error: fee.error };
   const body = {
     name,
     startsAt: new Date(f.startsAt).toISOString(),
@@ -35,7 +38,8 @@ export const buildSessionBody = (f, { organizerRef, creating }) => {
     mode: f.mode,
     scoring: f.scoring,
     rated: Boolean(f.rated),
-    maxPlayers: max.value
+    maxPlayers: max.value,
+    entryFee: fee.value
   };
   if (creating) body.organizerRef = organizerRef;
   return { body };
@@ -48,8 +52,8 @@ export function SessionFormDialog({ session = null, organizerRef, branchCourts, 
   const [run, { busy, error }] = useAction();
   const [localError, setLocalError] = useState('');
   const [f, setF] = useState(() => (editing
-    ? { name: session.name, startsAt: toLocalInput(session.startsAt), courts: [...session.courtRefs], format: session.format, mode: session.mode, scoring: presetOf(session.scoring), rated: session.rated, maxPlayers: session.maxPlayers ? String(session.maxPlayers) : '' }
-    : { name: '', startsAt: nowLocal(), courts: [], format: 'doubles', mode: 'balanced', scoring: '1x21', rated: false, maxPlayers: '' }));
+    ? { name: session.name, startsAt: toLocalInput(session.startsAt), courts: [...session.courtRefs], format: session.format, mode: session.mode, scoring: presetOf(session.scoring), rated: session.rated, maxPlayers: session.maxPlayers ? String(session.maxPlayers) : '', entryFee: session.entryFee ? String(session.entryFee) : '' }
+    : { name: '', startsAt: nowLocal(), courts: [], format: 'doubles', mode: 'balanced', scoring: '1x21', rated: false, maxPlayers: '', entryFee: '' }));
   const set = (patch) => setF((x) => ({ ...x, ...patch }));
   const toggle = (ref) => set({ courts: f.courts.includes(ref) ? f.courts.filter((c) => c !== ref) : [...f.courts, ref] });
 
@@ -97,6 +101,9 @@ export function SessionFormDialog({ session = null, organizerRef, branchCourts, 
           </Field>
           <Field label="Sức chứa đăng ký online" hint="Để trống = không giới hạn. Hết chỗ thì khách vào danh sách chờ; tăng sức chứa thì người chờ được lên.">
             <input type="number" min={2} max={200} inputMode="numeric" className={inputClass} value={f.maxPlayers} onChange={(e) => set({ maxPlayers: e.target.value })} placeholder="Không giới hạn" aria-label="Sức chứa đăng ký online" />
+          </Field>
+          <Field label="Lệ phí mỗi người (đ)" hint="Để trống = miễn phí. Có phí thì khách đăng ký online phải giữ chỗ và thanh toán qua VNPay (hết chỗ là hết, không có danh sách chờ); đăng ký hộ ở quầy thì thu tại quầy.">
+            <input type="text" inputMode="numeric" className={inputClass} value={f.entryFee} onChange={(e) => set({ entryFee: e.target.value })} placeholder="Miễn phí" aria-label="Lệ phí mỗi người" />
           </Field>
         </div>
         <div>

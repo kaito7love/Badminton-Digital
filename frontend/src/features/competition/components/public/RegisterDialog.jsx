@@ -6,7 +6,7 @@ import { Field, inputClass } from '../form';
 import { meApi } from '../../api/tournaments';
 import { partnersApi, publicTournamentsApi } from '../../api/publicApi';
 import { useAction } from '../../hooks/useAction';
-import { disciplineLabel } from '../../lib/publicHub';
+import { disciplineLabel, feeAmount } from '../../lib/publicHub';
 import {
   GUEST_GENDERS, GUEST_LEVELS, buildRegisterBody, canSearchPartners, emptyGuest, feeSummary, guestFieldErrors, hasRatingFor, partnerProblem,
   registerErrorHint, validateGuestForm
@@ -130,7 +130,7 @@ function ErrorHint({ error }) {
   );
 }
 
-export default function RegisterDialog({ t, onClose, onDone }) {
+export default function RegisterDialog({ t, onClose, onDone, onHeld }) {
   const location = useLocation();
   const needsPartner = Boolean(t.registration && t.registration.needsPartner);
   const [me, setMe] = useState({ loading: true, data: null, error: null });
@@ -147,7 +147,7 @@ export default function RegisterDialog({ t, onClose, onDone }) {
   useEffect(loadMe, []);
 
   const unrated = me.data && !hasRatingFor(me.data, t.discipline);
-  const fee = feeSummary(needsPartner);
+  const fee = feeSummary(needsPartner, feeAmount(t));
   const problem = needsPartner ? partnerProblem({ mode, picked, guest }) : null;
   const clientErrors = mode === 'guest' && attempted ? validateGuestForm(guest) : {};
   const fieldErrors = { ...clientErrors, ...guestFieldErrors(error) };
@@ -156,12 +156,14 @@ export default function RegisterDialog({ t, onClose, onDone }) {
     setAttempted(true);
     if (problem) return;
     const res = await run(() => publicTournamentsApi.register(t.id, buildRegisterBody({ needsPartner, mode, picked, guest })));
-    if (res) onDone(res);
+    if (!res) return;
+    if (res.payment && onHeld) onHeld(res);
+    else onDone(res);
   };
 
   const canSubmit = me.data && !unrated;
   const actions = [{ label: 'Thôi', onClick: onClose }];
-  if (canSubmit) actions.push({ label: needsPartner ? 'Đăng ký cả cặp' : 'Đăng ký', variant: 'primary', busy, onClick: submit });
+  if (canSubmit) actions.push({ label: fee.free ? (needsPartner ? 'Đăng ký cả cặp' : 'Đăng ký') : 'Giữ chỗ & thanh toán', variant: 'primary', busy, onClick: submit });
 
   return (
     <Dialog title={`Đăng ký: ${t.name}`} onClose={onClose} actions={actions}>
@@ -200,8 +202,10 @@ export default function RegisterDialog({ t, onClose, onDone }) {
               </div>
             )}
 
-            <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-900 dark:text-amber-200" data-testid="register-fee">
-              💰 Lệ phí dự kiến: {fee.text} — thanh toán tại quầy khi nhận số.
+            <p className={`rounded-xl border px-3 py-2 text-xs font-semibold ${fee.free ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200' : 'border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200'}`} data-testid="register-fee">
+              {fee.free
+                ? '💰 Giải này không thu lệ phí.'
+                : `💰 Lệ phí: ${fee.text}. Bấm đăng ký để giữ chỗ 15 phút, rồi thanh toán qua VNPay để hoàn tất.`}
             </p>
           </>
         )}

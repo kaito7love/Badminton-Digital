@@ -54,6 +54,7 @@ const NAV_GROUPS = [
       { path: '/competition/tournaments', label: 'Giải Đấu', icon: TrophyIcon, needsCompetition: true, prefix: true },
       { path: '/competition/sessions', label: 'Giao Lưu', icon: ShuttlecockIcon, needsCompetition: true, prefix: true },
       { path: '/competition/players', label: 'Người Chơi', icon: UserGroupIcon, needsCompetition: true, prefix: true },
+      { path: '/competition/fees', label: 'Lệ Phí Online', icon: TicketIcon, needsCompetition: true, prefix: true, roles: ['admin', 'branch_manager', 'employee'] },
       { path: '/competition/reviews', label: 'Chờ Duyệt', icon: ClipboardCheckIcon, needsCompetition: true, prefix: true, roles: ['admin', 'branch_manager'] },
     ],
   },

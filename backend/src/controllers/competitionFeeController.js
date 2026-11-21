@@ -17,6 +17,13 @@ const getMine = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
+const listMine = async (req, res, next) => {
+  try {
+    const { kind, targetId } = req.query;
+    return successResponse(res, await service().listOwn({ customerId: req.user.customer?.id, kind, targetId }), 'Các khoản lệ phí của tôi');
+  } catch (err) { return next(err); }
+};
+
 const createPayUrl = async (req, res, next) => {
   try {
     return successResponse(res, await service().payUrl(Number(req.params.id), req.user.customer?.id, req.ip), 'Đã tạo liên kết thanh toán VNPay');
@@ -38,4 +45,4 @@ const resolveRefunded = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-module.exports = { getMine, createPayUrl, listForStaff, resolveRefunded };
+module.exports = { getMine, listMine, createPayUrl, listForStaff, resolveRefunded };

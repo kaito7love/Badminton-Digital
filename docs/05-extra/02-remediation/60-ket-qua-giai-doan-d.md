@@ -45,3 +45,31 @@ Nhánh `feat/giai-doan-d`. Trạng thái: **D1 xong, chờ duyệt**; D2, D3 ch�
 - Chưa thử VNPay sandbox thật (như giai đoạn C).
 - Nhân viên đăng ký hộ người đang giữ chỗ → xác nhận 409 → vào đối soát (như đã ghi ở D1).
 - Hoá đơn lệ phí chưa nằm trong báo cáo doanh thu; chưa có giao diện (D3).
+
+## D3 — Giao diện khách + nhân viên + đi luồng thật (nhánh `feat/giai-doan-d3`)
+
+### Đã làm
+- **Bỏ hằng số 200.000đ**: lệ phí lấy từ `entryFee` của giải / buổi (service). Thẻ, trang giải, lưới thông tin, hộp thoại đăng ký đều theo số này; `0` = "Miễn phí" và không nhắc VNPay. Hộp thoại có phí: "Lệ phí: 2 × 50.000đ = 100.000đ… giữ chỗ 15 phút rồi thanh toán qua VNPay", nút **"Giữ chỗ & thanh toán"**.
+- **Giữ chỗ chờ thanh toán** (`components/public/HoldPay.jsx`, logic thuần `lib/holdPay.js`): sau khi đăng ký hiện hộp thoại số tiền + **đếm ngược** + **"Thanh toán qua VNPay"** (chỉ chuyển tới `https://*.vnpayment.vn`); tải lại trang thì khung đăng ký tự tìm khoản đang chờ trả (`GET /competition-fees/mine`, route thêm ở D3, có Postman + test bảo mật) và hiện lại đếm ngược; nút **"Bỏ giữ chỗ"**; hết hạn thì ẩn nút trả. Giải / buổi có phí hết chỗ: không có "danh sách chờ", chỉ giải thích (khớp quy tắc service). Đồng đội được thêm vào (không phải chủ giữ chỗ) không thấy khung trả.
+- **Trang quay về `/thanh-toan/vnpay`** nhận khoản lệ phí: đã đăng ký → "Bạn đã được đăng ký: <tên giải>" + nút về trang giải; tiền về mà service chưa nhận → "đang xác nhận" (hỏi lại); `paid_unconfirmed` → "Đã nhận tiền nhưng chưa giữ được chỗ — liên hệ quầy để được hoàn tiền".
+- **Nhân viên**: ô **"Lệ phí mỗi người (đ)"** ở form tạo giải và tạo / sửa buổi giao lưu (trống = miễn phí, nhận `200.000`/`200,000`, tối đa 50 triệu); trang mới **`/competition/fees`** ("Lệ Phí Online" ở menu, thẻ ở trang Thi đấu): lọc theo trạng thái, khoản **Cần hoàn tiền** kèm tên + SĐT khách, hoá đơn, lý do; admin / quản lý bấm "Đã hoàn tiền" (ghi chú tuỳ chọn), nhân viên chỉ xem.
+- Phát hiện khi đi luồng: rút khỏi giải đã trả phí **không hoàn tiền tự động** → hộp thoại rút nay nói rõ và dẫn tới quầy.
+
+### Đi luồng thật (service thi đấu THẬT + backend + Vite, DB riêng `bd_d3_walk` / `comp_d3_walk`, khoá VNPay giả, IPN tự ký như M1)
+1. Khách demo vào giải đơn có phí 50.000đ (service trả `entryFee`), bấm "Giữ chỗ & thanh toán" → hộp thoại "còn 15:00", **service thật nhận token `hold:manage` của app chính** (điều D2 chưa chứng minh được). Tải lại trang: đếm ngược 14:46, "Còn 2/8 chỗ" (chỗ giữ được tính).
+2. IPN hợp lệ → khoản `confirmed`, danh sách chính thức 5 → 6, `held` 0; trang quay về báo "Thanh toán thành công — Bạn đã được đăng ký"; trang giải hiện "BẠN" + "Rút khỏi giải".
+3. Điện thoại 375px: giữ chỗ buổi giao lưu 30.000đ — hộp thoại gọn, không tràn.
+4. **Chạy đua thật**: buổi đầy (8/8), hộp giữ chỗ hết hạn, IPN tới trễ trong ân hạn → service thật trả `HOLD_NO_SEAT` → khoản `paid_unconfirmed`; khách thấy trang "Đã nhận tiền nhưng chưa giữ được chỗ"; admin thấy ở `/competition/fees` kèm lý do, bấm "Đã hoàn tiền" → khoản đóng.
+5. "Bỏ giữ chỗ" → khoản `cancelled`, chỗ nhả (`held` 1 → 0). Hết hạn giữ chỗ → service nhả chỗ ngay (`held` 0), và tác vụ quét 5 phút của app chính đóng khoản `pending` quá hạn thành `expired` (đo thật: ~4 phút sau khi ép hết hạn, đúng nhịp quét).
+6. Giải / buổi **miễn phí** không đổi: đăng ký vào thẳng danh sách, không có `payment`, không tạo khoản phí.
+
+### Kiểm
+- Frontend: Vitest 629/629 (thêm `holdPay.test.js`, test thẻ/khung/hộp thoại có phí, `returnState` cho lệ phí, `parseEntryFee`, body tạo giải / buổi có `entryFee`), build đạt, eslint 0 lỗi (21 cảnh báo có sẵn).
+- Backend: thêm test `GET /competition-fees/mine` (chỉ của mình, lọc, 400 / 403 / 401) → `competition-fees.security.test.js` 19/19; `npm run test:security` 256/256 (12 suite); `npm test` backend 1049/1049; eslint sạch; `docs:build` khớp 136 route.
+
+### Chưa kiểm / còn hở
+- **Chưa có VNPay sandbox thật** (không có `TMN_CODE`/`HASH_SECRET` của chủ dự án): nút "Thanh toán qua VNPay" chỉ kiểm được tới việc URL đúng (https, `sandbox.vnpayment.vn`, số tiền ×100, hạn = hạn giữ chỗ); chưa bấm sang trang cổng thật.
+- Chưa có hoàn tiền qua cổng; rút giải đã trả không tự hoàn (đã cảnh báo trên giao diện).
+- Hoá đơn lệ phí chưa vào báo cáo doanh thu (như D2). Nhân viên đăng ký hộ người đang giữ chỗ → 409 → đối soát (như D1).
+- Trang "Giải của tôi" (`/my-tournaments`) chưa hiện riêng trạng thái "Chờ thanh toán" — trạng thái nằm ở trang giải / buổi.
+- Giải đôi có phí (2 người, đồng đội chưa có tài khoản) mới kiểm bằng test service / bảo mật, chưa đi tay trên Chrome.

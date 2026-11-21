@@ -22,6 +22,27 @@ describe('returnState', () => {
   });
 });
 
+describe('returnState — lệ phí thi đấu (kế hoạch 59)', () => {
+  const base = { valid: true, gatewaySuccess: true, competitionFeeId: 9 };
+  test('đã trả và chỗ đã xác nhận → paid (không có orderId)', () => {
+    expect(returnState({ ...base, paid: true, competitionFeeStatus: 'confirmed' })).toEqual({ kind: 'paid', feeId: 9, feeStatus: 'confirmed' });
+  });
+  test('đã trả nhưng chưa xác nhận chỗ (service tạm ngưng) → waiting, tiếp tục hỏi lại', () => {
+    const state = returnState({ ...base, paid: true, competitionFeeStatus: 'paid' });
+    expect(state).toEqual({ kind: 'waiting', feeId: 9, feeStatus: 'paid' });
+    expect(shouldPollAgain(state, 0)).toBe(true);
+  });
+  test('đã trả nhưng không giữ được chỗ → unconfirmed (nói rõ liên hệ quầy hoàn tiền, không hỏi lại)', () => {
+    const state = returnState({ ...base, paid: true, competitionFeeStatus: 'paid_unconfirmed' });
+    expect(state.kind).toBe('unconfirmed');
+    expect(shouldPollAgain(state, 0)).toBe(false);
+  });
+  test('cổng báo thành công mà IPN chưa tới → waiting; cổng báo lỗi → failed', () => {
+    expect(returnState({ ...base, paid: false, competitionFeeStatus: 'pending' }).kind).toBe('waiting');
+    expect(returnState({ valid: true, competitionFeeId: 9, paid: false, gatewaySuccess: false, gatewayCode: '24', competitionFeeStatus: 'pending' })).toEqual({ kind: 'failed', feeId: 9, feeStatus: 'pending', message: 'Bạn đã huỷ giao dịch.' });
+  });
+});
+
 describe('shouldPollAgain', () => {
   test('chỉ hỏi lại khi waiting và chưa quá 10 lần', () => {
     expect(shouldPollAgain({ kind: 'waiting' }, 0)).toBe(true);

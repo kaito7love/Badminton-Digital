@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest';
 import {
-  FEE_PER_PERSON_VND, feeText, formatVnd, dayText, tournamentWhen, sessionWhen, sessionPhase, registrationState, spotsText, fillRatio, myTournamentText,
+  feeAmount, feeFact, parseEntryFee, feeText, formatVnd, dayText, tournamentWhen, sessionWhen, sessionPhase, registrationState, spotsText, fillRatio, myTournamentText,
   ratingRuleText, tournamentFacts, sessionFacts, sessionSpotsText, sessionFillRatio, mySessionText, groupSchedule, scoreText, winnerOf, sortOpenTournaments,
   tournamentTabs, hubPaths, loginRedirect, branchRef, disciplineLabel, withLive, withLiveList, withLiveBoard, liveMapReducer
 } from './publicHub';
@@ -8,11 +8,27 @@ import {
 // Logic thuần của khu công khai /thi-dau (plan 27, p3).
 const NOW = new Date(2026, 9, 7, 10, 0, 0); // 07/10/2026 10:00 (giờ máy)
 
-describe('lệ phí hiển thị tạm cố định', () => {
-  test('200.000đ/người cho cả giải và buổi giao lưu (chỉ hiển thị, chưa thu)', () => {
-    expect(FEE_PER_PERSON_VND).toBe(200000);
+describe('lệ phí do ban tổ chức đặt (entryFee)', () => {
+  test('hiển thị theo entryFee của giải / buổi; 0 hoặc thiếu = miễn phí', () => {
     expect(formatVnd(200000)).toBe('200.000đ');
-    expect(feeText()).toBe('200.000đ/người');
+    expect(feeAmount({ entryFee: 200000 })).toBe(200000);
+    expect(feeAmount({})).toBe(0);
+    expect(feeAmount(null)).toBe(0);
+    expect(feeAmount({ entryFee: -5 })).toBe(0);
+    expect(feeText(200000)).toBe('200.000đ/người');
+    expect(feeText(0)).toBe('Miễn phí');
+    expect(feeFact({ entryFee: 50000 })).toBe('50.000đ/người — thanh toán online (VNPay) để giữ chỗ');
+    expect(feeFact({ entryFee: 0 })).toBe('Miễn phí');
+  });
+  test('parseEntryFee: trống = 0; chấp nhận dấu chấm / phẩy / cách; từ chối chữ, số âm, quá 50 triệu', () => {
+    expect(parseEntryFee('')).toEqual({ value: 0 });
+    expect(parseEntryFee('  ')).toEqual({ value: 0 });
+    expect(parseEntryFee('200000')).toEqual({ value: 200000 });
+    expect(parseEntryFee('200.000')).toEqual({ value: 200000 });
+    expect(parseEntryFee('200,000')).toEqual({ value: 200000 });
+    expect(parseEntryFee('1 000 000')).toEqual({ value: 1000000 });
+    expect(parseEntryFee('50000000')).toEqual({ value: 50000000 });
+    for (const bad of ['abc', '-5', '12.5đ', '50000001']) expect(parseEntryFee(bad).error).toMatch(/50\.000\.000/);
   });
 });
 
@@ -86,15 +102,16 @@ describe('thông tin giải / buổi', () => {
     expect(disciplineLabel({ discipline: 'singles', genderRule: 'men' })).toBe('Đơn nam');
     expect(disciplineLabel({ discipline: 'singles', genderRule: 'open' })).toBe('Đơn');
   });
-  test('tournamentFacts: đôi có dòng ghép cặp; luôn có lệ phí dự kiến', () => {
-    const t = { discipline: 'doubles', genderRule: 'open', pairingMode: 'fixed', format: 'round_robin', ratingRule: null, scoring: { bestOf: 3, points: 21 }, courtCount: 4 };
+  test('tournamentFacts: đôi có dòng ghép cặp; luôn có dòng lệ phí', () => {
+    const t = { discipline: 'doubles', genderRule: 'open', pairingMode: 'fixed', format: 'round_robin', ratingRule: null, scoring: { bestOf: 3, points: 21 }, courtCount: 4, entryFee: 200000 };
     const rows = Object.fromEntries(tournamentFacts(t));
     expect(rows['Nội dung']).toBe('Đôi');
     expect(rows['Cách ghép cặp']).toBe('cặp đăng ký sẵn');
     expect(rows['Thể thức']).toBe('vòng tròn');
     expect(rows['Luật điểm']).toBe('3 game × 21');
     expect(rows['Số sân']).toBe('4 sân');
-    expect(rows['Lệ phí dự kiến']).toBe('200.000đ/người — thanh toán tại quầy');
+    expect(rows['Lệ phí']).toBe('200.000đ/người — thanh toán online (VNPay) để giữ chỗ');
+    expect(Object.fromEntries(tournamentFacts({ ...t, entryFee: 0 }))['Lệ phí']).toBe('Miễn phí');
     expect(Object.fromEntries(tournamentFacts({ ...t, discipline: 'singles' }))['Cách ghép cặp']).toBeUndefined();
   });
   test('sessionFacts', () => {

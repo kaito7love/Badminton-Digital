@@ -8,7 +8,7 @@ import { loadHub } from '../../api/publicApi';
 import { useLiveResource } from '../../hooks/useLiveResource';
 import { useBranches } from '../../hooks/useBranches';
 import { orgName } from '../../lib/format';
-import { branchRef, feeText, sortOpenTournaments } from '../../lib/publicHub';
+import { branchRef, sortOpenTournaments } from '../../lib/publicHub';
 import { inputClass } from '../../components/form';
 
 // Trang chủ khu công khai /thi-dau (plan 27): giải đang mở đăng ký, đang diễn ra, buổi giao lưu sắp tới, kết quả gần đây. Xem không cần đăng nhập.
@@ -24,7 +24,7 @@ function Hero({ openCount, sessionCount }) {
       <p className="text-xs font-black uppercase tracking-[0.2em] text-white/90">Giải đấu &amp; giao lưu cầu lông</p>
       <h1 className="mt-2 max-w-2xl text-3xl font-black leading-tight tracking-tight sm:text-5xl">Đăng ký thi đấu, theo dõi tỉ số — ngay trên điện thoại.</h1>
       <p className="mt-3 max-w-xl text-sm font-semibold text-white sm:text-base">
-        Xem giải đang mở, đăng ký cả cặp trong một lần, báo trước buổi giao lưu và theo dõi bảng, sơ đồ, tỉ số trực tiếp. Lệ phí dự kiến {feeText()}, thanh toán tại quầy.
+        Xem giải đang mở, đăng ký cả cặp trong một lần, báo trước buổi giao lưu và theo dõi bảng, sơ đồ, tỉ số trực tiếp. Giải có thu phí thì thanh toán online qua VNPay để giữ chỗ.
       </p>
       <div className="mt-5 flex flex-wrap gap-3 text-sm font-black">
         <a href="#giai" className="rounded-xl bg-slate-950 px-5 py-2.5 text-white hover:bg-slate-800">{openCount > 0 ? `${openCount} giải đang mở` : 'Xem các giải'}</a>

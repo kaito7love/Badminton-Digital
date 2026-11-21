@@ -17,6 +17,7 @@ const PlayersPage = lazy(() => import('./pages/players/PlayersPage'));
 const PlayerProfilePage = lazy(() => import('./pages/players/PlayerProfilePage'));
 const PlayerAssessPage = lazy(() => import('./pages/players/PlayerAssessPage'));
 const ReviewsPage = lazy(() => import('./pages/reviews/ReviewsPage'));
+const FeesPage = lazy(() => import('./pages/fees/FeesPage'));
 const MyRatingPage = lazy(() => import('./pages/me/MyRatingPage'));
 const SelfAssessPage = lazy(() => import('./pages/me/SelfAssessPage'));
 const MyProfilePage = lazy(() => import('./pages/me/MyProfilePage'));
@@ -45,6 +46,7 @@ export const competitionStaffRoutes = (
     <Route path="/competition/players" element={<FeatureGate><PlayersPage /></FeatureGate>} />
     <Route path="/competition/players/:id" element={<FeatureGate><PlayerProfilePage /></FeatureGate>} />
     <Route path="/competition/players/:id/assess" element={<FeatureGate><PlayerAssessPage /></FeatureGate>} />
+    <Route path="/competition/fees" element={<FeatureGate><FeesPage /></FeatureGate>} />
     <Route path="/competition/reviews" element={<FeatureGate><ReviewsPage /></FeatureGate>} />
     <Route path="/competition/live/:matchId" element={<FeatureGate><LiveScorePage /></FeatureGate>} />
     <Route path="/competition/score/:matchId" element={<FeatureGate><QuickScorePage /></FeatureGate>} />

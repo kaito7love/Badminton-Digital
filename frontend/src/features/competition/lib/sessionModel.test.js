@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { buildFillBody, checkInPlan, initFill, perCourt, personLabel, repeatWarning, rosterGroups, rosterNote, sessionInfo, swapFill } from './sessionModel';
 import { buildSessionBody } from '../pages/sessions/SessionDialogs';
+import { buildTournamentBody } from '../pages/tournaments/TournamentFormPage';
 
 const preview = () => ({
   seed: 's1', round: 2, freeCourts: ['bd:court:1', 'bd:court:2'],
@@ -118,5 +119,24 @@ describe('buildSessionBody', () => {
     expect(buildSessionBody({ ...f, maxPlayers: '' }, { creating: false }).body.maxPlayers).toBeNull();
     expect(buildSessionBody({ ...f, maxPlayers: '12' }, { creating: false }).body.maxPlayers).toBe(12);
     for (const bad of ['1', '201', '3.5', 'abc', '-4']) expect(buildSessionBody({ ...f, maxPlayers: bad }, {}).error).toMatch(/từ 2 đến 200/);
+  });
+  test('lệ phí: trống = 0 (miễn phí), số tiền được gửi lên, sai → lỗi', () => {
+    expect(buildSessionBody(f, { creating: false }).body.entryFee).toBe(0);
+    expect(buildSessionBody({ ...f, entryFee: '30.000' }, { creating: false }).body.entryFee).toBe(30000);
+    expect(buildSessionBody({ ...f, entryFee: 'abc' }, {}).error).toMatch(/Lệ phí/);
+    expect(buildSessionBody({ ...f, entryFee: '60000000' }, {}).error).toMatch(/Lệ phí/);
+  });
+});
+
+describe('buildTournamentBody — lệ phí', () => {
+  const f = { name: 'Giải thử', startsOn: '2026-12-07', startTime: '09:00', tier: 'club', description: '', courts: ['bd:court:1'], discipline: 'singles', genderRule: 'open', pairingMode: 'fixed', ruleScope: '', maxEntries: '8', checkInRequired: false, format: 'round_robin', scoring: '1x21', matchMinutes: 15, rated: true, ranked: true };
+  const ctx = { organizerRef: 'bd:branch:1', advice: null };
+  test('trống = miễn phí (0); có số thì gửi nguyên số; sai → lỗi, không tạo body', () => {
+    expect(buildTournamentBody(f, ctx).body.entryFee).toBe(0);
+    expect(buildTournamentBody({ ...f, entryFee: '50000' }, ctx).body.entryFee).toBe(50000);
+    expect(buildTournamentBody({ ...f, entryFee: '200.000' }, ctx).body.entryFee).toBe(200000);
+    const bad = buildTournamentBody({ ...f, entryFee: '-1' }, ctx);
+    expect(bad.error).toMatch(/Lệ phí/);
+    expect(bad.body).toBeUndefined();
   });
 });

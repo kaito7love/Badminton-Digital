@@ -8173,6 +8173,59 @@
       "description": "Kế hoạch 59, D2. Đăng ký giải / buổi có phí đi qua cổng /competition/me/... (xem thư mục 24) và trả `payment.paymentUrl`; các route ở đây để xem / trả lại khoản của mình và đối soát tại quầy. Mặc định bị bỏ qua (cần runCompetitionFees=true).",
       "item": [
         {
+          "name": "Các khoản lệ phí của tôi (lọc theo giải / buổi)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competition-fees/mine?kind=tournament&targetId={{tmpCompetitionTargetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competition-fees",
+                "mine"
+              ],
+              "query": [
+                {
+                  "key": "kind",
+                  "value": "tournament"
+                },
+                {
+                  "key": "targetId",
+                  "value": "{{tmpCompetitionTargetId}}"
+                }
+              ]
+            },
+            "description": "Khách liệt kê khoản lệ phí CỦA MÌNH (mới nhất trước, tối đa 20), lọc được theo kind + targetId; trang giải dùng để tìm khoản đang chờ trả. Nhân viên → 403.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can competition-service + VNPay bat va mot khoan le phi that (tao qua cong /competition/me/...): --env-var runCompetitionFees=true",
+                  "if (String(pm.variables.get('runCompetitionFees')) !== 'true') {",
+                  "  console.log('SKIP (runCompetitionFees!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Khoản lệ phí của tôi",
           "request": {
             "method": "GET",
