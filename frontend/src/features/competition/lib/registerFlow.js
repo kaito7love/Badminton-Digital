@@ -111,10 +111,11 @@ export const signupToast = (me) => (me && me.status === 'waitlisted'
   : 'Đã đăng ký giữ chỗ');
 
 /** Câu xác nhận trước khi rút khỏi giải. `me` = `me` của chi tiết giải. */
-export const withdrawText = (me, needsPartner) => {
+export const withdrawText = (me, needsPartner, fee = 0) => {
   const e = me && me.entry;
   const pair = needsPartner && e && e.players && e.players.length > 1 ? ` Cả cặp (${e.players.map((p) => p.name).join(' & ')}) sẽ cùng rút.` : '';
-  return `Bạn sẽ rút khỏi giải; người đầu danh sách chờ (nếu có) được lên thay.${pair}`;
+  const money = fee > 0 ? ' Lệ phí đã thanh toán KHÔNG được hoàn tự động — hãy liên hệ quầy nếu cần hoàn tiền.' : '';
+  return `Bạn sẽ rút khỏi giải; người đầu danh sách chờ (nếu có) được lên thay.${pair}${money}`;
 };
 
 /** Gợi ý tìm đồng đội: cần ≥ 2 ký tự có nghĩa. */

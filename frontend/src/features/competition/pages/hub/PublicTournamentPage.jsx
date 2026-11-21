@@ -14,7 +14,7 @@ import { useAction } from '../../hooks/useAction';
 import { useLiveResource } from '../../hooks/useLiveResource';
 import { useCompetition } from '../../context/CompetitionContext';
 import { orgName } from '../../lib/format';
-import { hubPaths, liveMapReducer, registrationState, tournamentFacts, tournamentTabs, tournamentWhen, withLiveList } from '../../lib/publicHub';
+import { feeAmount, hubPaths, liveMapReducer, registrationState, tournamentFacts, tournamentTabs, tournamentWhen, withLiveList } from '../../lib/publicHub';
 import { registerToast, withdrawText } from '../../lib/registerFlow';
 
 // Trang một giải công khai (plan 27): thông tin, khung đăng ký, và các tab theo giai đoạn (đăng ký · lịch & kết quả · bảng / sơ đồ · kết quả chung cuộc).
@@ -143,7 +143,7 @@ export default function PublicTournamentPage() {
       {dialog === 'register' && <RegisterDialog t={t} onClose={closeDialog} onDone={onRegistered} onHeld={onHeld} />}
       {dialog === 'pay' && payment && <HoldPayDialog title={`Thanh toán: ${t.name}`} payment={payment} onClose={closeDialog} onExpired={() => reload({ silent: true })} />}
       {dialog === 'withdraw' && (
-        <ConfirmDialog title="Rút khỏi giải?" text={withdrawText(t.me, needsPartner)} confirmLabel="Rút khỏi giải" danger busy={busy} error={actionError} onConfirm={withdraw} onClose={closeDialog} />
+        <ConfirmDialog title="Rút khỏi giải?" text={withdrawText(t.me, needsPartner, feeAmount(t))} confirmLabel="Rút khỏi giải" danger busy={busy} error={actionError} onConfirm={withdraw} onClose={closeDialog} />
       )}
     </PublicShell>
   );

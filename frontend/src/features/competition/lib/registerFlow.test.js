@@ -114,4 +114,9 @@ describe('hồ sơ / lỗi / câu thông báo', () => {
     expect(withdrawText(me, false)).not.toMatch(/Cả cặp/);
     expect(withdrawText(null, true)).toMatch(/rút khỏi giải/);
   });
+  test('withdrawText: giải có phí cảnh báo lệ phí đã trả không tự hoàn', () => {
+    expect(withdrawText(null, false, 50000)).toMatch(/KHÔNG được hoàn tự động/);
+    expect(withdrawText(null, false, 0)).not.toMatch(/hoàn/);
+    expect(withdrawText(null, false)).not.toMatch(/hoàn/);
+  });
 });
