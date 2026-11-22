@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { countdownText, feeStatusInfo, holdBanner, holdRemainingMs, payableHold, pendingFeeFor, safePaymentUrl } from './holdPay';
+import { countdownText, feeStatusInfo, holdBanner, holdRemainingMs, myFeeNotices, payableHold, pendingFeeFor, safePaymentUrl } from './holdPay';
 
 const NOW = Date.parse('2026-11-22T10:00:00Z');
 const at = (ms) => new Date(NOW + ms).toISOString();
@@ -63,5 +63,19 @@ describe('liên kết cổng và nhãn trạng thái', () => {
     for (const s of ['pending', 'paid', 'confirmed', 'paid_unconfirmed', 'expired', 'cancelled']) expect(feeStatusInfo(s).text.length).toBeGreaterThan(3);
     expect(feeStatusInfo('paid_unconfirmed').text).toMatch(/hoàn tiền/);
     expect(feeStatusInfo('xyz')).toEqual({ tone: 'slate', text: 'xyz' });
+  });
+});
+
+describe('myFeeNotices — trang Giải của tôi', () => {
+  const now = Date.parse('2026-11-23T10:00:00Z');
+  const fee = (id, status, minutes = 10) => ({ id, status, kind: 'tournament', targetId: 't', expiresAt: new Date(now + minutes * 60000).toISOString() });
+  test('chia đúng nhóm; khoản pending quá hạn, đã xác nhận, huỷ, hết hạn bị bỏ', () => {
+    const n = myFeeNotices([fee(1, 'pending'), fee(2, 'pending', -1), fee(3, 'paid'), fee(4, 'paid_unconfirmed', -30), fee(5, 'confirmed'), fee(6, 'cancelled'), fee(7, 'expired')], now);
+    expect(n.pending.map((f) => f.id)).toEqual([1]);
+    expect(n.processing.map((f) => f.id)).toEqual([3]);
+    expect(n.unconfirmed.map((f) => f.id)).toEqual([4]); // đã nhận tiền thì luôn hiện, dù quá hạn giữ chỗ
+  });
+  test('đầu vào hỏng không làm sập trang', () => {
+    for (const bad of [undefined, null, {}, 'x']) expect(myFeeNotices(bad, now)).toEqual({ pending: [], processing: [], unconfirmed: [] });
   });
 });

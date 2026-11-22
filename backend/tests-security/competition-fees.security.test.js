@@ -372,3 +372,29 @@ describe('quyền xem / trả khoản của mình', () => {
     expect((await helpers.api().get('/api/v1/competition-fees/mine')).status).toBe(401);
   });
 });
+
+describe('báo cáo nguồn doanh thu (kế hoạch 61)', () => {
+  const ReportService = () => require('../src/services/ReportService');
+  const feeRevenue = async () => {
+    const { breakdown } = await ReportService().getRevenueBreakdown({ branchId: 1, period: 'yearly' });
+    return breakdown.filter((r) => r.source === 'competition_fee').reduce((s, r) => s + Number(r.amount), 0);
+  };
+  test('lệ phí chỉ vào nguồn "competition_fee" khi đã trả; chờ trả, hết hạn, đã hoàn thì không tính', async () => {
+    const base = await feeRevenue();
+    const hold = holdFor();
+    const reg = await register(buyer, { hold });
+    expect(await feeRevenue()).toBe(base); // chưa trả: hoá đơn issued
+    expect((await pay(reg)).body.RspCode).toBe('00');
+    expect(await feeRevenue()).toBe(base + 50000);
+
+    const refundHold = holdFor();
+    behavior.set(refundHold.id, 'no_seat');
+    const reg2 = await register(buyer, { hold: refundHold });
+    await pay(reg2);
+    expect(await feeRevenue()).toBe(base + 100000); // tiền đã về dù chưa giữ được chỗ
+    const fee2 = await feeRow(refundHold.id);
+    await helpers.api().post(`/api/v1/competition-fees/${fee2.id}/resolve-refunded`).set('Authorization', helpers.bearer('admin')).send({});
+    expect(await feeRevenue()).toBe(base + 50000); // hoàn tiền → hoá đơn void → rút khỏi doanh thu
+
+  });
+});

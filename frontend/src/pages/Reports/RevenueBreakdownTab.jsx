@@ -13,10 +13,11 @@ const SOURCE_LABELS = {
   court: 'Tiền sân',
   session_extra: 'Phụ kiện trong sân',
   retail: 'Bán lẻ tại quầy',
+  competition_fee: 'Lệ phí thi đấu',
   discount: 'Giảm giá',
   other: 'Khác'
 };
-const SOURCE_ORDER = ['court', 'session_extra', 'retail', 'discount', 'other'];
+const SOURCE_ORDER = ['court', 'session_extra', 'retail', 'competition_fee', 'discount', 'other'];
 
 /** Gộp mảng phẳng [{bucket, source, branchId?, amount, quantity}] thành bảng theo bucket (+ branch nếu có). */
 function pivotByBucket(rows, compareBranches) {
