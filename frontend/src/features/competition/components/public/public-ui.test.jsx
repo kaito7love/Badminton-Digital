@@ -8,6 +8,8 @@ import { EntriesList, PlacementsCard, ScheduleList, SessionBoardView, SignupList
 import { RegistrationPanel, SessionSignupPanel } from './Panels';
 import RegisterDialog, { GuestForm } from './RegisterDialog';
 import { HoldPayCard } from './HoldPay';
+import { FeeNotices } from '../../pages/me/MyTournamentsPage';
+import { myFeeNotices } from '../../lib/holdPay';
 import { OnlineTags, onlineCount } from '../../pages/tournaments/TabRegistration';
 import { SignupRow } from '../../pages/sessions/SessionDetailPage';
 
@@ -296,6 +298,20 @@ describe('lệ phí thi đấu online (kế hoạch 59, D3)', () => {
     const dead = html(<HoldPayCard fee={{ id: 3, amount: 100000, seats: 1, expiresAt: past() }} />);
     expect(dead).toContain('đã hết hạn');
     expect(dead).not.toContain('Thanh toán qua VNPay');
+  });
+
+  test('Giải của tôi — khoản lệ phí: thẻ chờ trả có đếm ngược, khoản cần hoàn tiền nói rõ, không có khoản thì không vẽ gì', () => {
+    const fee = (id, status, over = {}) => ({ id, status, kind: 'tournament', targetId: 't1', targetName: 'Giải mùa thu', seats: 1, amount: 200000, expiresAt: future(), ...over });
+    const out = html(<FeeNotices notices={myFeeNotices([fee(1, 'pending'), fee(2, 'paid', { targetName: 'Giải B' }), fee(3, 'paid_unconfirmed', { kind: 'session', targetId: 's1', targetName: 'Giao lưu C' })])} onExpired={() => {}} />);
+    expect(out).toContain('Chờ thanh toán');
+    expect(out).toContain('Giải: Giải mùa thu');
+    expect(out).toMatch(/data-testid="hold-countdown">\d\d:\d\d</);
+    expect(out).toContain('Thanh toán qua VNPay');
+    expect(out).toContain('href="/thi-dau/giai/t1"');
+    expect(out).toContain('Đang xác nhận');
+    expect(out).toContain('Buổi giao lưu: Giao lưu C');
+    expect(out).toContain('Cần hoàn tiền');
+    expect(html(<FeeNotices notices={myFeeNotices([fee(4, 'pending', { expiresAt: past() }), fee(5, 'confirmed')])} onExpired={() => {}} />)).toBe('');
   });
 
   test('hộp thoại đăng ký giải có phí nói rõ số tiền theo số người và 15 phút giữ chỗ', () => {

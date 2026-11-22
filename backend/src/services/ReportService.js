@@ -67,7 +67,9 @@ const bucketFormat = (shiftedColumn, period) => period === 'quarterly'
 // Phân loại từng dòng invoice_lines về 1 trong 4 nhóm nguồn doanh thu.
 // reference_type phân biệt "phụ kiện dùng trong sân" (session_extra) với
 // "bán lẻ tại quầy" (sales_order_line) — cả 2 cùng chung line_kind='product'.
+// Hoá đơn lệ phí thi đấu online (kế hoạch 59/61) không có reference_type — nhận diện bằng cờ của hoá đơn.
 const REVENUE_SOURCE_CASE = `CASE
+  WHEN \`invoice\`.\`is_competition_fee\` = 1 THEN 'competition_fee'
   WHEN \`InvoiceLine\`.\`line_kind\` = 'court_time' THEN 'court'
   WHEN \`InvoiceLine\`.\`line_kind\` = 'product' AND \`InvoiceLine\`.\`reference_type\` = 'session_extra' THEN 'session_extra'
   WHEN \`InvoiceLine\`.\`line_kind\` = 'product' AND \`InvoiceLine\`.\`reference_type\` = 'sales_order_line' THEN 'retail'
@@ -276,7 +278,11 @@ class ReportService {
   static async getRevenueBreakdown({ branchId, compareBranches = false, period = 'daily', from = null, to = null }) {
     if (!compareBranches) ReportService.requireBranch(branchId);
 
-    const invoiceWhere = compareBranches ? {} : { branchId };
+    // Hoá đơn lệ phí thi đấu chỉ là doanh thu khi đã trả: lúc chờ thanh toán nó đã có dòng (status issued), lúc hết hạn/đã hoàn thì void.
+    const invoiceWhere = {
+      ...(compareBranches ? {} : { branchId }),
+      [Op.or]: [{ isCompetitionFee: false }, { status: 'paid' }]
+    };
     // compareBranches gộp nhiều chi nhánh trong 1 query — mỗi chi nhánh dịch
     // theo ĐÚNG múi giờ của chính nó (CASE theo branch_id), không còn dùng
     // 1 offset mặc định chung như trước (mục 6). Trường hợp 1 chi nhánh thì

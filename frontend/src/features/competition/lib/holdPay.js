@@ -22,6 +22,22 @@ export const payableHold = (myHold, now = Date.now()) => (myHold && myHold.isOwn
 export const pendingFeeFor = (fees, kind, targetId, now = Date.now()) =>
   (fees || []).find((f) => f.kind === kind && String(f.targetId) === String(targetId) && f.status === 'pending' && holdRemainingMs(f.expiresAt, now) > 0) || null;
 
+/**
+ * Trang "Giải của tôi": chia các khoản lệ phí của khách thành 3 nhóm cần chú ý.
+ * - pending: đang chờ trả và còn hạn giữ chỗ (khoản hết hạn thì bỏ — chỗ đã nhả, không còn gì để trả)
+ * - processing: đã nhận tiền, đang xác nhận chỗ (thường chỉ vài giây)
+ * - unconfirmed: đã nhận tiền nhưng chưa giữ được chỗ — cần quầy hoàn tiền
+ * Khoản đã xác nhận / huỷ / hết hạn không hiện ở đây (giải đã nằm trong danh sách đăng ký).
+ */
+export const myFeeNotices = (fees, now = Date.now()) => {
+  const list = Array.isArray(fees) ? fees : [];
+  return {
+    pending: list.filter((f) => f.status === 'pending' && holdRemainingMs(f.expiresAt, now) > 0),
+    processing: list.filter((f) => f.status === 'paid'),
+    unconfirmed: list.filter((f) => f.status === 'paid_unconfirmed')
+  };
+};
+
 /** URL cổng chỉ dùng khi đúng https + vnpayment.vn; không thì null (không tin URL tuỳ ý). */
 export const safePaymentUrl = (url) => (url && isSafeGatewayUrl(url) ? url : null);
 

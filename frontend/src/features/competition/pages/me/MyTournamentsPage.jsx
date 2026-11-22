@@ -2,11 +2,14 @@ import React, { useCallback, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { meApi } from '../../api/tournaments';
 import { publicSessionsApi } from '../../api/publicApi';
+import { feesApi } from '../../api/feesApi';
 import { useLiveResource } from '../../hooks/useLiveResource';
 import { groupByTournament, myLiveMatch, myTournamentState } from '../../lib/customer';
 import { courtName, gamesText, orgName, teamText } from '../../lib/format';
 import { matchTitle } from '../../lib/tournamentModel';
 import { hubPaths, sessionWhen } from '../../lib/publicHub';
+import { feeStatusInfo, myFeeNotices } from '../../lib/holdPay';
+import { HoldPayCard } from '../../components/public/HoldPay';
 import { Badge } from '../../../../components/UIComponents';
 import { Card, EmptyState, Notice, Spinner } from '../../components/ui';
 import CustomerShell from '../../components/CustomerShell';
@@ -88,14 +91,54 @@ function SessionCard({ item }) {
   );
 }
 
+// Khoản lệ phí đang chờ trả / cần chú ý (kế hoạch 59 + 61). Giữ chỗ chưa trả chưa phải đăng ký nên không có trong danh sách giải bên dưới.
+export function FeeNotices({ notices, onExpired }) {
+  const { pending, processing, unconfirmed } = notices;
+  if (!pending.length && !processing.length && !unconfirmed.length) return null;
+  const link = (f) => (f.kind === 'session' ? hubPaths.session(f.targetId) : hubPaths.tournament(f.targetId));
+  const sub = (f) => `${f.kind === 'session' ? 'Buổi giao lưu' : 'Giải'}: ${f.targetName}`;
+  return (
+    <section className="space-y-3" data-testid="my-fee-notices" aria-label="Khoản lệ phí cần chú ý">
+      <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Chờ thanh toán</h2>
+      {pending.map((f) => (
+        <Card key={f.id}>
+          <div data-fee={f.id}>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-black text-slate-900 dark:text-white">{sub(f)}</p>
+              <Badge variant="amber">{feeStatusInfo('pending').text}</Badge>
+            </div>
+            <HoldPayCard fee={f} onExpired={onExpired} compact />
+            <p className="mt-2 text-xs"><Link to={link(f)} className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline">Xem trang để bỏ giữ chỗ →</Link></p>
+          </div>
+        </Card>
+      ))}
+      {[...processing, ...unconfirmed].map((f) => {
+        const info = feeStatusInfo(f.status);
+        return (
+          <Card key={f.id}>
+            <div data-fee={f.id} className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-black text-slate-900 dark:text-white">{sub(f)}</p>
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{info.text}</p>
+              </div>
+              <Badge variant={info.tone}>{f.status === 'paid' ? 'Đang xác nhận' : 'Cần hoàn tiền'}</Badge>
+            </div>
+          </Card>
+        );
+      })}
+    </section>
+  );
+}
+
 const loadAll = async () => {
-  const [tournaments, upcoming, history, sessions] = await Promise.all([
+  const [tournaments, upcoming, history, sessions, fees] = await Promise.all([
     meApi.tournaments(),
     meApi.matches({ scope: 'upcoming', limit: 100 }).catch(() => ({ items: [] })),
     meApi.matches({ scope: 'history', limit: 100 }).catch(() => ({ items: [] })),
-    publicSessionsApi.mine().catch(() => ({ items: [] }))
+    publicSessionsApi.mine().catch(() => ({ items: [] })),
+    feesApi.mine().catch(() => [])
   ]);
-  return { items: tournaments.items, sessions: sessions.items || [], upcoming: groupByTournament(upcoming.items), history: groupByTournament(history.items) };
+  return { items: tournaments.items, sessions: sessions.items || [], fees: Array.isArray(fees) ? fees : [], upcoming: groupByTournament(upcoming.items), history: groupByTournament(history.items) };
 };
 
 export default function MyTournamentsPage() {
@@ -107,6 +150,8 @@ export default function MyTournamentsPage() {
     return () => clearInterval(timer);
   }, [reload]);
   const items = data ? data.items : [];
+  const notices = myFeeNotices(data ? data.fees : []);
+  const hasNotices = notices.pending.length + notices.processing.length + notices.unconfirmed.length > 0;
   const current = items.filter((i) => !['finalized', 'cancelled'].includes(i.tournament.status));
   const past = items.filter((i) => ['finalized', 'cancelled'].includes(i.tournament.status));
 
@@ -114,12 +159,13 @@ export default function MyTournamentsPage() {
     <CustomerShell title="Giải của tôi" subtitle="Giải và buổi giao lưu bạn đã đăng ký: lịch trận, sân, kết quả.">
       {loading && !data && <Spinner label="Đang tải…" />}
       {error && !data && <Notice error={error} onRetry={() => reload()} />}
-      {data && items.length === 0 && data.sessions.length === 0 && (
+      {data && !hasNotices && items.length === 0 && data.sessions.length === 0 && (
         <EmptyState title="Bạn chưa đăng ký giải nào">
           Xem các giải và buổi giao lưu đang mở rồi đăng ký ngay tại <Link to={hubPaths.home} className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline">trang Giải đấu</Link> — hoặc nhờ nhân viên thêm bạn ở quầy.
         </EmptyState>
       )}
       <div className="space-y-4">
+        {data && <FeeNotices notices={notices} onExpired={() => reload({ silent: true })} />}
         {current.map((i) => <TournamentCard key={i.tournament.id} item={i} matches={data.upcoming.get(i.tournament.id) || []} done={data.history.get(i.tournament.id) || []} />)}
         {past.length > 0 && <h2 className="pt-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Đã kết thúc</h2>}
         {past.map((i) => <TournamentCard key={i.tournament.id} item={i} matches={[]} done={data.history.get(i.tournament.id) || []} />)}
