@@ -1,7 +1,7 @@
 # Kế hoạch 65 — Sửa ba phát hiện của đợt kiểm thử toàn hệ thống (báo cáo 64)
 
 Nhánh: `fix/ke-hoach-65-loi-kiem-thu-64` (cắt từ `backup/main-truoc-giai-doan-a` @ `75b8d71`). Chỉ merge vào backup, không đụng `main`, không push.
-Trạng thái: **chờ duyệt** — chưa viết dòng code nào.
+Trạng thái: **đã duyệt theo đề xuất mặc định Q1–Q6 và đã làm** — kết quả ở `65-ket-qua-sua-loi-kiem-thu-64.md`.
 
 Nguồn: `64-ket-qua-kiem-thu-toan-he-thong.md` §5 (nằm ở nhánh `test/kiem-thu-toan-he-thong` @ `edffab8`, chưa merge).
 
