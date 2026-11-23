@@ -8,6 +8,7 @@ import SiteHeaderView from './SiteHeaderView';
 import ScrollToTop from './ScrollToTop';
 import { buildSiteNav } from './siteNav';
 import useNotifications from './useNotifications';
+import { scheduleCustomerPrefetch } from '../../routes/customerPrefetch';
 
 /**
  * Header chung của Trang chủ, Cửa hàng và Thi đấu (kế hoạch 28). Nối context vào SiteHeaderView.
@@ -25,6 +26,10 @@ export default function SiteHeader({ tone = 'auto', overlay = false }) {
   // Chuông thông báo chỉ dành cho khách đã đăng nhập (kế hoạch 43); nhân viên có kênh riêng.
   const isCustomer = (typeof user?.role === 'string' ? user.role : user?.role?.name) === 'customer';
   const notifications = useNotifications({ enabled: isCustomer, routeKey: location.pathname });
+
+  // Tải trước mã các trang chính khi rảnh (kế hoạch 66): lần đầu bấm menu không còn phải chờ tải trang.
+  const role = typeof user?.role === 'string' ? user.role : user?.role?.name;
+  useEffect(() => scheduleCustomerPrefetch({ role, competitionOn }), [role, competitionOn]);
 
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {

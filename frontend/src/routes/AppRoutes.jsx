@@ -1,7 +1,9 @@
-import React, { lazy, Suspense } from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import SidebarLayout from '../layouts/SidebarLayout';
+import { lazyPage } from './lazyPage';
+import RouteProgressBar from './RouteProgressBar';
 // Home + Login là 2 điểm vào đầu tiên của phần lớn người dùng (khách xem
 // trang chủ, nhân viên đăng nhập) — giữ static import để không có vòng
 // loading thừa trên đường dẫn phổ biến nhất. 12 trang còn lại lazy-load theo
@@ -11,44 +13,50 @@ import LoginPage from '../pages/Login/LoginPage';
 import { STAFF_ROLES } from '../utils/roles';
 import { competitionStaffRoutes, competitionCustomerRoutes, competitionPublicRoutes } from '../features/competition/routes';
 
-const RegisterPage = lazy(() => import('../pages/Login/RegisterPage'));
-const ForgotPasswordPage = lazy(() => import('../pages/Login/ForgotPasswordPage'));
-const ResetPasswordPage = lazy(() => import('../pages/Login/ResetPasswordPage'));
-const DashboardPage = lazy(() => import('../pages/Dashboard/DashboardPage'));
-const CourtsPage = lazy(() => import('../pages/Courts/CourtsPage'));
-const CourtLayoutPage = lazy(() => import('../pages/Courts/CourtLayoutPage'));
-const BookingsPage = lazy(() => import('../pages/Bookings/BookingsPage'));
-const AccessoriesPage = lazy(() => import('../pages/Accessories/AccessoriesPage'));
-const RetailPage = lazy(() => import('../pages/Retail/RetailPage'));
-const CustomersPage = lazy(() => import('../pages/Customers/CustomersPage'));
-const EmployeesPage = lazy(() => import('../pages/Employees/EmployeesPage'));
-const ReportsPage = lazy(() => import('../pages/Reports/ReportsPage'));
-const SettingsPage = lazy(() => import('../pages/Settings/SettingsPage'));
-const HistoryPage = lazy(() => import('../pages/History/HistoryPage'));
-const ActivityLogPage = lazy(() => import('../pages/ActivityLog/ActivityLogPage'));
-const AuditPage = lazy(() => import('../pages/Audit/AuditPage'));
-const InboxPage = lazy(() => import('../pages/Inbox/InboxPage'));
-const MyBookingsPage = lazy(() => import('../pages/MyBookings/MyBookingsPage'));
-const NotificationsPage = lazy(() => import('../pages/Notifications/NotificationsPage'));
-const AccountPage = lazy(() => import('../pages/Account/AccountPage'));
-const ShopPage = lazy(() => import('../pages/Shop/ShopPage'));
-const BookingPage = lazy(() => import('../pages/Booking/BookingPage'));
-const ProductDetailPage = lazy(() => import('../pages/Shop/ProductDetailPage'));
-const CartPage = lazy(() => import('../pages/Cart/CartPage'));
-const CheckoutPage = lazy(() => import('../pages/Cart/CheckoutPage'));
-const OrdersPage = lazy(() => import('../pages/Orders/OrdersPage'));
-const OrderDetailPage = lazy(() => import('../pages/Orders/OrderDetailPage'));
-const VnpayReturnPage = lazy(() => import('../pages/Orders/VnpayReturnPage'));
+const RegisterPage = lazyPage(() => import('../pages/Login/RegisterPage'));
+const ForgotPasswordPage = lazyPage(() => import('../pages/Login/ForgotPasswordPage'));
+const ResetPasswordPage = lazyPage(() => import('../pages/Login/ResetPasswordPage'));
+const DashboardPage = lazyPage(() => import('../pages/Dashboard/DashboardPage'));
+const CourtsPage = lazyPage(() => import('../pages/Courts/CourtsPage'));
+const CourtLayoutPage = lazyPage(() => import('../pages/Courts/CourtLayoutPage'));
+const BookingsPage = lazyPage(() => import('../pages/Bookings/BookingsPage'));
+const AccessoriesPage = lazyPage(() => import('../pages/Accessories/AccessoriesPage'));
+const RetailPage = lazyPage(() => import('../pages/Retail/RetailPage'));
+const CustomersPage = lazyPage(() => import('../pages/Customers/CustomersPage'));
+const EmployeesPage = lazyPage(() => import('../pages/Employees/EmployeesPage'));
+const ReportsPage = lazyPage(() => import('../pages/Reports/ReportsPage'));
+const SettingsPage = lazyPage(() => import('../pages/Settings/SettingsPage'));
+const HistoryPage = lazyPage(() => import('../pages/History/HistoryPage'));
+const ActivityLogPage = lazyPage(() => import('../pages/ActivityLog/ActivityLogPage'));
+const AuditPage = lazyPage(() => import('../pages/Audit/AuditPage'));
+const InboxPage = lazyPage(() => import('../pages/Inbox/InboxPage'));
+const MyBookingsPage = lazyPage(() => import('../pages/MyBookings/MyBookingsPage'));
+const NotificationsPage = lazyPage(() => import('../pages/Notifications/NotificationsPage'));
+const AccountPage = lazyPage(() => import('../pages/Account/AccountPage'));
+const ShopPage = lazyPage(() => import('../pages/Shop/ShopPage'));
+const BookingPage = lazyPage(() => import('../pages/Booking/BookingPage'));
+const ProductDetailPage = lazyPage(() => import('../pages/Shop/ProductDetailPage'));
+const CartPage = lazyPage(() => import('../pages/Cart/CartPage'));
+const CheckoutPage = lazyPage(() => import('../pages/Cart/CheckoutPage'));
+const OrdersPage = lazyPage(() => import('../pages/Orders/OrdersPage'));
+const OrderDetailPage = lazyPage(() => import('../pages/Orders/OrderDetailPage'));
+const VnpayReturnPage = lazyPage(() => import('../pages/Orders/VnpayReturnPage'));
 
+// Chỉ còn hiện khi mở THẲNG một trang lazy (không có trang cũ để giữ lại — xem `future.v7_startTransition` bên dưới);
+// phủ cả màn hình bằng đúng màu nền theo theme thay vì một dòng chữ trên body sáng (kế hoạch 66, lớp C).
 const RouteFallback = () => (
-  <div className="flex min-h-[60vh] items-center justify-center text-slate-500 dark:text-slate-400">
+  <div className="flex min-h-screen items-center justify-center bg-gray-50 text-slate-500 dark:bg-[#030508] dark:text-slate-400">
     ⏳ Đang tải trang...
   </div>
 );
 
 export default function AppRoutes() {
+  // v7_startTransition (kế hoạch 66): mỗi lần chuyển trang chạy trong React.startTransition, nên khi mã trang mới còn
+  // đang tải, React GIỮ trang cũ trên màn hình thay vì thay cả màn hình bằng RouteFallback (trước đây là một khoảng
+  // trắng mất cả header ở phía khách). Đừng tắt cờ này; react-router 7 bật mặc định.
   return (
-    <Router>
+    <Router future={{ v7_startTransition: true }}>
+      <RouteProgressBar />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           {/* Public Homepage Landing Page for Badminton Digital */}
