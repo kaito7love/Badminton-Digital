@@ -6,6 +6,8 @@ import { Field, inputClass } from '../form';
 import { meApi } from '../../api/tournaments';
 import { partnersApi, publicTournamentsApi } from '../../api/publicApi';
 import { useAction } from '../../hooks/useAction';
+import { useCompetition } from '../../context/CompetitionContext';
+import { PAYMENT_LOCKED_TEXT, paymentLocked } from '../../lib/holdPay';
 import { disciplineLabel, feeAmount } from '../../lib/publicHub';
 import {
   GUEST_GENDERS, GUEST_LEVELS, buildRegisterBody, canSearchPartners, emptyGuest, feeSummary, guestFieldErrors, hasRatingFor, partnerProblem,
@@ -132,6 +134,7 @@ function ErrorHint({ error }) {
 
 export default function RegisterDialog({ t, onClose, onDone, onHeld }) {
   const location = useLocation();
+  const { paymentsEnabled } = useCompetition();
   const needsPartner = Boolean(t.registration && t.registration.needsPartner);
   const [me, setMe] = useState({ loading: true, data: null, error: null });
   const [mode, setMode] = useState('existing');
@@ -162,8 +165,10 @@ export default function RegisterDialog({ t, onClose, onDone, onHeld }) {
   };
 
   const canSubmit = me.data && !unrated;
+  const locked = paymentLocked(fee.total, paymentsEnabled);
   const actions = [{ label: 'Thôi', onClick: onClose }];
-  if (canSubmit) actions.push({ label: fee.free ? (needsPartner ? 'Đăng ký cả cặp' : 'Đăng ký') : 'Giữ chỗ & thanh toán', variant: 'primary', busy, onClick: submit });
+  if (canSubmit && locked) actions.push({ label: 'Thanh toán VNPay (chưa khả dụng)', variant: 'primary', disabled: true });
+  else if (canSubmit) actions.push({ label: fee.free ? (needsPartner ? 'Đăng ký cả cặp' : 'Đăng ký') : 'Giữ chỗ & thanh toán', variant: 'primary', busy, onClick: submit });
 
   return (
     <Dialog title={`Đăng ký: ${t.name}`} onClose={onClose} actions={actions}>
@@ -205,8 +210,11 @@ export default function RegisterDialog({ t, onClose, onDone, onHeld }) {
             <p className={`rounded-xl border px-3 py-2 text-xs font-semibold ${fee.free ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200' : 'border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200'}`} data-testid="register-fee">
               {fee.free
                 ? '💰 Giải này không thu lệ phí.'
-                : `💰 Lệ phí: ${fee.text}. Bấm đăng ký để giữ chỗ 15 phút, rồi thanh toán qua VNPay để hoàn tất.`}
+                : locked
+                  ? `💰 Lệ phí: ${fee.text}.`
+                  : `💰 Lệ phí: ${fee.text}. Bấm đăng ký để giữ chỗ 15 phút, rồi thanh toán qua VNPay để hoàn tất.`}
             </p>
+            {locked && <p className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 dark:border-slate-600 dark:bg-slate-800/70 dark:text-slate-200" data-testid="payment-locked">🔒 {PAYMENT_LOCKED_TEXT}</p>}
           </>
         )}
 

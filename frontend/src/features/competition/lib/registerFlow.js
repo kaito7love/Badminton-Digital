@@ -91,6 +91,7 @@ export const guestFieldErrors = (err) => {
 export const registerErrorHint = (err) => {
   switch (err && err.code) {
     case 'NEEDS_ASSESSMENT': return { kind: 'assess', text: 'Người chưa có điểm trình cần được chấm trước. Nếu là bạn — tự chấm trình chỉ mất vài phút.' };
+    case 'PAYMENT_UNAVAILABLE': return { kind: 'staff', text: 'Thanh toán online chưa khả dụng. Hãy đăng ký tại quầy — nhân viên thu tiền mặt.' };
     case 'GUEST_LIMIT': return { kind: 'staff', text: 'Hãy nhờ nhân viên thêm đồng đội ở quầy.' };
     case 'WITHDRAW_LOCKED': return { kind: 'staff', text: 'Liên hệ nhân viên nếu bạn không thể tham gia nữa.' };
     case 'NOT_ELIGIBLE': return { kind: 'staff', text: 'Điều kiện của giải ghi ở phần thông tin phía trên. Cần xét lại điểm thì hỏi nhân viên ở quầy.' };

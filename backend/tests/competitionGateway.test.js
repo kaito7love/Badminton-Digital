@@ -100,7 +100,7 @@ describe('cổng /api/v1/competition', () => {
 
     test('bật → enabled=true, available=true; không gọi service', async () => {
       const res = await request(appWith()).get('/api/v1/competition/status');
-      expect(res.body.data).toEqual({ enabled: true, available: true });
+      expect(res.body.data).toEqual({ enabled: true, available: true, paymentsEnabled: false }); // jest không cấu hình VNPay
       expect(seen).toBeNull();
     });
 
@@ -109,7 +109,7 @@ describe('cổng /api/v1/competition', () => {
       const app = appWith({ COMPETITION_SERVICE_URL: 'http://127.0.0.1:1' }, { client });
       await request(app).get('/api/v1/competition/tournaments').set('x-test-user', EMPLOYEE); // 1 lỗi mạng → mở mạch
       const res = await request(app).get('/api/v1/competition/status');
-      expect(res.body.data).toEqual({ enabled: true, available: false });
+      expect(res.body.data).toEqual({ enabled: true, available: false, paymentsEnabled: false });
     });
   });
 

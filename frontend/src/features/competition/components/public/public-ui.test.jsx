@@ -8,6 +8,7 @@ import { EntriesList, PlacementsCard, ScheduleList, SessionBoardView, SignupList
 import { RegistrationPanel, SessionSignupPanel } from './Panels';
 import RegisterDialog, { GuestForm } from './RegisterDialog';
 import { HoldPayCard } from './HoldPay';
+import { CompetitionContext } from '../../context/CompetitionContext';
 import { FeeNotices } from '../../pages/me/MyTournamentsPage';
 import { myFeeNotices } from '../../lib/holdPay';
 import { OnlineTags, onlineCount } from '../../pages/tournaments/TabRegistration';
@@ -376,5 +377,29 @@ describe('đăng ký online (plan 27, p4)', () => {
     expect(unrated).toContain('chưa có điểm');
     expect(unrated).toContain('chưa xác nhận trình');
     expect(html(<SignupRow r={{ ...base, status: 'registered' }} open operate={false} />)).not.toContain('Điểm danh');
+  });
+});
+
+describe('cổng thanh toán tắt (kế hoạch 63): hiện luồng, khoá nút trả', () => {
+  const customer = { id: 1, fullName: 'Khách', role: { name: 'customer' } };
+  const off = (node) => html(<CompetitionContext.Provider value={{ enabled: true, available: true, paymentsEnabled: false, refresh() {}, toast() {} }}>{node}</CompetitionContext.Provider>);
+
+  test('buổi có phí: nút VNPay bị khoá kèm giải thích, không còn nút "Giữ chỗ & thanh toán"', () => {
+    const out = off(<SessionSignupPanel s={session({ entryFee: 30000 })} user={customer} onSignUp={() => {}} />);
+    expect(out).toContain('data-testid="payment-locked"');
+    expect(out).toContain('Thanh toán VNPay (chưa khả dụng)');
+    expect(out).toContain('disabled');
+    expect(out).toContain('Thanh toán online chưa khả dụng');
+    expect(out).not.toContain('Giữ chỗ &amp; thanh toán');
+  });
+
+  test('buổi miễn phí không bị khoá dù cổng tắt', () => {
+    const out = off(<SessionSignupPanel s={session({ entryFee: 0 })} user={customer} onSignUp={() => {}} />);
+    expect(out).toContain('Tham gia buổi này');
+    expect(out).not.toContain('payment-locked');
+  });
+
+  test('cổng bật (mặc định) thì giữ nguyên nút giữ chỗ', () => {
+    expect(html(<SessionSignupPanel s={session({ entryFee: 30000 })} user={customer} onSignUp={() => {}} />)).not.toContain('payment-locked');
   });
 });

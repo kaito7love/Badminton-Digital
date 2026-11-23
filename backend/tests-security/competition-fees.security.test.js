@@ -157,9 +157,21 @@ describe('đăng ký giải có phí qua cổng', () => {
     try {
       const res = await register(buyer, { hold });
       expect(res.status).toBe(400);
+      expect(res.body.code).toBe('PAYMENT_UNAVAILABLE');
     } finally { process.env.VNPAY_HASH_SECRET = saved; }
     expect(calls.some((c) => c.url === `/v1/holds/${hold.id}/release`)).toBe(true);
     expect(await feeRow(hold.id)).toBeNull();
+  });
+
+  test('GET /competition/status báo paymentsEnabled theo cấu hình VNPay (giao diện dùng để khoá nút trả khi cổng tắt)', async () => {
+    const on = await helpers.api().get('/api/v1/competition/status');
+    expect(on.body.data.paymentsEnabled).toBe(true);
+    const saved = process.env.VNPAY_HASH_SECRET;
+    delete process.env.VNPAY_HASH_SECRET;
+    try {
+      const off = await helpers.api().get('/api/v1/competition/status');
+      expect(off.body.data.paymentsEnabled).toBe(false);
+    } finally { process.env.VNPAY_HASH_SECRET = saved; }
   });
 
   test('người chưa đăng nhập không đi được; lời gọi ra service dùng scope hold:manage chứ không phải scope khách', async () => {

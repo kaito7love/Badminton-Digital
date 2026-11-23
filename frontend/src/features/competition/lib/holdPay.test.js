@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { countdownText, feeStatusInfo, holdBanner, holdRemainingMs, myFeeNotices, payableHold, pendingFeeFor, safePaymentUrl } from './holdPay';
+import { PAYMENT_LOCKED_TEXT, paymentLocked, countdownText, feeStatusInfo, holdBanner, holdRemainingMs, myFeeNotices, payableHold, pendingFeeFor, safePaymentUrl } from './holdPay';
 
 const NOW = Date.parse('2026-11-22T10:00:00Z');
 const at = (ms) => new Date(NOW + ms).toISOString();
@@ -77,5 +77,18 @@ describe('myFeeNotices — trang Giải của tôi', () => {
   });
   test('đầu vào hỏng không làm sập trang', () => {
     for (const bad of [undefined, null, {}, 'x']) expect(myFeeNotices(bad, now)).toEqual({ pending: [], processing: [], unconfirmed: [] });
+  });
+});
+
+describe('paymentLocked — cổng thanh toán tắt', () => {
+  test('chỉ khoá khi có phí VÀ cổng tắt rõ ràng', () => {
+    expect(paymentLocked(50000, false)).toBe(true);
+    expect(paymentLocked(50000, true)).toBe(false);
+    expect(paymentLocked(50000, undefined)).toBe(false);
+    expect(paymentLocked(0, false)).toBe(false);
+    expect(paymentLocked('abc', false)).toBe(false);
+  });
+  test('lời giải thích dẫn khách tới quầy', () => {
+    expect(PAYMENT_LOCKED_TEXT).toContain('quầy');
   });
 });

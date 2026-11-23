@@ -16,6 +16,11 @@ export const countdownText = (ms) => {
 };
 
 /** Người xem là người bấm đăng ký và còn hạn → giữ chỗ cần trả. Đồng đội được thêm vào (isOwner=false) không phải trả. */
+/** Cổng thanh toán online chưa được tích hợp/cấu hình: vẫn hiện bước trả tiền (để xem luồng) nhưng khoá nút trả. */
+export const PAYMENT_LOCKED_TEXT = 'Thanh toán online chưa khả dụng — tính năng sẽ sớm có. Bạn vẫn đăng ký được tại quầy: nhân viên đăng ký hộ và thu tiền mặt.';
+/** Khoá khi có phí phải trả và cổng tắt (`paymentsEnabled === false`); miễn phí thì không bao giờ khoá. */
+export const paymentLocked = (amount, paymentsEnabled) => Number(amount) > 0 && paymentsEnabled === false;
+
 export const payableHold = (myHold, now = Date.now()) => (myHold && myHold.isOwner && holdRemainingMs(myHold.expiresAt, now) > 0 ? myHold : null);
 
 /** Trong danh sách khoản của tôi: khoản đang chờ trả cho đúng giải / buổi này (mới nhất, còn hạn). */

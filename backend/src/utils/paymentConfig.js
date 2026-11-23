@@ -51,6 +51,8 @@ const assertTransferEnabled = (env = process.env) => {
   if (isTransferEnabled(env)) return;
   const error = new Error('Chuyển khoản chưa được bật (thiếu tài khoản nhận tiền hoặc webhook xác nhận tiền về). Vui lòng thanh toán tiền mặt.');
   error.statusCode = 400;
+  error.errorCode = 'PAYMENT_UNAVAILABLE';
+  error.code = 'PAYMENT_UNAVAILABLE';
   throw error;
 };
 
@@ -77,6 +79,9 @@ const assertVnpayEnabled = (env = process.env) => {
   if (isVnpayEnabled(env)) return;
   const error = new Error('Thanh toán VNPay chưa được bật. Vui lòng chọn phương thức khác.');
   error.statusCode = 400;
+  // Mã cố định cho giao diện: cổng tắt là trạng thái bình thường (chưa tích hợp), không phải lỗi hệ thống — UI hiện luồng nhưng khoá nút trả.
+  error.errorCode = 'PAYMENT_UNAVAILABLE';
+  error.code = 'PAYMENT_UNAVAILABLE';
   throw error;
 };
 
