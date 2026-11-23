@@ -40,8 +40,6 @@ export default [
       ]
     }
   },
-  // Trang Cài đặt admin chưa làm xong nên chủ dự án loại khỏi B1 — gỡ khối này khi làm trang đó.
-  { files: ['src/pages/Settings/SettingsPage.jsx'], rules: { 'no-restricted-syntax': 'off' } },
   {
     files: ['**/*.test.{js,jsx}', '*.config.js'],
     languageOptions: { globals: { ...globals.node } }
