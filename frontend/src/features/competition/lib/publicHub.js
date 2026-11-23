@@ -263,6 +263,12 @@ export const tournamentTabs = (t) => {
 /** Đường dẫn đăng nhập rồi quay lại đúng trang này. */
 export const loginRedirect = (pathname) => ({ pathname: '/login', state: { from: { pathname } } });
 
+/**
+ * Hồ sơ người chơi công khai: thống kê + trận gần đây (`/players/:id/stats|matches`) chỉ mở cho người đã đăng nhập —
+ * khách vãng lai gọi sẽ nhận 401 (báo cáo 64, T3), nên chỉ tải khi có tài khoản.
+ */
+export const canLoadPlayerActivity = (user) => Boolean(user);
+
 export const hubPaths = {
   home: '/thi-dau',
   tournament: (id) => `/thi-dau/giai/${id}`,
