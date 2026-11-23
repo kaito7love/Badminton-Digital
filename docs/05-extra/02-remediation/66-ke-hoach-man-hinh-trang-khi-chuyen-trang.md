@@ -1,7 +1,7 @@
 # Kế hoạch 66 — Bỏ màn hình trắng khi chuyển trang
 
 Nhánh: `fix/ke-hoach-66-man-hinh-trang` (cắt từ `backup/main-truoc-giai-doan-a` @ `75b8d71`, độc lập với nhánh 65). Chỉ merge vào backup, không đụng `main`, không push.
-Trạng thái: **chờ duyệt**, chưa viết dòng code nào.
+Trạng thái: **đã duyệt theo đề xuất mặc định Q1–Q6 và đã làm**, kết quả ở `66-ket-qua-man-hinh-trang-khi-chuyen-trang.md`.
 
 ## 1. Hiện tượng và nguyên nhân (đã đo thật)
 
