@@ -74,13 +74,18 @@ describe('competitionRequest', () => {
 describe('fetchStatus', () => {
   test('đọc enabled / available', async () => {
     get.mockResolvedValue({ data: { data: { enabled: true, available: false } } });
-    expect(await fetchStatus()).toEqual({ enabled: true, available: false });
+    expect(await fetchStatus()).toEqual({ enabled: true, available: false, paymentsEnabled: true });
     expect(get).toHaveBeenCalledWith('/competition/status');
   });
 
   test('thiếu dữ liệu → tắt', async () => {
     get.mockResolvedValue({ data: {} });
-    expect(await fetchStatus()).toEqual({ enabled: false, available: false });
+    expect(await fetchStatus()).toEqual({ enabled: false, available: false, paymentsEnabled: true });
+  });
+
+  test('paymentsEnabled=false (cổng thanh toán tắt) được giữ nguyên', async () => {
+    get.mockResolvedValue({ data: { data: { enabled: true, available: true, paymentsEnabled: false } } });
+    expect((await fetchStatus()).paymentsEnabled).toBe(false);
   });
 });
 

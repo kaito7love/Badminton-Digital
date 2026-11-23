@@ -5,7 +5,8 @@ import { isStaff, roleOf } from '../../../../utils/roles';
 import { feeAmount, fillRatio, myTournamentText, mySessionText, registrationState, sessionFillRatio, sessionSpotsText, spotsText } from '../../lib/publicHub';
 import { FeeChip, Meter, Pill } from './atoms';
 import { MyHoldPanel } from './HoldPay';
-import { payableHold } from '../../lib/holdPay';
+import { PAYMENT_LOCKED_TEXT, paymentLocked, payableHold } from '../../lib/holdPay';
+import { useCompetition } from '../../context/CompetitionContext';
 
 // Khung "đăng ký" của trang giải / buổi giao lưu (plan 27): chỗ còn, lệ phí dự kiến, trạng thái của CHÍNH MÌNH và nút hành động theo người xem
 // (chưa đăng nhập → đăng nhập; nhân viên → đăng ký hộ ở trang quản lý; khách → đăng ký / rút). Hành động do trang truyền vào (`onRegister`, `onWithdraw`).
@@ -100,6 +101,8 @@ export function RegistrationPanel({ t, user, onRegister, onWithdraw, onHoldExpir
 }
 
 export function SessionSignupPanel({ s, user, onSignUp, onCancel, onHoldExpired, onCancelHold, busy = false }) {
+  const { paymentsEnabled } = useCompetition();
+  const locked = paymentLocked(feeAmount(s), paymentsEnabled);
   const open = s.status === 'open';
   const signup = s.signup;
   const role = roleOf(user);
@@ -127,7 +130,14 @@ export function SessionSignupPanel({ s, user, onSignUp, onCancel, onHoldExpired,
             {s.me && s.me.canCancel && onCancel && <Button variant="danger" busy={busy} onClick={onCancel}>Huỷ đăng ký</Button>}
             {!s.me && payableHold(s.myHold) && <MyHoldPanel kind="session" targetId={s.id} hold={s.myHold} onExpired={onHoldExpired} onCancel={onCancelHold} busy={busy} />}
             {!s.me && !payableHold(s.myHold) && onSignUp && !(feeAmount(s) > 0 && signup.maxPlayers && signup.spotsLeft === 0) && (
-              <Button busy={busy} onClick={onSignUp}>{signup.maxPlayers && signup.spotsLeft === 0 ? 'Vào danh sách chờ' : feeAmount(s) > 0 ? 'Giữ chỗ & thanh toán' : 'Tham gia buổi này'}</Button>
+              locked
+                ? (
+                  <div className="space-y-2" data-testid="payment-locked">
+                    <Button disabled>Thanh toán VNPay (chưa khả dụng)</Button>
+                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">🔒 {PAYMENT_LOCKED_TEXT}</p>
+                  </div>
+                )
+                : <Button busy={busy} onClick={onSignUp}>{signup.maxPlayers && signup.spotsLeft === 0 ? 'Vào danh sách chờ' : feeAmount(s) > 0 ? 'Giữ chỗ & thanh toán' : 'Tham gia buổi này'}</Button>
             )}
             {!s.me && !payableHold(s.myHold) && feeAmount(s) > 0 && signup.maxPlayers && signup.spotsLeft === 0 && <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Buổi đã hết chỗ (kể cả chỗ đang giữ chờ thanh toán).</p>}
           </>

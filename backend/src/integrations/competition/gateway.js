@@ -6,6 +6,7 @@ const { resolvePrincipal } = require('./roleScopes');
 const { signServiceToken } = require('./serviceToken');
 const { createCompetitionClient } = require('./client');
 const { createStreamGuard } = require('./streamGuard');
+const { isVnpayEnabled } = require('../../utils/paymentConfig');
 
 // Cổng nối /api/v1/competition/* → competition-service /v1/* (docs/02 mục 5).
 //  1. tính năng chưa cấu hình → 503 COMPETITION_DISABLED (phần còn lại của app không bị ảnh hưởng);
@@ -85,7 +86,8 @@ const createGatewayRouter = ({
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       success: true,
-      data: { enabled: Boolean(config.enabled), available: Boolean(config.enabled) && !client.state().open },
+      // `paymentsEnabled`: cổng thanh toán online có cấu hình không — tắt thì giao diện vẫn hiện bước trả tiền nhưng khoá nút.
+      data: { enabled: Boolean(config.enabled), available: Boolean(config.enabled) && !client.state().open, paymentsEnabled: isVnpayEnabled() },
       message: 'OK',
       errors: null
     });
