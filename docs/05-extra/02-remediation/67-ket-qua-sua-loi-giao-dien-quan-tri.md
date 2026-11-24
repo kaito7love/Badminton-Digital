@@ -53,13 +53,30 @@ Hộp sửa nhân viên, trước / sau:
 
 Backend không đổi gì nên không chạy lại bộ backend.
 
-## 4. Tìm thấy thêm, chưa sửa (cần bạn quyết)
+## 4. Đợt 2: hai lớp phủ khác cùng họ lỗi (bạn duyệt "Sửa luôn")
 
-Hai lớp phủ `fixed` khác ở phía quản trị cũng được vẽ bên trong trang, và đo thì cùng họ lỗi nhưng nhẹ hơn nhiều (`probe67b.js`, laptop 1440×900, chế độ tối):
+Khi kiểm thêm, tôi thấy hai lớp phủ `fixed` khác ở phía quản trị cũng được vẽ trong vùng nội dung của `SidebarLayout`, và cũng lệch.
+- Nguyên nhân là khung `h-screen` của layout bị cuộn, ví dụ khi `scrollIntoView` hoặc focus một phần tử: đo được `scrollTop` = 60 sau một lần `scrollIntoView`.
+- Khi đó lớp phủ lệch xuống theo, để hở một dải không bị làm tối ở trên cùng.
 
-| Lớp phủ | Đo được | Ảnh hưởng |
-|---|---|---|
-| Ngăn chi tiết của `/audit` (bấm một dòng) | Lớp phủ bắt đầu ở y = 24 px, không phải 0 | Dải 24 px trên cùng không bị làm tối; nội dung ngăn vẫn đọc đủ. |
-| Hộp "Xem chi tiết" ở `/activity-log` | Lớp phủ bắt đầu ở y = 32 px, hộp lệch 16 px | Dải 32 px trên cùng không bị làm tối; hộp vẫn nằm trọn trong màn hình. |
+Sửa giống lỗi 3: vẽ qua `createPortal(…, document.body)`. Đổi ở `pages/Audit/AuditPage.jsx` (`Detail`) và `pages/ActivityLog/ActivityLogPage.jsx` (`LogDetailModal`).
+- Cả hai được vẽ ngoài bảng; dòng bảng của `/audit` có `onClick` nhưng không bọc lớp phủ, nên click bên trong lớp phủ không lan ngược lên dòng.
+- Ở `/history`, nút huỷ nằm trong ô bảng, nhưng dòng không có `onClick`.
 
-Cách sửa giống lỗi 3: vẽ qua `createPortal` vào `<body>`. Bạn không chỉ hai chỗ này nên tôi chưa động vào.
+| Lớp phủ | Trước | Sau: laptop 1440×900 | Sau: điện thoại 390×844 |
+|---|---|---|---|
+| Ngăn chi tiết của `/audit` (bấm một dòng) | bắt đầu ở y = 24 px, dải trên cùng không bị làm tối | y = 0, phủ kín | y = 0, phủ kín |
+| Hộp "Xem chi tiết" ở `/activity-log` | bắt đầu ở y = 32 px, hộp lệch 16 px | y = 0, hộp đúng giữa | y = 0, hộp đúng giữa |
+
+Ngăn chi tiết `/audit`, trước / sau:
+
+![trước](67-anh/truoc-ngan-chi-tiet-audit.png)
+![sau](67-anh/sau-ngan-chi-tiet-audit.png)
+
+Hộp chi tiết `/activity-log` trên điện thoại, sau khi sửa:
+
+![sau điện thoại](67-anh/sau-chi-tiet-activity-log-dien-thoai.png)
+
+Sau đợt 2, chạy lại toàn bộ kiểm ở mục 2 trên laptop và điện thoại, kết quả không đổi: ô chọn `dark`, tiêu đề đúng tên, hộp huỷ hoá đơn đúng giữa. Bộ tự động: Vitest 685/685, ESLint 0 lỗi, build đạt.
+
+Chưa sửa, cũng không thuộc phạm vi lần này: chính khung `h-screen` của layout còn có thể bị cuộn lệch khi trang gọi `scrollIntoView`. Lớp phủ giờ không bị ảnh hưởng nữa.
