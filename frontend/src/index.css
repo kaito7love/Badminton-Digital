@@ -9,6 +9,18 @@ body {
   box-sizing: border-box;
 }
 
+/* Thanh tiến trình khi đang tải mã trang mới (RouteProgressBar, kế hoạch 66) — chạy ngang không xác định độ dài. */
+@keyframes route-progress-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+.route-progress-bar {
+  animation: route-progress-slide 1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-progress-bar { animation: none; width: 100%; opacity: 0.7; }
+}
+
 /* Scrollbar mặc định của trình duyệt gần như vô hình trên nền tối — danh
    sách nav sidebar cuộn được nhưng không ai nhận ra. Chỉ áp riêng cho vùng
    nav (class .sidebar-scroll), không đổi scrollbar toàn trang. */

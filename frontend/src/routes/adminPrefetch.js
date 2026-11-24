@@ -26,14 +26,15 @@ const PRIORITY_B = [
   () => import('../pages/Courts/CourtLayoutPage'),
 ];
 
-const requestIdle = (cb) => {
+// Dùng lại ở customerPrefetch.js (kế hoạch 66).
+export const requestIdle = (cb) => {
   if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
     return window.requestIdleCallback(cb, { timeout: 3000 });
   }
   return window.setTimeout(cb, 200);
 };
 
-const cancelIdle = (id) => {
+export const cancelIdle = (id) => {
   if (typeof window !== 'undefined' && typeof window.cancelIdleCallback === 'function') {
     window.cancelIdleCallback(id);
   } else {
@@ -43,12 +44,13 @@ const cancelIdle = (id) => {
 
 // Tôn trọng Data Saver / mạng chậm nếu trình duyệt cho biết được — prefetch
 // là để mượt hơn, không đáng để tốn dữ liệu của người đang cố tình tiết kiệm.
-const shouldSkipPrefetch = () => {
-  const conn = typeof navigator !== 'undefined' ? navigator.connection : null;
+export const connectionSaysSkip = (conn) => {
   if (!conn) return false;
   if (conn.saveData) return true;
   return ['slow-2g', '2g'].includes(conn.effectiveType);
 };
+
+export const shouldSkipPrefetch = () => connectionSaysSkip(typeof navigator !== 'undefined' ? navigator.connection : null);
 
 /**
  * Gọi 1 lần khi Admin Shell đã mount (sau first paint của Dashboard/trang
