@@ -80,3 +80,11 @@ Hộp chi tiết `/activity-log` trên điện thoại, sau khi sửa:
 Sau đợt 2, chạy lại toàn bộ kiểm ở mục 2 trên laptop và điện thoại, kết quả không đổi: ô chọn `dark`, tiêu đề đúng tên, hộp huỷ hoá đơn đúng giữa. Bộ tự động: Vitest 685/685, ESLint 0 lỗi, build đạt.
 
 Chưa sửa, cũng không thuộc phạm vi lần này: chính khung `h-screen` của layout còn có thể bị cuộn lệch khi trang gọi `scrollIntoView`. Lớp phủ giờ không bị ảnh hưởng nữa.
+
+## 5. Đợt 3: Edge vẫn vẽ danh sách thả xuống nền trắng
+
+Bạn thử trên Edge ở :5198 và gửi ảnh: danh sách của ô "Nhóm" vẫn nền trắng, chữ sáng.
+- Edge trên Windows dùng ô điều khiển kiểu Fluent của riêng nó và **không theo `color-scheme`** cho popup này. Chrome headless thì theo, nên bảng đo ở mục 2 không bắt được lỗi.
+- Sửa thêm trong `index.css`: `html.dark option, html.dark optgroup { background-color: #0f172a; color: #e2e8f0; }`. Chromium và Edge đều vẽ popup theo màu nền/chữ của từng `<option>`.
+- Đo lại trên trang: option có nền `rgb(15,23,42)` và chữ `rgb(226,232,240)`; chế độ sáng không bị ảnh hưởng vì luật chỉ áp dưới `html.dark`. Bộ tự động: Vitest 685/685, ESLint 0 lỗi, build đạt (CSS có luật trên).
+- **Chưa có ảnh chụp popup.** Popup là cửa sổ riêng của hệ điều hành; muốn chụp phải chụp cả màn hình. Lần thử đó chụp nhầm cửa sổ khác trên máy bạn, nên tôi đã xoá ảnh và không chụp màn hình nữa. Phần này cần bạn xác nhận bằng mắt trên Edge.

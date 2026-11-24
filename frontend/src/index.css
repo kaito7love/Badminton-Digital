@@ -15,6 +15,13 @@ body {
 html.dark {
   color-scheme: dark;
 }
+/* Edge trên Windows không theo color-scheme cho danh sách thả xuống (popup vẫn trắng, chữ sáng) — tô thẳng từng
+   option. Chromium/Edge vẽ popup theo màu nền/chữ của <option>. Cố ý thắng class màu chữ đặt trên option. */
+html.dark option,
+html.dark optgroup {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
 
 /* Thanh tiến trình khi đang tải mã trang mới (RouteProgressBar, kế hoạch 66) — chạy ngang không xác định độ dài. */
 @keyframes route-progress-slide {
