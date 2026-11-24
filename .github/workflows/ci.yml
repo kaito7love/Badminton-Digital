@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main, develop]
 
+# Kế hoạch 68 (S4, R16): GITHUB_TOKEN chỉ đọc được repo, dù cài đặt mặc định của repo là gì. CI chỉ checkout + test.
+permissions:
+  contents: read
+
 jobs:
   backend-test:
     runs-on: ubuntu-latest

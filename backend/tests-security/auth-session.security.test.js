@@ -1,5 +1,6 @@
 // Kế hoạch 32, nhóm A — phiên đăng nhập, trên DB thử. Mọi lỗi đã biết trong báo cáo 33 đã được sửa (kế hoạch 34–37) nên không còn `test.failing` nào.
 const { api, tokenForCurrent, registerCustomer, unique, sequelize } = require('./helpers');
+const AuthService = require('../src/services/AuthService');
 
 afterAll(async () => { await sequelize.close(); });
 
@@ -135,8 +136,18 @@ describe('Phiên đăng nhập (A5, A6)', () => {
       expect(res.status).toBe(201);
     });
 
+    // Kế hoạch 68 (S2): đổi mật khẩu giới hạn 10 lần/15 phút/người dùng, mà `me` đã đổi ở khối R1 — khối này dùng
+    // tài khoản riêng, tạo thẳng qua AuthService để không chạm limiter đăng ký/đăng nhập theo IP.
+    let policyUser;
+    beforeAll(async () => {
+      const phone = unique();
+      const password = 'Cam-Bien-Gio-2026';
+      const { user } = await AuthService.register({ fullName: `SecTest ${phone}`, phone, password });
+      policyUser = { id: user.id, email: user.email || null, role: 'customer', phone, password };
+    });
+
     const change = async (newPassword) => api().put('/api/v1/auth/change-password')
-      .set('Authorization', `Bearer ${await tokenForCurrent(me)}`).send({ oldPassword: me.password, newPassword });
+      .set('Authorization', `Bearer ${await tokenForCurrent(policyUser)}`).send({ oldPassword: policyUser.password, newPassword });
 
     test.each([
       ['quá ngắn', '1234567', /8 đến 72/],
@@ -153,13 +164,13 @@ describe('Phiên đăng nhập (A5, A6)', () => {
     });
 
     test('đổi mật khẩu sang mật khẩu chứa SĐT của chính mình → 400', async () => {
-      const res = await change(`Xk${me.phone}!z`);
+      const res = await change(`Xk${policyUser.phone}!z`);
       expect(res.status).toBe(400);
       expect(JSON.stringify(res.body)).toMatch(/số điện thoại/);
     });
 
     test('bị từ chối thì phiên hiện có không bị thu hồi', async () => {
-      const { refreshToken } = await login();
+      const { refreshToken } = await AuthService.login({ identifier: policyUser.phone, password: policyUser.password }, { userAgent: 'policy-test' });
       expect((await change('password')).status).toBe(400);
       const still = await api().post('/api/v1/auth/refresh-token').send({ refreshToken });
       expect(still.status).toBe(200);

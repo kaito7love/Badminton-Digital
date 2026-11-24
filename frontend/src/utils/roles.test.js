@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { roleOf, isStaff, isStaffPath, homePathForRole, redirectAfterLogin, canManageStaff } from './roles';
+import { roleOf, isStaff, isStaffPath, homePathForRole, redirectAfterLogin, safeInternalPath, canManageStaff } from './roles';
 
 const admin = { role: 'admin' };
 const employee = { role: 'employee' };
@@ -50,6 +50,20 @@ describe('roles — phân luồng theo vai trò', () => {
   test('không có nơi dở dang thì về trang chủ của vai trò', () => {
     expect(redirectAfterLogin(employee, null)).toBe('/courts');
     expect(redirectAfterLogin(customer, null)).toBe('/my-bookings');
+  });
+
+  // Kế hoạch 68 (S6)
+  test.each(['//evil.com', '/\\evil.com', '/\\/evil.com', 'https://evil.com', 'evil.com', '/x?u=https://evil.com', '/a\nb', '', null, 42])(
+    'đường dẫn lạ %j bị từ chối, về trang mặc định của vai trò', (bad) => {
+      expect(safeInternalPath(bad)).toBeNull();
+      expect(redirectAfterLogin(customer, bad)).toBe('/my-bookings');
+      expect(redirectAfterLogin(admin, bad)).toBe('/dashboard');
+    });
+
+  test('đường dẫn nội bộ hợp lệ giữ nguyên', () => {
+    expect(safeInternalPath('/dat-san')).toBe('/dat-san');
+    expect(safeInternalPath('/thi-dau/giai/12')).toBe('/thi-dau/giai/12');
+    expect(redirectAfterLogin(customer, '/dat-san')).toBe('/dat-san');
   });
 });
 

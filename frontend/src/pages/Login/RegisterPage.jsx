@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { PASSWORD_MIN_LENGTH, PASSWORD_HINT } from '../../utils/passwordRules';
+import { safeInternalPath } from '../../utils/roles';
 
 // Đăng ký bằng số điện thoại. Email để tuỳ chọn — phần lớn khách đặt sân chỉ
 // có số, nhưng ai điền email thì sau này lấy lại mật khẩu được qua thư.
@@ -37,7 +38,7 @@ export default function RegisterPage() {
       });
       // Đăng ký xong là đã đăng nhập — quay lại trang đang dở, không thì sang
       // trang lịch để đặt sân.
-      navigate(from || '/my-bookings', { replace: true });
+      navigate(safeInternalPath(from) || '/my-bookings', { replace: true });
     } catch (err) {
       const detail = err.response?.data?.errors?.[0]?.msg || err.response?.data?.errors?.[0]?.message;
       setError(detail || err.response?.data?.message || err.message || 'Đăng ký không thành công');
