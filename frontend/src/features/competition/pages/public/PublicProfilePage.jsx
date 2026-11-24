@@ -6,6 +6,7 @@ import { Badge } from '../../../../components/UIComponents';
 import { meApi, playersApi } from '../../api/tournaments';
 import { useLiveResource } from '../../hooks/useLiveResource';
 import { headToHeadText } from '../../lib/customer';
+import { canLoadPlayerActivity, loginRedirect } from '../../lib/publicHub';
 import { DISCIPLINE_LABEL } from '../../lib/rating';
 import { fmtDate, gamesText, orgName, teamText } from '../../lib/format';
 import { Card, EmptyState, Notice, Spinner } from '../../components/ui';
@@ -24,17 +25,19 @@ export default function PublicProfilePage() {
   const { id } = useParams();
   const { user } = useAuth();
   const isCustomer = roleOf(user) === 'customer';
+  const withActivity = canLoadPlayerActivity(user);
   const load = useCallback(async () => {
     const opt = (p) => p.catch(() => null);
     const [player, stats, matches, me] = await Promise.all([
       playersApi.publicProfile(id),
-      opt(playersApi.stats(id)),
-      opt(playersApi.matches(id, { limit: 6 })),
+      withActivity ? opt(playersApi.stats(id)) : null,
+      withActivity ? opt(playersApi.matches(id, { limit: 6 })) : null,
       isCustomer ? opt(meApi.get()) : null
     ]);
     const h2h = me && me.id !== id ? await opt(playersApi.headToHead(me.id, id)) : null;
     return { player, stats: stats ? stats.items : [], matches: matches ? matches.items : [], me, h2h };
-  }, [id, isCustomer]);
+  }, [id, isCustomer, withActivity]);
+  const login = loginRedirect(`/players/${id}`);
   const { data, loading, error, reload } = useLiveResource({ load });
 
   return (
@@ -85,6 +88,11 @@ export default function PublicProfilePage() {
                 })}
               </ul>
             </Card>
+          )}
+          {!withActivity && (
+            <p className="text-sm text-slate-600 dark:text-slate-400" data-testid="activity-login-hint">
+              <Link to={login.pathname} state={login.state} className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline">Đăng nhập</Link> để xem thống kê và các trận gần đây.
+            </p>
           )}
         </div>
       )}

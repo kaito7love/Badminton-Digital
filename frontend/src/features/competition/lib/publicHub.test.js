@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vitest';
 import {
   feeAmount, feeFact, parseEntryFee, feeText, formatVnd, dayText, tournamentWhen, sessionWhen, sessionPhase, registrationState, spotsText, fillRatio, myTournamentText,
   ratingRuleText, tournamentFacts, sessionFacts, sessionSpotsText, sessionFillRatio, mySessionText, groupSchedule, scoreText, winnerOf, sortOpenTournaments,
-  tournamentTabs, hubPaths, loginRedirect, branchRef, disciplineLabel, withLive, withLiveList, withLiveBoard, liveMapReducer
+  tournamentTabs, hubPaths, loginRedirect, canLoadPlayerActivity, branchRef, disciplineLabel, withLive, withLiveList, withLiveBoard, liveMapReducer
 } from './publicHub';
 
 // Logic thuần của khu công khai /thi-dau (plan 27, p3).
@@ -219,5 +219,11 @@ describe('trang chủ / điều hướng', () => {
     expect(loginRedirect('/thi-dau/giai/abc')).toEqual({ pathname: '/login', state: { from: { pathname: '/thi-dau/giai/abc' } } });
     expect(branchRef(3)).toBe('bd:branch:3');
     expect(branchRef('')).toBe('');
+  });
+  test('hồ sơ công khai: chỉ tải thống kê/trận khi đã đăng nhập (khách vãng lai sẽ nhận 401)', () => {
+    expect(canLoadPlayerActivity(null)).toBe(false);
+    expect(canLoadPlayerActivity(undefined)).toBe(false);
+    expect(canLoadPlayerActivity({ id: 5, role: { name: 'customer' } })).toBe(true);
+    expect(canLoadPlayerActivity({ id: 1, role: { name: 'admin' } })).toBe(true);
   });
 });

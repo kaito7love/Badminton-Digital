@@ -2,6 +2,8 @@ import { promptDialog } from '../../utils/confirmDialog';
 import React, { useEffect, useRef, useState } from 'react';
 import { courtService, publicService } from '../../services/apiServices';
 import { useBranch } from '../../contexts/BranchContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { isLayoutDirty, layoutSnapshot, resolveLayoutBranch } from './courtLayoutState';
 
 const COURT_W = 180;
 const COURT_H = 105;
@@ -30,8 +32,11 @@ const ZONE_STYLES = {
 };
 
 export default function CourtLayoutPage() {
-  const { selectedBranchId, branches } = useBranch() || {};
-  const branch = branches?.find((b) => String(b.id) === String(selectedBranchId));
+  const { isAdmin, selectedBranchId, branches } = useBranch() || {};
+  const { user } = useAuth() || {};
+  // Quản lý chi nhánh không có `selectedBranchId` (chỉ admin có bộ chuyển) —
+  // trước đây trang kẹt mãi ở "Đang tải sơ đồ" với họ (báo cáo 64, T1).
+  const { branchId, branchName } = resolveLayoutBranch({ isAdmin, selectedBranchId, branches, user });
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -50,24 +55,29 @@ export default function CourtLayoutPage() {
   const canvasWrapRef = useRef(null);
   const [scale, setScale] = useState(1);
 
-  const dirty = JSON.stringify({ canvas, courts, zones }) !== savedSnapshotRef.current;
+  // Chưa tải xong thì bản chụp rỗng → không tính là "chưa lưu" (không hỏi "Rời trang?" giả).
+  const dirty = isLayoutDirty({ canvas, courts, zones }, savedSnapshotRef.current);
 
   // Tải sơ đồ hiện có (file tĩnh, cùng nguồn với sơ đồ khách hàng đang xem) +
   // danh sách sân thật của chi nhánh — mỗi lần đổi chi nhánh (admin) tải lại.
   useEffect(() => {
-    if (!selectedBranchId) return undefined;
+    if (!branchId) {
+      setLoading(false);
+      return undefined;
+    }
     let cancelled = false;
     setLoading(true);
     setLoadError(null);
     setSelected(null);
-    Promise.all([publicService.getBranchLayout(selectedBranchId), courtService.getAllCourts()])
+    savedSnapshotRef.current = '';
+    Promise.all([publicService.getBranchLayout(branchId), courtService.getAllCourts()])
       .then(([layout, courtsRes]) => {
         if (cancelled) return;
         const initial = layout || { canvas: DEFAULT_CANVAS, courts: [], zones: [] };
         setCanvas(initial.canvas);
         setCourts(initial.courts);
         setZones(initial.zones);
-        savedSnapshotRef.current = JSON.stringify({ canvas: initial.canvas, courts: initial.courts, zones: initial.zones });
+        savedSnapshotRef.current = layoutSnapshot(initial);
         setRealCourts(courtsRes.data?.data || []);
       })
       .catch(() => {
@@ -79,7 +89,7 @@ export default function CourtLayoutPage() {
     return () => {
       cancelled = true;
     };
-  }, [selectedBranchId]);
+  }, [branchId]);
 
   // Thu nhỏ sơ đồ vừa khít bề ngang khung chứa — không bao giờ hiện thanh
   // trượt ngang, kể cả khi canvas rộng hơn màn hình. Không phóng to quá 1
@@ -133,7 +143,7 @@ export default function CourtLayoutPage() {
     const payload = { canvas, courts, zones };
     try {
       await courtService.updateLayout(payload);
-      savedSnapshotRef.current = JSON.stringify(payload);
+      savedSnapshotRef.current = layoutSnapshot(payload);
       setSaveMessage('Đã lưu ✓');
       setTimeout(() => setSaveMessage(''), 2500);
     } catch (err) {
@@ -307,6 +317,7 @@ export default function CourtLayoutPage() {
 
   const availableToAdd = realCourts.filter((c) => !courts.some((lc) => lc.courtName === c.name));
 
+  if (!branchId) return <div className="p-8 text-amber-700 dark:text-amber-300">Tài khoản chưa gắn chi nhánh nào — không có sơ đồ để sửa.</div>;
   if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải sơ đồ...</div>;
   if (loadError) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {loadError}</div>;
 
@@ -318,7 +329,7 @@ export default function CourtLayoutPage() {
             Court Floor Plan Editor
           </p>
           <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 mt-1">
-            Sơ đồ mặt bằng — {branch?.name || '…'}
+            Sơ đồ mặt bằng — {branchName || '…'}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Kéo để di chuyển, kéo ô góc để đổi kích thước khu vực. Khách hàng ở trang chủ sẽ thấy thay đổi ngay sau khi lưu.
