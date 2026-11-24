@@ -9,6 +9,13 @@ body {
   box-sizing: border-box;
 }
 
+/* Báo cho trình duyệt biết đang ở chế độ tối, để phần nó tự vẽ (danh sách thả xuống của <select>, lịch của ô ngày,
+   thanh cuộn) cũng tối theo. Thiếu dòng này thì popup của <select> vẫn nền trắng trong khi chữ option kế thừa màu
+   sáng của ô → gần như không đọc được (kế hoạch 67). `.kinetic-light` tự đặt lại `color-scheme: light`. */
+html.dark {
+  color-scheme: dark;
+}
+
 /* Thanh tiến trình khi đang tải mã trang mới (RouteProgressBar, kế hoạch 66) — chạy ngang không xác định độ dài. */
 @keyframes route-progress-slide {
   from { transform: translateX(-100%); }
