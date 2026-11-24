@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { activityLogService } from '../../services/apiServices';
 import { formatDateTime } from '../../utils/datetime';
 import { useBranch } from '../../contexts/BranchContext';
@@ -29,7 +30,8 @@ function SkeletonRow({ cols }) {
 // ─── Detail Modal (oldValues/newValues) ────────────────────────────────────────
 function LogDetailModal({ log, onClose }) {
   if (!log) return null;
-  return (
+  // Vẽ thẳng vào <body> (kế hoạch 67) — cùng lý do với ngăn chi tiết ở AuditPage.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div
         className="w-full max-w-2xl max-h-[80vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-6 space-y-4"
@@ -69,7 +71,8 @@ function LogDetailModal({ log, onClose }) {
           <p className="text-sm text-slate-400 dark:text-slate-600 italic">Không có dữ liệu chi tiết cho hành động này.</p>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

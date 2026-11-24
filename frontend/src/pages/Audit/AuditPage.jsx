@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { auditService } from '../../services/apiServices';
 import { formatDateTime } from '../../utils/datetime';
 import InlineNotice from '../../components/InlineNotice';
@@ -43,7 +44,9 @@ function Detail({ id, onClose, onOpenRequest }) {
 
   const entry = state.data?.entry;
   const rows = entry ? diffEntries(entry.oldValues, entry.newValues) : [];
-  return (
+  // Vẽ thẳng vào <body>, không vẽ trong vùng nội dung của SidebarLayout (kế hoạch 67): khung `h-screen` của layout có thể
+  // bị cuộn (scrollIntoView, focus) và khi đó lớp phủ lệch xuống, để hở một dải không bị làm tối ở trên cùng.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex justify-end bg-black/50" onClick={onClose}>
       <aside
         className="h-full w-full max-w-xl overflow-y-auto border-l border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
@@ -105,7 +108,8 @@ function Detail({ id, onClose, onOpenRequest }) {
           </div>
         )}
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }
 
