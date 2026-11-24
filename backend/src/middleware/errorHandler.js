@@ -17,6 +17,14 @@ const toFieldErrors = (err) =>
   }));
 
 const classifyError = (err) => {
+  // Kế hoạch 68 (S5): lỗi của body-parser mang `status` nên sẽ rơi vào nhánh "trả nguyên văn" bên dưới — nhưng câu báo
+  // của trình phân tích JSON là chi tiết nội bộ (vị trí ký tự, đoạn đầu body). Trả câu chung, giữ mã.
+  if (err.type === 'entity.parse.failed') {
+    return { statusCode: 400, message: 'Dữ liệu gửi lên không đúng định dạng JSON.', errors: null };
+  }
+  if (err.type === 'entity.too.large') {
+    return { statusCode: 413, message: 'Dữ liệu gửi lên quá lớn.', errors: null };
+  }
   // Lỗi có statusCode/status là service tự throw có chủ đích (validation,
   // not found, forbidden...) — message của nó luôn an toàn để trả nguyên văn.
   if (err.statusCode || err.status) {

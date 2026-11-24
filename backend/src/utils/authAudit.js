@@ -33,6 +33,23 @@ const loginFailed = async (req, identifier, error) => {
   });
 };
 
+// Kế hoạch 68 (S1): một tài khoản bị chặn đăng nhập vì quá nhiều lần sai. Mỗi tài khoản chỉ ghi một dòng cho mỗi lần
+// bị chặn (cửa sổ 30 phút), dù kẻ dò còn gửi tiếp bao nhiêu yêu cầu. Định danh được che như auth.login_failed.
+const shouldLogThrottle = createThrottle({ windowMs: 30 * 60 * 1000 });
+
+const accountThrottled = (req, accountKey, identifier) => {
+  if (!shouldLogThrottle(String(accountKey))) return Promise.resolve(null);
+  return AuditService.recordSafe({
+    actor: null,
+    action: 'auth.account_throttled',
+    targetType: 'user',
+    targetId: null,
+    newValues: { identifier: maskIdentifier(identifier) },
+    requestId: req.requestId,
+    outcome: 'failure'
+  });
+};
+
 const simple = (req, action, userId, newValues = null) => AuditService.recordSafe({
   actor: req.user || (userId ? { id: userId } : null),
   action,
@@ -42,4 +59,4 @@ const simple = (req, action, userId, newValues = null) => AuditService.recordSaf
   requestId: req.requestId
 });
 
-module.exports = { loginSucceeded, loginFailed, simple };
+module.exports = { loginSucceeded, loginFailed, accountThrottled, simple };

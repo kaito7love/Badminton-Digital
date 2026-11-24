@@ -58,12 +58,27 @@ export const isStaffPath = (pathname) =>
   STAFF_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 /**
+ * Kế hoạch 68 (S6): chỉ nhận đường dẫn NỘI BỘ làm đích chuyển hướng. Hiện `from` chỉ đến từ `location.state` (không
+ * lấy từ URL) nên chưa khai thác được — hàm này giữ cho điều đó đúng cả khi sau này có ai đưa `?from=` lên URL.
+ * Từ chối `//evil.com` và `/\evil.com` (trình duyệt hiểu là địa chỉ khác máy chủ), mọi chuỗi có `\`, `://` hay
+ * ký tự điều khiển. Sai → null (người gọi rơi về trang mặc định).
+ */
+export const safeInternalPath = (value) => {
+  if (typeof value !== 'string' || value === '') return null;
+  if (!value.startsWith('/') || value.startsWith('//')) return null;
+  // eslint-disable-next-line no-control-regex
+  if (value.includes('\\') || value.includes('://') || /[\u0000-\u001f\u007f]/.test(value)) return null;
+  return value;
+};
+
+/**
  * Đăng nhập xong thì về đâu. Ưu tiên nơi người dùng đang dở việc (`from`), trừ
  * khi đó là màn hình họ không có quyền vào — lúc đó mới rơi về trang chủ của
  * vai trò. Khách bị hỏi đăng nhập giữa chừng khi đang đặt sân phải quay lại
  * đúng trang chủ để đặt nốt, chứ không bị đá sang chỗ khác.
  */
 export const redirectAfterLogin = (user, from) => {
+  from = safeInternalPath(from);
   if (!from) return homePathForRole(user);
   if (!isStaff(user) && isStaffPath(from)) return homePathForRole(user);
   return from;

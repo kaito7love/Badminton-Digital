@@ -49,6 +49,10 @@ const JWT_ACCESS_EXPIRES = process.env.JWT_ACCESS_EXPIRES || '15m';
 const JWT_REFRESH_EXPIRES = process.env.JWT_REFRESH_EXPIRES || '7d';
 const JWT_RESET_EXPIRES = process.env.JWT_RESET_EXPIRES || '15m';
 
+// Kế hoạch 68 (S3): mọi token của app đều ký HS256 (mặc định của jwt.sign). Ghim lúc kiểm để thư viện không bao giờ
+// nhận thuật toán khác do chính token tự khai trong header (alg: none, HS512, hay RS/ES với secret bị coi là khoá công khai).
+const VERIFY_OPTIONS = Object.freeze({ algorithms: ['HS256'] });
+
 // Secret của reset token gắn với passwordHash hiện tại: đổi mật khẩu xong là
 // mọi token cũ tự hết hiệu lực, nên link reset chỉ dùng được đúng một lần.
 const resetTokenSecret = (user) => {
@@ -91,11 +95,11 @@ const generateRefreshToken = (user, sid) => {
 };
 
 const verifyAccessToken = (token) => {
-  return jwt.verify(token, JWT_ACCESS_SECRET);
+  return jwt.verify(token, JWT_ACCESS_SECRET, VERIFY_OPTIONS);
 };
 
 const verifyRefreshToken = (token) => {
-  return jwt.verify(token, JWT_REFRESH_SECRET);
+  return jwt.verify(token, JWT_REFRESH_SECRET, VERIFY_OPTIONS);
 };
 
 // DB chỉ giữ sha256 của refresh token: bản dump DB hay backup lọt ra ngoài không
@@ -129,7 +133,7 @@ const decodeResetToken = (token) => {
 };
 
 const verifyResetToken = (token, user) => {
-  return jwt.verify(token, resetTokenSecret(user));
+  return jwt.verify(token, resetTokenSecret(user), VERIFY_OPTIONS);
 };
 
 module.exports = {
