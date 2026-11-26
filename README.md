@@ -207,13 +207,14 @@ Chạy backend rồi mở **<http://localhost:5000/api-docs>**: Swagger UI cho *
 | Frontend (Vitest) | `npm --prefix frontend test -- --run` | |
 | Dịch vụ thi đấu (Jest) | `npm --prefix services/competition-service test` | Chạy trên MySQL thật, xem lưu ý bên dưới |
 | API (Newman) | `npx newman run postman/badminton_api_collection.json -e postman/badminton_local.postman_environment.json` | Cần backend chạy ở `localhost:5000`; mặc định chỉ chạy request đọc |
+| E2E (Playwright) | `npm --prefix e2e test` | 6 luồng chính × laptop + điện thoại; cần server giống bản Render chạy sẵn trên DB thử, xem [`e2e/README.md`](e2e/README.md) |
 | Chịu tải (k6) | `k6 run k6/smoke.js` · `load_test.js` · `spike_test.js` | Cần [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/); smoke ~2 giây, load ~5 phút (100 VU), spike ~2 phút (200 VU) |
 
 **Lưu ý với bộ test dịch vụ thi đấu:** bộ integration tự dựng rồi xoá database `competition_service_test` và dùng chung nó, nên phải chạy bằng `npm test` (tuần tự, `--runInBand`), không gọi `npx jest` song song. Bộ này ghi rất nhiều vào MySQL nên mất từ vài phút đến khoảng 20 phút tuỳ tốc độ ổ đĩa.
 
 Newman và `k6/load_test.js` mặc định **chỉ đọc**. Xem README của từng thư mục để bật nhóm ghi và các cảnh báo khi đo (rate limit đăng nhập, cache CSDL lạnh).
 
-**CI** (`.github/workflows/ci.yml`, chạy mỗi lần push và PR) gồm năm job: test backend, **tầng bảo mật backend trên MySQL** (migrate + seed DB mới rồi chạy `test:security`), test dịch vụ thi đấu (kèm `check-boundaries`, trên MySQL), build các image Docker, test và build frontend.
+**CI** (`.github/workflows/ci.yml`, chạy mỗi lần push và PR) gồm sáu job: test backend, **tầng bảo mật backend trên MySQL** (migrate + seed DB mới rồi chạy `test:security`), test dịch vụ thi đấu (kèm `check-boundaries`, trên MySQL), build các image Docker, test và build frontend, và **E2E Playwright** (6 luồng chính trên app giống bản Render; đang ở chế độ chỉ cảnh báo, job đỏ không làm cả lần chạy đỏ).
 
 **Coverage** — mỗi job test in bảng coverage vào trang tóm tắt của lần chạy. Coverage được tính trên **mọi** file trong `src/`, kể cả file chưa có test, và không đặt ngưỡng chặn. Số đo ngày 26/11/2026:
 

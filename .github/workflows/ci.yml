@@ -134,6 +134,84 @@ jobs:
           docker compose config -q
           docker compose --profile competition config -q
 
+  # Kế hoạch 70 (P2): E2E Playwright cho 6 luồng chính, laptop + điện thoại, trên app giống bản Render (backend phục vụ
+  # luôn bản build frontend, một origin, MySQL vừa migrate + seed). CHỈ CẢNH BÁO trong giai đoạn đầu (chủ dự án chọn):
+  # job đỏ không làm cả lần chạy CI đỏ; bỏ `continue-on-error` khi đã chạy ổn định vài tuần.
+  e2e:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: bd_e2e_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: root
+      E2E_BASE_URL: http://127.0.0.1:5180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Sinh JWT secret dùng một lần
+        run: |
+          echo "JWT_ACCESS_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
+          echo "JWT_REFRESH_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
+      - name: Backend — cài, migrate, seed dữ liệu mẫu
+        working-directory: backend
+        env:
+          NODE_ENV: test
+          DB_NAME_TEST: bd_e2e_test
+        run: |
+          npm ci
+          npx sequelize-cli db:migrate
+          npx sequelize-cli db:seed:all
+      - name: Frontend — build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Playwright + Chromium
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      # TRUST_PROXY_HOPS=1: mỗi thiết bị trong test mang IP riêng qua X-Forwarded-For (xem e2e/tests/fixtures.js).
+      - name: Chạy server giống bản Render
+        working-directory: backend
+        env:
+          NODE_ENV: production
+          DB_NAME: bd_e2e_test
+          PORT: 5180
+          TRUST_PROXY_HOPS: 1
+          LOG_LEVEL: warn
+        run: |
+          FRONTEND_DIST_DIR="$GITHUB_WORKSPACE/frontend/dist" nohup node src/server.js > ../e2e/server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:5180/health && exit 0; sleep 1; done
+          cat ../e2e/server.log; exit 1
+      - name: Chạy E2E
+        working-directory: e2e
+        run: npx playwright test
+      - name: Lưu báo cáo, trace và log server khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+            e2e/server.log
+          retention-days: 7
+
   frontend-build:
     runs-on: ubuntu-latest
     defaults:
