@@ -1,7 +1,7 @@
 # Kế hoạch 71 — Sửa 4 phát hiện E1–E4 từ E2E (kế hoạch 70 · P2)
 
 Nhánh kế hoạch: `docs/ke-hoach-71-sua-e1-e4`, cắt từ backup @ `07401ac`. Chưa merge, chưa push.
-Trạng thái: **chờ bạn duyệt** (và trả lời Q1–Q3).
+Trạng thái: **chờ bạn duyệt.** Q1–Q3 đã có câu trả lời (26/11), xem cuối file.
 
 Nguồn: báo cáo `70-ket-qua-p2-e2e.md` §4. Bốn lỗi đều nằm ở giao diện. Chỉ E3 cần thêm một chút backend.
 
@@ -48,10 +48,12 @@ Làm các lỗi nhỏ trước để bộ E2E bớt dần chỗ đi vòng. Nhán
 - Chú thích ngay trên đó ghi "mobile đã có 2 mục này trong bottom sheet riêng". Thực tế ngăn "Thêm" chỉ có khối tài khoản.
 - Trên điện thoại admin còn **không biết mình đang xem chi nhánh nào**.
 
-**Đề xuất (Q1):**
-- Đưa ô chọn chi nhánh vào ngăn "Thêm", ở **đầu ngăn**, phía trên menu.
-- Ô chọn chi nhánh trên desktop và trong ngăn dùng chung một component `BranchSelect`, có `aria-label="Chi nhánh đang xem"`.
-- Chọn xong thì đóng ngăn, để admin thấy ngay số liệu đổi.
+**Cách sửa (Q1 → thanh trên cùng luôn hiện):**
+- Dưới 768 px, admin có một **thanh mỏng dính ở đầu màn hình** (`sticky top-0`, cao khoảng 44 px) trên mọi trang quản trị. Thanh hiện 🏬 và ô chọn chi nhánh đang xem, đổi được ngay mà không cần mở menu.
+- Chỉ `admin` mới thấy thanh này: `branch_manager` và `employee` bị khoá vào chi nhánh của mình nên không có gì để đổi, và không mất chỗ trên màn hình.
+- Ô chọn trên desktop và trên thanh dùng chung một component `BranchSelect`, có `aria-label="Chi nhánh đang xem"`.
+- Sửa lại chú thích sai ở `SidebarLayout.jsx`.
+- Kiểm các trang có phần tử `sticky`/`fixed` riêng (ví dụ thanh lọc), để không bị thanh mới che mất.
 
 **Kiểm:**
 - E2E luồng 4 bỏ dấu `test.fail` trên điện thoại. Test phải xanh thật ở cả 2 cỡ màn hình.
@@ -65,7 +67,7 @@ Làm các lỗi nhỏ trước để bộ E2E bớt dần chỗ đi vòng. Nhán
 - API chốt đơn đã có: `POST /sales-orders/:id/checkout` (E2E đang gọi thẳng).
 - Thêm một lỗ hổng: **nhân viên cũng không huỷ được đơn online**. `SalesOrderService.cancelOrder` chỉ nhận `channel: 'pos'`, và chỉ khách tự huỷ được qua `/my-orders/:id/cancel`. Đơn tiền mặt không có hạn, nên khách không tới lấy thì hàng bị giữ trong kho mãi.
 
-**Đề xuất (Q2):**
+**Cách làm (Q2 → tab "Đơn online" trong `/retail`):**
 - Thêm tab **"Đơn online"** trong `/retail` (đúng nơi thông báo dẫn tới), tab này hiện cho mọi nhân viên.
 - Tab liệt kê các đơn online đang mở của chi nhánh: mã đơn, giờ đặt, tên + SĐT liên hệ, ghi chú, các dòng hàng, tổng tiền (đã trừ voucher), cách trả tiền.
 - Đơn **tiền mặt** có nút **"Khách đã nhận – thu tiền"**. Bấm thì mở hộp xác nhận rồi gọi checkout `cash`, sau đó hiện số hoá đơn.
@@ -73,10 +75,10 @@ Làm các lỗi nhỏ trước để bộ E2E bớt dần chỗ đi vòng. Nhán
 - Danh sách tải lại khi có thông báo đơn mới (bus SSE đang có) và khi bấm làm mới.
 - Không có giảm giá tay ở tab này. Voucher khách đã áp thì giữ nguyên.
 
-**Đề xuất (Q3):**
+**Cách làm (Q3 → có huỷ, có báo khách):**
 - Thêm nút **"Huỷ đơn"** cho đơn online đang mở (cả tiền mặt lẫn chuyển khoản chưa trả). Bấm thì hỏi lý do (bắt buộc), sau đó trả hàng về kho.
 - Backend: `SalesOrderService.cancelOrder` nhận thêm `channel: 'online'` khi đơn chưa có thanh toán `paid`. Hàm dùng lại `OnlineOrderService._releaseOrder` và giữ chỗ voucher được trả lại như lúc khách tự huỷ. Ghi audit `sales_order.cancelled` kèm lý do.
-- Khách có tài khoản nhận một dòng trong `customer_notifications` ("Đơn #N đã bị huỷ tại quầy"). Phần này hỏi riêng, mặc định là **có**.
+- Khách có tài khoản nhận một dòng trong `customer_notifications` ("Đơn #N đã bị huỷ tại quầy").
 
 **Kiểm:**
 - Unit/security cho phần backend mới:
@@ -101,7 +103,7 @@ Làm các lỗi nhỏ trước để bộ E2E bớt dần chỗ đi vòng. Nhán
 - Đổi giao diện chung của ngăn "Thêm" ngoài việc thêm ô chi nhánh.
 - Cập nhật `CLAUDE.md` / `00-tien-do.md` (chờ bạn cho phép).
 
-## Câu hỏi
-- **Q1 (E1):** Đặt ô chọn chi nhánh ở đầu ngăn "Thêm" có được không, hay bạn muốn nó luôn hiện trên một thanh trên cùng của điện thoại?
-- **Q2 (E3):** Tab "Đơn online" mới trong `/retail`, hay thêm nút ngay trong Lịch sử › Bán lẻ?
-- **Q3 (E3):** Có cho nhân viên huỷ đơn online (kèm lý do, trả hàng về kho) không? Nếu có, có báo cho khách không?
+## Câu trả lời (26/11)
+- **Q1 (E1):** Dùng thanh trên cùng luôn hiện, không đặt trong ngăn "Thêm".
+- **Q2 (E3):** Tab "Đơn online" mới trong `/retail`.
+- **Q3 (E3):** Có cho nhân viên huỷ (bắt buộc ghi lý do, trả hàng về kho) và báo cho khách.
