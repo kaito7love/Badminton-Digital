@@ -23,7 +23,53 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run lint
-      - run: npm test
+      # Kế hoạch 70 (P3): đo coverage trên mọi file src/ (cấu hình trong package.json), chỉ báo số, không chặn.
+      - run: npm test -- --coverage
+      - name: Tóm tắt coverage
+        if: always()
+        run: node ../.github/scripts/coverage-summary.js "backend · npm test (unit)" coverage/coverage-summary.json
+
+  # Kế hoạch 70 (P3): tầng kiểm thử bảo mật cần DB (tests-security/: IDOR, chéo chi nhánh, phiên, limiter, VNPay…).
+  # DB MySQL riêng, migrate + seed từ đầu mỗi lần; tên DB phải có chữ "test" (tests-security/env.js từ chối nếu không).
+  backend-security:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: bd_ci_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      NODE_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME_TEST: bd_ci_test
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      # Server từ chối khởi động khi thiếu secret hoặc hai secret trùng nhau — sinh ngẫu nhiên cho mỗi lần chạy.
+      - name: Sinh JWT secret dùng một lần
+        run: |
+          echo "JWT_ACCESS_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
+          echo "JWT_REFRESH_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npx sequelize-cli db:migrate
+      - run: npx sequelize-cli db:seed:all
+      - run: npm run test:security -- --coverage
+      - name: Tóm tắt coverage
+        if: always()
+        run: node ../.github/scripts/coverage-summary.js "backend · test:security (app thật + MySQL)" coverage-security/coverage-summary.json
 
   # Service độc lập — CI riêng, DB MySQL riêng (không đụng backend/).
   competition-service:
@@ -100,5 +146,9 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run lint
-      - run: npm test -- --run
+      # Kế hoạch 70 (P3): coverage trên mọi file src/ (cấu hình trong vite.config.js), chỉ báo số, không chặn.
+      - run: npm test -- --run --coverage
+      - name: Tóm tắt coverage
+        if: always()
+        run: node ../.github/scripts/coverage-summary.js "frontend · Vitest" coverage/coverage-summary.json
       - run: npm run build

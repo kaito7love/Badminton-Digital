@@ -6,5 +6,9 @@ module.exports = {
   testMatch: ['**/*.security.test.js'],
   setupFiles: ['<rootDir>/env.js'],
   testTimeout: 60000,
-  maxWorkers: 1
+  maxWorkers: 1,
+  // Kế hoạch 70 (P3): CI chạy tầng này với --coverage (đi qua app thật + DB) — cùng phạm vi file với npm test.
+  collectCoverageFrom: ['../src/**/*.js', '!../src/migrations/**', '!../src/seeders/**', '!../src/docs/**'],
+  coverageDirectory: '../coverage-security',
+  coverageReporters: ['text-summary', 'json-summary']
 };
