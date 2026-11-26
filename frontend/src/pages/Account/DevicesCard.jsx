@@ -7,8 +7,9 @@ import { lastSeenText, orderSessions, otherSessionsCount } from './devicesView';
 /**
  * Thiết bị đang đăng nhập bằng tài khoản này (kế hoạch 55, M1): khách tự nhận ra thiết bị lạ và đăng xuất nó.
  * Server chỉ trả phiên của chính khách; IP đã che bớt.
+ * `refreshKey` đổi (vd. sau khi đổi mật khẩu ở thẻ bên cạnh) thì tải lại danh sách.
  */
-export default function DevicesCard() {
+export default function DevicesCard({ refreshKey = 0 }) {
   const [sessions, setSessions] = useState(null);
   const [busy, setBusy] = useState(null); // id đang đăng xuất, hoặc 'others'
   const [status, setStatus] = useState(null);
@@ -22,7 +23,7 @@ export default function DevicesCard() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, refreshKey]);
 
   const revoke = async (session) => {
     setBusy(session.id);

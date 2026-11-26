@@ -60,7 +60,7 @@ function StatTile({ label, value, hint }) {
   );
 }
 
-function ChangePasswordCard() {
+function ChangePasswordCard({ onChanged }) {
   const [form, setForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
   const [status, setStatus] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -84,6 +84,8 @@ function ChangePasswordCard() {
       storeSessionTokens(res.data?.data);
       setForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
       setStatus({ type: 'success', message: 'Đã đổi mật khẩu.' });
+      // Server vừa xoá mọi phiên khác — báo cho thẻ thiết bị tải lại (kế hoạch 71 · E2).
+      onChanged?.();
     } catch (err) {
       setStatus({ type: 'error', message: serverMessage(err, 'Đổi mật khẩu không thành công.') });
     } finally {
@@ -163,6 +165,8 @@ export default function AccountPage() {
   const customerId = user?.customer?.id;
 
   const [history, setHistory] = useState(null);
+  // Tăng sau mỗi lần đổi mật khẩu để DevicesCard tải lại danh sách (các thiết bị khác vừa bị đăng xuất).
+  const [devicesVersion, setDevicesVersion] = useState(0);
   const [loading, setLoading] = useState(Boolean(customerId));
   const [error, setError] = useState(null);
 
@@ -327,11 +331,11 @@ export default function AccountPage() {
       </section>
 
       <div className="mt-6">
-        <ChangePasswordCard />
+        <ChangePasswordCard onChanged={() => setDevicesVersion((v) => v + 1)} />
       </div>
 
       <div className="mt-6">
-        <DevicesCard />
+        <DevicesCard refreshKey={devicesVersion} />
       </div>
     </CustomerLayout>
   );
