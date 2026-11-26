@@ -15,6 +15,7 @@ test('quản lý chi nhánh không vào được chi nhánh khác', async ({ pag
   const courts = page.getByRole('main').getByRole('heading', { level: 3, name: /^Sân / });
   await expect(courts).toHaveCount(3);
   await expect(page.getByRole('option', { name: 'Chi nhánh chính' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Chi nhánh đang xem' })).toHaveCount(0);
 
   // Trang chỉ dành cho admin: bị đẩy ra.
   await page.goto('/settings');

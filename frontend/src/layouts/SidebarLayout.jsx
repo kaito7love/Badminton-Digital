@@ -9,6 +9,7 @@ import { roleOf } from '../utils/roles';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { scheduleAdminPrefetch } from '../routes/adminPrefetch';
 import BrandMark from '../components/BrandMark';
+import { BranchSwitcherPill, MobileBranchBar } from '../components/BranchSelect';
 import InboxBell from '../components/inbox/InboxBell';
 import useInbox from '../components/inbox/useInbox';
 
@@ -320,38 +321,36 @@ export default function SidebarLayout() {
           </div>
         </aside>
 
-        {/* MAIN CONTENT AREA */}
-        <main className="content-scroll flex-1 min-w-0 overflow-y-auto p-6 pb-24 md:pb-10 md:p-10">
-          {/* Chi nhánh + tài khoản dời từ chân sidebar lên đây — góc trên
-              bên phải luôn thấy được bất kể sidebar đang thu gọn hay không.
-              Từng đổi sang position:absolute để nằm cùng hàng với tiêu đề
-              trang, nhưng user xem thực tế rồi chọn giữ lại kiểu tách hàng
-              riêng như này — dễ nhìn hơn, không đè lên tiêu đề trang nào có
-              hàng tiêu đề dài. Chỉ hiện ở desktop, mobile đã có 2 mục này
-              trong bottom sheet riêng. */}
-          <div className="mb-6 hidden md:flex flex-wrap items-center justify-end gap-3">
-            {canSwitchBranch && branches?.length > 0 && (
-              <div className="flex items-center gap-2 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-3.5 py-2">
-                <span className="text-xs">🏬</span>
-                <select
-                  value={selectedBranchId || ''}
-                  onChange={(e) => selectBranch(Number(e.target.value))}
-                  className="bg-transparent text-xs font-semibold text-sky-700 dark:text-sky-200 focus:outline-none"
-                >
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id} className="text-slate-900">{b.name}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-            {accountBlock}
-          </div>
-          <ErrorBoundary fullScreen={false}>
-            <Suspense fallback={<RouteLoadingFallback />}>
-              <Outlet />
-            </Suspense>
-          </ErrorBoundary>
-        </main>
+        {/* Cột nội dung: (điện thoại) thanh chi nhánh không cuộn + vùng main tự cuộn bên dưới. */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Điện thoại: admin đổi chi nhánh ở thanh luôn hiện trên cùng (kế hoạch 71 · E1). Thanh nằm ngoài
+              vùng cuộn nên không che phần tử sticky nào của trang. */}
+          {canSwitchBranch && (
+            <MobileBranchBar branches={branches} value={selectedBranchId} onSelect={selectBranch} />
+          )}
+
+          {/* MAIN CONTENT AREA */}
+          <main className="content-scroll flex-1 min-w-0 min-h-0 overflow-y-auto p-6 pb-24 md:pb-10 md:p-10">
+            {/* Chi nhánh + tài khoản dời từ chân sidebar lên đây — góc trên
+                bên phải luôn thấy được bất kể sidebar đang thu gọn hay không.
+                Từng đổi sang position:absolute để nằm cùng hàng với tiêu đề
+                trang, nhưng user xem thực tế rồi chọn giữ lại kiểu tách hàng
+                riêng như này — dễ nhìn hơn, không đè lên tiêu đề trang nào có
+                hàng tiêu đề dài. Chỉ hiện ở desktop: trên điện thoại chi nhánh
+                nằm ở MobileBranchBar phía trên, tài khoản trong ngăn "Thêm". */}
+            <div className="mb-6 hidden md:flex flex-wrap items-center justify-end gap-3">
+              {canSwitchBranch && (
+                <BranchSwitcherPill branches={branches} value={selectedBranchId} onSelect={selectBranch} />
+              )}
+              {accountBlock}
+            </div>
+            <ErrorBoundary fullScreen={false}>
+              <Suspense fallback={<RouteLoadingFallback />}>
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
+          </main>
+        </div>
       </div>
 
       {/* MOBILE BOTTOM NAV BAR — chỉ vài mục hay dùng nhất + nút "Thêm" mở
