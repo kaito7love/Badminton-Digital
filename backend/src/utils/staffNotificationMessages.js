@@ -29,11 +29,11 @@ const buildStaffNotification = (log, ctx = {}) => {
     case 'booking.expired':
       return { title: 'Lịch chờ duyệt tự huỷ', body: `${slot()} đã bị huỷ vì quá hạn chờ xác nhận.`, link: '/bookings' };
     case 'sales_order.placed_online':
-      return { title: 'Đơn hàng online mới', body: `${orderRef} vừa được đặt${money(nv.total) ? `, tổng ${money(nv.total)}` : ''}.`, link: '/retail' };
+      return { title: 'Đơn hàng online mới', body: `${orderRef} vừa được đặt${money(nv.total) ? `, tổng ${money(nv.total)}` : ''}.`, link: '/retail?tab=online' };
     case 'sales_order.cancelled_by_customer':
-      return { title: 'Khách huỷ đơn hàng', body: `${orderRef} đã được khách huỷ.`, link: '/retail' };
+      return { title: 'Khách huỷ đơn hàng', body: `${orderRef} đã được khách huỷ.`, link: '/retail?tab=online' };
     case 'sales_order.expired_unpaid':
-      return { title: 'Đơn quá hạn thanh toán', body: `${orderRef} bị huỷ vì chưa chuyển khoản kịp.`, link: '/retail' };
+      return { title: 'Đơn quá hạn thanh toán', body: `${orderRef} bị huỷ vì chưa chuyển khoản kịp.`, link: '/retail?tab=online' };
     case 'payment.webhook_confirmed':
       return { title: 'Đã nhận chuyển khoản', body: 'Một khoản chuyển khoản vừa được xác nhận tự động.', link: '/retail' };
     case 'invoice.voided':

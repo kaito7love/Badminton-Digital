@@ -60,7 +60,7 @@ export default function NotificationsPage() {
           THÔNG <span className="text-gradient-nike">BÁO</span>
         </>
       }
-      subtitle="Cập nhật về lịch đặt sân của bạn: được xác nhận, bị huỷ hoặc đổi giờ."
+      subtitle="Cập nhật về lịch đặt sân (được xác nhận, bị huỷ, đổi giờ) và đơn hàng của bạn."
       action={
         state.unreadCount > 0 ? (
           <button type="button" onClick={markAll} className="btn-nike-bolt text-xs">

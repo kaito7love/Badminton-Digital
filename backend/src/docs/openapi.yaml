@@ -2594,8 +2594,22 @@ paths:
         - '14 · Sales Orders (POS bán lẻ tại quầy)'
       summary: 'Danh sách đơn bán lẻ'
       operationId: get_sales_orders
-      description: ""
+      description: 'Lịch sử đơn bán lẻ của chi nhánh (phân trang, lọc ngày from/to). Lọc thêm theo kênh (`channel`) và trạng thái (`status`); giá trị ngoài danh sách → 400.'
       parameters:
+        -
+          name: channel
+          in: query
+          required: false
+          schema:
+            type: string
+          example: online
+        -
+          name: status
+          in: query
+          required: false
+          schema:
+            type: string
+          example: open
         -
           name: X-Branch-Id
           in: header
@@ -2851,7 +2865,7 @@ paths:
         - '14 · Sales Orders (POS bán lẻ tại quầy)'
       summary: 'Huỷ đơn bán lẻ'
       operationId: post_sales_orders_id_cancel
-      description: 'Huỷ đơn tại quầy chưa thanh toán: backend hoàn kho mọi dòng và đánh dấu đơn cancelled trong một transaction (thay cho việc xoá từng dòng). Đơn đã thanh toán → 400; đơn online hoặc chi nhánh khác → 404. Script chuẩn bị tạo một đơn riêng (không đụng tmpSalesOrderId của các request trên).'
+      description: 'Huỷ đơn chưa thanh toán: backend hoàn kho mọi dòng và đánh dấu đơn cancelled trong một transaction. Đơn tại quầy (pos): `reason` tuỳ chọn. Đơn khách đặt online (kế hoạch 71 · E3): `reason` BẮT BUỘC (≤ 255 ký tự, ghi vào nhật ký, không gửi cho khách); hoá đơn/giao dịch chuyển khoản đang chờ bị void; khách có tài khoản nhận thông báo `order.cancelled_by_staff`. Đơn đã thanh toán / thiếu lý do → 400; chi nhánh khác → 404. Script chuẩn bị tạo một đơn tại quầy riêng (không đụng tmpSalesOrderId của các request trên).'
       parameters:
         -
           name: id
@@ -2867,6 +2881,14 @@ paths:
           schema:
             type: integer
           description: 'Chi nhánh đang thao tác. `admin` có thể gửi bất kỳ chi nhánh nào; `employee`/`branch_manager` bị khoá vào chi nhánh của mình. Bỏ trống thì dùng chi nhánh của tài khoản. Chỉ tài khoản nhân viên được gửi header này — tài khoản `customer` gửi sẽ nhận 403.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              reason: 'Khách không tới lấy hàng'
       responses:
         '201':
           $ref: '#/components/responses/Success'

@@ -9,13 +9,14 @@ const {
   addLineRules,
   removeLineRules,
   applyVoucherRules,
+  listOrdersRules,
   cancelOrderRules,
   checkoutRules
 } = require('../validations/salesOrderValidation');
 
 router.use(authMiddleware, branchContextMiddleware, roleMiddleware(['admin', 'branch_manager', 'employee']));
 
-router.get('/', salesOrderController.getOrders);
+router.get('/', listOrdersRules, salesOrderController.getOrders);
 router.post('/', createOrderRules, salesOrderController.createOrder);
 router.get('/:id', salesOrderController.getOrderById);
 router.post('/:id/lines', addLineRules, salesOrderController.addLine);

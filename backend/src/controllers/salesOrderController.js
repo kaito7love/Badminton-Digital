@@ -66,7 +66,7 @@ const applyVoucher = async (req, res, next) => {
 
 const cancelOrder = async (req, res, next) => {
   try {
-    const order = await SalesOrderService.cancelOrder(req.params.id, { actor: req.user, branchId: req.branchId, requestId: req.requestId });
+    const order = await SalesOrderService.cancelOrder(req.params.id, { actor: req.user, branchId: req.branchId, requestId: req.requestId, reason: req.body?.reason });
     return successResponse(res, order, 'Đã huỷ đơn và hoàn kho');
   } catch (err) {
     next(err);

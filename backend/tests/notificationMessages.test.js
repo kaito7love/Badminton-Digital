@@ -44,3 +44,23 @@ describe('normalizeNotificationPolicy', () => {
     expect(normalizeNotificationPolicy({ email: 'yes' })).toMatchObject({ email: true });
   });
 });
+
+// Kế hoạch 71 · E3 — quầy huỷ đơn hàng online.
+describe('buildOrderNotification', () => {
+  const { buildOrderNotification } = require('../src/utils/notificationMessages');
+
+  test('ORDER_CANCELLED_BY_STAFF: chỉ có số đơn, không lý do / tên nhân viên', () => {
+    expect(TYPES.ORDER_CANCELLED_BY_STAFF).toBe('order.cancelled_by_staff');
+    const { title, body } = buildOrderNotification(TYPES.ORDER_CANCELLED_BY_STAFF, { id: 42, reason: 'Khách bom hàng', cancelledBy: 'Nhân viên A' });
+    expect(title).toBe('Cửa hàng đã huỷ đơn hàng');
+    expect(body).toContain('Đơn #42');
+    expect(body).not.toMatch(/bom hàng|Nhân viên A/);
+    expect(title.length).toBeLessThanOrEqual(160);
+    expect(body.length).toBeLessThanOrEqual(500);
+  });
+
+  test('loại lạ → ném lỗi', () => {
+    expect(() => buildOrderNotification('order.unknown', { id: 1 })).toThrow();
+    expect(() => buildOrderNotification(TYPES.CONFIRMED, { id: 1 })).toThrow();
+  });
+});
