@@ -3,7 +3,7 @@
 // test đang PASS vì lỗi còn đó — khi sửa xong, nó sẽ FAIL và nhắc đổi thành `test` thường.
 const { api, tokenForCurrent, unique, sequelize, DEMO } = require('./helpers');
 const AuthService = require('../src/services/AuthService');
-const { User } = require('../src/models');
+const { User, Booking } = require('../src/models');
 const BookingService = require('../src/services/BookingService');
 const realtimeBus = require('../src/utils/realtimeBus');
 const { openWindowViolation } = require('../src/utils/bookingOpenWindow');
@@ -20,27 +20,51 @@ const hhmm = (h) => `${pad(h)}:00`;
 const dayFrom = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(Date.now() + n * 86400000));
 const auth = async (who) => `Bearer ${await tokenForCurrent(typeof who === 'string' ? DEMO[who] : who)}`;
 
-// E5 (kế hoạch 71): hai test mở sân từ lịch cần một khung HÔM NAY chưa kết thúc (openCourt chỉ nhận lịch của hôm
-// nay). Chi nhánh đóng cửa 23:00, nên từ khoảng 21:00 giờ VN không còn khung phù hợp: test vòng đời đỏ sau 23:00,
-// test lệch giờ lặng lẽ bỏ qua phần của nó. Khi đó chỉ dời `Date` tới trước 15 giờ (21:00–23:59 → 12:00–14:59 ngày
-// mai) cho test này. Dời một KHOẢNG chứ không đặt một mốc cố định: đồng hồ vẫn tăng theo giờ thật nên `unique()` (dựa
-// vào Date.now) không sinh SĐT trùng giữa các test/lần chạy. setTimeout/setInterval/nextTick… giữ nguyên là thật
-// (driver MySQL, supertest cần chúng).
-const VENUE_TZ = 'Asia/Ho_Chi_Minh';
-const LATE_FROM_HOUR = 21;
-const LATE_SHIFT_MS = 15 * 3600 * 1000;
-const venueHour = (ms) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: VENUE_TZ, hour: '2-digit', hourCycle: 'h23' }).format(ms));
-const REAL_TIMER_APIS = ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame',
-  'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'];
-const useDaytimeClockIfLate = () => {
-  if (venueHour(Date.now()) < LATE_FROM_HOUR) return false;
-  jest.useFakeTimers({ now: Date.now() + LATE_SHIFT_MS, advanceTimers: true, doNotFake: REAL_TIMER_APIS });
-  return true;
-};
-afterEach(() => jest.useRealTimers());
-
 const createdByTest = []; // { id, as } — dọn ở cuối để DB thử không đầy
 const track = (res, as) => { if (res.status === 201) createdByTest.push({ id: res.body.data.id, as }); return res; };
+
+// E5 (kế hoạch 71): hai test mở sân từ lịch cần một lịch HÔM NAY (openCourt chỉ nhận lịch của hôm nay), và luôn chạy
+// ở GIỜ THẬT — không dời đồng hồ, để điều test kiểm cũng là điều xảy ra khi vận hành vào đúng giờ đó.
+// - Ưu tiên đặt qua API như quầy làm, theo thứ tự `hours`, chỉ nhận khung mà `accept(h)` đồng ý.
+// - Không đặt được khung nào (từ 23:00 giờ VN mọi khung hôm nay đã qua): trước hết kiểm API THẬT SỰ từ chối khung cuối
+//   ngày vì đã qua — đúng vận hành. Rồi lấy một lịch đã được đặt TỪ SỚM trong ngày (khung đã kết thúc, không trùng lịch
+//   đang giữ chỗ), ghi thẳng vào DB như dữ liệu có sẵn lúc quầy làm ca tối, và đi tiếp phần còn lại qua API ở giờ thật.
+// Trả { booking, source: 'api' | 'dat-tu-som' } — không bao giờ lặng lẽ bỏ qua.
+const todayBooking = async ({ courtId, hours, accept = () => true, customerName }) => {
+  const header = await auth('employeeCn1');
+  const today = dayFrom(0);
+  for (const h of hours.filter(accept)) {
+    const res = await api().post('/api/v1/bookings').set('Authorization', header)
+      .send({ courtId, bookingDate: today, startTime: hhmm(h), endTime: hhmm(h + 1), customerName, customerPhone: `0915${String(Date.now()).slice(-7)}` });
+    if (res.status === 201) {
+      track(res, 'employeeCn1');
+      return { booking: res.body.data, source: 'api' };
+    }
+  }
+  // Khung cuối ngày đã qua thật (từ 23:00) → API phải từ chối đúng lý do. Trước 23:00 thì khung đó còn đặt được, chỉ
+  // là `accept` không nhận (vd. test cần lịch lệch giờ mà 22:00 đã gần) — không có gì để kiểm ở bước này.
+  if (BookingService.hasSlotPassed({ bookingDate: today, endTime: '23:00', timezone: 'Asia/Ho_Chi_Minh' })) {
+    const last = await api().post('/api/v1/bookings').set('Authorization', header)
+      .send({ courtId, bookingDate: today, startTime: '22:00', endTime: '23:00', customerName });
+    track(last, 'employeeCn1');
+    expect({ status: last.status, message: last.body.message }).toEqual({ status: 400, message: BookingService.UNAVAILABLE.SLOT_PASSED });
+  }
+
+  for (let h = 22; h >= 5; h -= 1) {
+    if (!BookingService.hasSlotPassed({ bookingDate: today, endTime: hhmm(h + 1), timezone: 'Asia/Ho_Chi_Minh' })) continue;
+    const [[clash]] = await sequelize.query(
+      "SELECT COUNT(*) AS n FROM bookings WHERE court_id = ? AND booking_date = ? AND status IN ('pending','confirmed') AND start_time < ? AND end_time > ?",
+      { replacements: [courtId, today, hhmm(h + 1), hhmm(h)] }
+    );
+    if (Number(clash.n) > 0) continue;
+    const row = await Booking.create({
+      branchId: 1, courtId, customerId: null, bookingDate: today, startTime: hhmm(h), endTime: hhmm(h + 1), status: 'pending', createdBy: DEMO.employeeCn1.id
+    });
+    createdByTest.push({ id: row.id, as: 'employeeCn1' });
+    return { booking: row.get({ plain: true }), source: 'dat-tu-som' };
+  }
+  throw new Error('Không tìm được lịch hôm nay nào để mở sân — cả qua API lẫn lịch đặt từ sớm');
+};
 
 afterAll(async () => {
   for (const { id, as } of createdByTest) {
@@ -294,18 +318,12 @@ describe('Nhân viên / quản lý / admin: vận hành đặt sân', () => {
 
 describe('Vòng đời: đặt → xác nhận → mở sân → checkout', () => {
   test('booking thành completed; checkout lại cùng phiên idempotent; completed không huỷ/sửa được; chi nhánh khác không mở được', async () => {
-    useDaytimeClockIfLate();
     const customer = await newCustomer(unique());
-    // sân cuối của CN1, hôm nay (nhân viên đặt không bị chặn giờ đã qua với khung đang diễn ra? dùng khung cuối ngày)
+    // sân cuối của CN1, lịch hôm nay: khung muộn nhất còn đặt được; từ 23:00 là lịch đã đặt từ sớm (xem todayBooking)
     const courts = await publicCourts();
     const courtId = courts[courts.length - 1].id;
-    let booking = null;
-    for (let h = 22; h >= 5 && !booking; h -= 1) {
-      const res = await api().post('/api/v1/bookings').set('Authorization', await auth('employeeCn1'))
-        .send({ courtId, bookingDate: dayFrom(0), startTime: hhmm(h), endTime: hhmm(h + 1), customerName: 'Khách Vòng Đời', customerPhone: `0915${String(Date.now()).slice(-7)}` });
-      if (res.status === 201) booking = res.body.data;
-    }
-    expect(booking).toBeTruthy();
+    const hours = Array.from({ length: 18 }, (_, i) => 22 - i); // 22 → 5
+    const { booking } = await todayBooking({ courtId, hours, customerName: 'Khách Vòng Đời' });
     const empAuth = await auth('employeeCn1');
     expect((await api().put(`/api/v1/bookings/${booking.id}/confirm`).set('Authorization', empAuth)).status).toBe(200);
 
@@ -482,7 +500,6 @@ describe('Kế hoạch 42 — F4 mở sân từ booking', () => {
   };
 
   test('lịch của ngày khác → 400 BOOKING_WRONG_DAY và không tạo phiên; lịch hôm nay lệch giờ → 409 rồi 201 khi có cờ', async () => {
-    useDaytimeClockIfLate();
     const header = await auth('employeeCn1');
     const courts = await publicCourts();
     const court = courts[courts.length - 2];
@@ -501,24 +518,20 @@ describe('Kế hoạch 42 — F4 mở sân từ booking', () => {
     const [[bk]] = await sequelize.query('SELECT status FROM bookings WHERE id = ?', { replacements: [future.body.data.id] });
     expect(bk.status).toBe('pending');
 
-    // hôm nay: chọn một khung chưa qua mà đang LỆCH giờ so với bây giờ. Buổi tối đồng hồ đã được dời sang trưa
-    // (useDaytimeClockIfLate), nên luôn có — trước E5, sau ~21:00 phần này bị bỏ qua mà không báo.
-    const now = new Date();
-    let hour = null;
-    for (let h = 5; h <= 22 && hour === null; h += 1) {
-      const v = openWindowViolation({ bookingDate: dayFrom(0), startTime: hhmm(h), endTime: hhmm(h + 1), now, timezone: 'Asia/Ho_Chi_Minh' });
-      const endsAt = new Date(`${dayFrom(0)}T${hhmm(h + 1)}:00+07:00`).getTime();
-      if (v && v.code === 'TIME_MISMATCH' && endsAt > now.getTime()) hour = h;
-    }
-    expect(hour).not.toBeNull();
-    const today = await api().post('/api/v1/bookings').set('Authorization', header)
-      .send({ courtId: court.id, bookingDate: dayFrom(0), startTime: hhmm(hour), endTime: hhmm(hour + 1), customerName: 'Khách Hôm Nay', customerPhone: `0915${String(Date.now()).slice(-7)}` });
-    if (today.status !== 201) return; // khung đã bị chiếm từ lần chạy trước
-    track(today, 'employeeCn1');
-    const mismatch = await api().post(`/api/v1/courts/${court.id}/open`).set('Authorization', header).send({ bookingId: today.body.data.id });
+    // hôm nay, giờ thật: một lịch đang LỆCH giờ so với bây giờ. Ban ngày là khung còn xa (> 60 phút nữa mới bắt đầu),
+    // đặt qua API; buổi tối (không còn khung xa nào) là lịch đặt từ sớm đã kết thúc — cũng lệch giờ. Trước E5, sau
+    // ~21:00 phần này bị bỏ qua mà không báo.
+    const isMismatch = (h) => {
+      const v = openWindowViolation({ bookingDate: dayFrom(0), startTime: hhmm(h), endTime: hhmm(h + 1), now: new Date(), timezone: 'Asia/Ho_Chi_Minh' });
+      return Boolean(v && v.code === 'TIME_MISMATCH');
+    };
+    const hours = Array.from({ length: 18 }, (_, i) => 5 + i); // 5 → 22
+    const { booking: today } = await todayBooking({ courtId: court.id, hours, accept: isMismatch, customerName: 'Khách Hôm Nay' });
+    expect(isMismatch(Number(String(today.startTime).slice(0, 2)))).toBe(true);
+    const mismatch = await api().post(`/api/v1/courts/${court.id}/open`).set('Authorization', header).send({ bookingId: today.id });
     expect(mismatch.status).toBe(409);
     expect(mismatch.body.code).toBe('BOOKING_TIME_MISMATCH');
-    const ok = await api().post(`/api/v1/courts/${court.id}/open`).set('Authorization', header).send({ bookingId: today.body.data.id, acknowledgeTimeMismatch: true });
+    const ok = await api().post(`/api/v1/courts/${court.id}/open`).set('Authorization', header).send({ bookingId: today.id, acknowledgeTimeMismatch: true });
     expect(ok.status).toBe(201);
     await closeSession(court.id, header);
   });
