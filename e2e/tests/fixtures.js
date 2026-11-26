@@ -62,12 +62,17 @@ const test = base.extend({
   }
 });
 
+/** Điền form /login theo nhãn của ô (kế hoạch 71 · E4: nhãn đã gắn với ô nhập) rồi bấm Đăng nhập. */
+const submitLoginForm = async (page, identifier, password) => {
+  await page.getByLabel('Số điện thoại hoặc Email').fill(identifier);
+  await page.getByLabel('Mật khẩu', { exact: false }).fill(password);
+  await page.getByRole('button', { name: /^đăng nhập/i }).click();
+};
+
 /** Đăng nhập qua đúng form của trang /login. */
 const login = async (page, identifier, password) => {
   await page.goto('/login');
-  await page.locator('input[autocomplete="username"]').fill(identifier);
-  await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button', { name: /^đăng nhập/i }).click();
+  await submitLoginForm(page, identifier, password);
   await expect(page).not.toHaveURL(/\/login/);
 };
 
@@ -80,4 +85,4 @@ const ACCOUNTS = {
   managerQ3: { id: 'manager.q3@badminton.com', password: 'Manager@123' }
 };
 
-module.exports = { test, expect, login, accessToken, ACCOUNTS, nextIp };
+module.exports = { test, expect, login, submitLoginForm, accessToken, ACCOUNTS, nextIp };
