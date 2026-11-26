@@ -112,6 +112,7 @@ describe('UNAVAILABLE — thông điệp khách đọc phải là tiếng Việt
       'COURT_INACTIVE',
       'COURT_MAINTENANCE',
       'COURT_NOT_FOUND',
+      'INVALID_TIME_RANGE',
       'OUTSIDE_OPERATING_HOURS',
       'SLOT_PASSED'
     ]);

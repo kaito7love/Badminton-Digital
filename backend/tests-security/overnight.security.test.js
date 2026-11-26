@@ -9,6 +9,7 @@
 const crypto = require('crypto');
 const { api, tokenForCurrent, sequelize, DEMO } = require('./helpers');
 const AuthService = require('../src/services/AuthService');
+const BookingService = require('../src/services/BookingService');
 const { User } = require('../src/models');
 
 const REAL_TIMER_APIS = ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame',
@@ -123,36 +124,56 @@ describe('Sửa lịch thành qua đêm', () => {
   });
 });
 
-// 🐞 E6 (mở, chờ duyệt sửa): `BookingService.checkAvailability` không kiểm giờ kết thúc > giờ bắt đầu, nên hai API hỏi
-// lịch trống trả "available: true" cho khung qua đêm / khung ngược; route nhân viên còn không kiểm định dạng giờ
-// ("25:00" → còn trống, "abc" → 500). Đặt thật vẫn bị chặn (POST/PUT có kiểm riêng). Theo quy ước của tầng này, test
-// ghi lỗi mở dùng `test.failing`: đang PASS vì lỗi còn đó — sửa xong nó sẽ FAIL, khi ấy đổi thành `test` thường.
+// E6 (kế hoạch 71, đã sửa): `BookingService.checkAvailability` từng không kiểm giờ kết thúc > giờ bắt đầu, nên hai API
+// hỏi lịch trống trả "available: true" cho khung qua đêm / khung ngược; route nhân viên còn không kiểm định dạng giờ
+// ("25:00" → còn trống, "abc" → 500). Giờ thật, không cần dời đồng hồ: ngày D còn xa phía trước.
 describe('Hỏi lịch trống bằng khung qua đêm / khung ngược', () => {
-  test.failing('GET /public/availability 23:00 → 01:00 không được trả "còn trống"', async () => {
-    setVenueClock(addDays(D, -1), '10:00');
-    const res = await api().get(`/api/v1/public/availability?courtId=${courts[0].id}&bookingDate=${D}&startTime=23:00&endTime=01:00`);
-    // Hoặc 400 (khung không hợp lệ), hoặc 200 với available = false — tuyệt đối không "available: true".
-    if (res.status === 200) expect(res.body.data.available).toBe(false);
-    else expect(res.status).toBe(400);
-  });
+  const publicAsk = (startTime, endTime, courtId = courts[0].id) =>
+    api().get(`/api/v1/public/availability?courtId=${courtId}&bookingDate=${D}&startTime=${startTime}&endTime=${endTime}`);
+  const staffAsk = async (startTime, endTime, courtId = courts[0].id) =>
+    api().get(`/api/v1/bookings/availability?courtId=${courtId}&bookingDate=${D}&startTime=${startTime}&endTime=${endTime}`)
+      .set('Authorization', await auth('employeeCn1'));
 
-  test.failing('GET /public/availability 22:00 → 21:00 (ngược, trong giờ mở cửa) không được trả "còn trống"', async () => {
-    setVenueClock(addDays(D, -1), '10:00');
-    const res = await api().get(`/api/v1/public/availability?courtId=${courts[0].id}&bookingDate=${D}&startTime=22:00&endTime=21:00`);
-    if (res.status === 200) expect(res.body.data.available).toBe(false);
-    else expect(res.status).toBe(400);
-  });
-
-  test.failing.each([['23:00', '01:00'], ['22:00', '21:00'], ['abc', 'xyz'], ['25:00', '26:00']])(
-    'GET /bookings/availability %s → %s (nhân viên): không 500, không "còn trống"',
+  test.each([['23:00', '01:00'], ['22:00', '21:00'], ['22:00', '00:00'], ['22:00', '22:00']])(
+    'khách / người lạ hỏi %s → %s: "không đặt được" kèm lý do khung giờ',
     async (startTime, endTime) => {
-      setVenueClock(addDays(D, -1), '10:00');
-      const res = await api().get(`/api/v1/bookings/availability?courtId=${courts[0].id}&bookingDate=${D}&startTime=${startTime}&endTime=${endTime}`)
-        .set('Authorization', await auth('employeeCn1'));
-      expect(res.status).toBeLessThan(500);
-      if (res.status === 200) expect(res.body.data.available).toBe(false);
+      const res = await publicAsk(startTime, endTime);
+      expect(res.status).toBe(200);
+      expect(res.body.data).toEqual({ available: false, message: BookingService.UNAVAILABLE.INVALID_TIME_RANGE });
     }
   );
+
+  test.each([['24:00', '01:00'], ['25:00', '26:00'], ['abc', 'xyz']])('khách hỏi giờ sai dạng %s → %s → 400', async (startTime, endTime) => {
+    expect((await publicAsk(startTime, endTime)).status).toBe(400);
+  });
+
+  test.each([['23:00', '01:00'], ['22:00', '21:00'], ['22:00', '00:00']])(
+    'nhân viên hỏi %s → %s: "không đặt được", lý do INVALID_TIME_RANGE',
+    async (startTime, endTime) => {
+      const res = await staffAsk(startTime, endTime);
+      expect(res.status).toBe(200);
+      expect(res.body.data).toMatchObject({ available: false, reason: 'INVALID_TIME_RANGE' });
+    }
+  );
+
+  test.each([['abc', 'xyz'], ['25:00', '26:00'], ['22:00', '24:00'], ['', '10:00']])(
+    'nhân viên hỏi giờ sai dạng %p → %p → 400 (không còn 500, không còn "còn trống")',
+    async (startTime, endTime) => {
+      const res = await staffAsk(startTime, endTime);
+      expect(res.status).toBe(400);
+    }
+  );
+
+  test('đối chứng: khung hợp lệ 21:00–22:00 trên sân trống vẫn báo còn trống ở cả hai API', async () => {
+    const courtId = courts[courts.length - 1].id;
+    const pub = await publicAsk('21:00', '22:00', courtId);
+    expect(pub.status).toBe(200);
+    const staff = await staffAsk('21:00', '22:00', courtId);
+    expect(staff.status).toBe(200);
+    // Ngày D chọn ngẫu nhiên xa phía trước nên gần như luôn trống; nếu trùng lịch cũ thì lý do phải là đã có người đặt.
+    if (!staff.body.data.available) expect(staff.body.data.reason).toBe('ALREADY_BOOKED');
+    else expect(pub.body.data.available).toBe(true);
+  });
 });
 
 describe('Cài đặt giờ mở cửa qua đêm', () => {
