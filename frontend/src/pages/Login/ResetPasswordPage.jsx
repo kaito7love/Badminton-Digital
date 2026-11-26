@@ -80,8 +80,9 @@ export default function ResetPasswordPage() {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <label className="block text-xs font-extrabold uppercase tracking-widest text-slate-300">Mật khẩu mới</label>
+              <label htmlFor="reset-new-password" className="block text-xs font-extrabold uppercase tracking-widest text-slate-300">Mật khẩu mới</label>
               <input
+                id="reset-new-password"
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
@@ -94,8 +95,9 @@ export default function ResetPasswordPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-extrabold uppercase tracking-widest text-slate-300">Xác nhận mật khẩu</label>
+              <label htmlFor="reset-confirm-password" className="block text-xs font-extrabold uppercase tracking-widest text-slate-300">Xác nhận mật khẩu</label>
               <input
+                id="reset-confirm-password"
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

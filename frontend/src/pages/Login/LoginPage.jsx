@@ -100,8 +100,9 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-2">
-            <label className="block text-xs font-extrabold uppercase tracking-widest text-slate-300">Số điện thoại hoặc Email</label>
+            <label htmlFor="login-identifier" className="block text-xs font-extrabold uppercase tracking-widest text-slate-300">Số điện thoại hoặc Email</label>
             <input
+              id="login-identifier"
               type="text"
               inputMode="text"
               autoComplete="username"
@@ -115,12 +116,13 @@ export default function LoginPage() {
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-extrabold uppercase tracking-widest text-slate-300">Mật Khẩu</label>
+              <label htmlFor="login-password" className="block text-xs font-extrabold uppercase tracking-widest text-slate-300">Mật Khẩu</label>
               <Link to="/forgot-password" className="text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-colors">
                 Quên mật khẩu?
               </Link>
             </div>
             <input
+              id="login-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

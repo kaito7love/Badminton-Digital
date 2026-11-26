@@ -1,5 +1,5 @@
 // Luồng 6: khách đăng nhập trên hai thiết bị, đổi mật khẩu ở thiết bị A → thiết bị B bị đăng xuất, A vẫn dùng tiếp.
-const { test, expect, login } = require('./fixtures');
+const { test, expect, login, submitLoginForm } = require('./fixtures');
 
 test('đổi mật khẩu thì thiết bị khác bị đăng xuất', async ({ page, registerCustomer, newDevice }) => {
   const customer = await registerCustomer('Khách Đổi Mật Khẩu E2E');
@@ -41,9 +41,7 @@ test('đổi mật khẩu thì thiết bị khác bị đăng xuất', async ({ 
   // Mật khẩu cũ không còn dùng được, mật khẩu mới thì được.
   const deviceC = await newDevice();
   await deviceC.goto('/login');
-  await deviceC.locator('input[autocomplete="username"]').fill(customer.phone);
-  await deviceC.locator('input[type="password"]').fill(customer.password);
-  await deviceC.getByRole('button', { name: /^đăng nhập/i }).click();
+  await submitLoginForm(deviceC, customer.phone, customer.password);
   await expect(deviceC).toHaveURL(/\/login/);
   await login(deviceC, customer.phone, newPassword);
 });

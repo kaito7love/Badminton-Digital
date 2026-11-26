@@ -1,6 +1,6 @@
 // Luồng 1: khách chưa đăng nhập chọn giờ ở /dat-san → đăng nhập giữa chừng → quay lại đúng lựa chọn → đặt → thấy ở
 // /my-bookings.
-const { test, expect, login } = require('./fixtures');
+const { test, expect, submitLoginForm } = require('./fixtures');
 
 test('khách chọn giờ, đăng nhập giữa chừng rồi đặt sân thành công', async ({ page, registerCustomer }) => {
   const customer = await registerCustomer('Khách Đặt Sân E2E');
@@ -33,7 +33,7 @@ test('khách chọn giờ, đăng nhập giữa chừng rồi đặt sân thành
   await dialog.getByRole('button', { name: 'Đăng nhập để đặt sân' }).click();
 
   await expect(page).toHaveURL(/\/login/);
-  await login(page, customer.phone, customer.password);
+  await submitLoginForm(page, customer.phone, customer.password); // điền ngay trang được chuyển tới, giữ nguyên `from`
 
   // Quay lại /dat-san, lựa chọn được khôi phục và hộp xác nhận tự mở lại.
   await expect(page).toHaveURL(/\/dat-san/);
