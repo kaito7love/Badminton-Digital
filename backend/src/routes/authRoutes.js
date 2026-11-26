@@ -10,6 +10,7 @@ const {
   ACCOUNT_THROTTLED_MESSAGE,
   loginAccountKey
 } = require('../utils/loginThrottle');
+const { isLockedDemoLoginKey } = require('../utils/demoMode');
 const {
   validateLogin,
   validateRegister,
@@ -57,7 +58,11 @@ const accountLoginLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skipSuccessfulRequests: true,
-  skip: (req) => !loginAccountKey(req.body),
+  // Kế hoạch 70 (P1): bản demo (DEMO_MODE=true) không khoá các tài khoản demo in sẵn mật khẩu trên trang đăng nhập.
+  skip: (req) => {
+    const key = loginAccountKey(req.body);
+    return !key || isLockedDemoLoginKey(key);
+  },
   keyGenerator: (req) => `account:${loginAccountKey(req.body)}`,
   handler: (req, res, _next, options) => {
     authAudit.accountThrottled(req, loginAccountKey(req.body), req.body?.identifier || req.body?.email);

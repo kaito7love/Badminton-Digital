@@ -60,6 +60,43 @@ describe('S1 — dò mật khẩu một tài khoản từ nhiều IP', () => {
   });
 });
 
+describe('Kế hoạch 70 P1 — bản demo không để limiter theo tài khoản khoá tài khoản demo', () => {
+  const saved = process.env.DEMO_MODE;
+  afterEach(() => {
+    if (saved === undefined) delete process.env.DEMO_MODE;
+    else process.env.DEMO_MODE = saved;
+  });
+
+  // Email và SĐT là hai bộ đếm khác nhau, nên mỗi kiểu phải vượt 20 lần sai riêng thì test mới có nghĩa.
+  test('DEMO_MODE=true: 25 lần sai bằng email rồi 25 lần bằng SĐT của tài khoản demo → vẫn 401, mật khẩu đúng vẫn vào', async () => {
+    process.env.DEMO_MODE = 'true';
+    for (let i = 0; i < 25; i += 1) {
+      expect((await login('Manager.Q3@badminton.com', `Sai-Demo-${i}`)).status).toBe(401);
+    }
+    expect((await login('manager.q3@badminton.com', 'Manager@123')).status).toBe(200);
+    for (let i = 0; i < 25; i += 1) {
+      expect((await login(i % 2 ? '0906666666' : '+84906666666', `Sai-Demo-${i}`)).status).toBe(401);
+    }
+    expect((await login('0906 666 666', 'Manager@123')).status).toBe(200);
+  });
+
+  // Admin không nằm trong danh sách demo (mật khẩu admin bản demo là bí mật) nên phải vẫn được limiter bảo vệ. Dùng
+  // admin seed sẵn thay vì đăng ký tài khoản mới: limiter đăng ký 5 lần/giờ/IP gần hết sau các test trên và ở S2.
+  test('DEMO_MODE=true: admin (không phải tài khoản demo) vẫn bị khoá sau 20 lần sai', async () => {
+    process.env.DEMO_MODE = 'true';
+    for (let i = 0; i < 20; i += 1) expect((await login('admin@badminton.com', `Sai-${i}`)).status).toBe(401);
+    expect((await login('admin@badminton.com', 'Admin@123')).status).toBe(429);
+  });
+
+  test('DEMO_MODE tắt: tài khoản demo bị khoá như mọi tài khoản', async () => {
+    delete process.env.DEMO_MODE;
+    for (let i = 0; i < 20; i += 1) {
+      expect((await login('employee.q7@badminton.com', `Sai-${i}`)).status).toBe(401);
+    }
+    expect((await login('employee.q7@badminton.com', 'Employee@123')).status).toBe(429);
+  });
+});
+
 describe('S2 — đổi mật khẩu bị giới hạn theo người dùng', () => {
   test('lần thứ 11 trong 15 phút → 429 dù mật khẩu cũ đúng; người dùng khác vẫn đổi được', async () => {
     const a = await registerCustomer(unique());
