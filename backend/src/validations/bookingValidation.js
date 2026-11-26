@@ -18,7 +18,10 @@ const optionalValidPhone = (value) => {
   return true;
 };
 
-const BOOKING_STATUSES = ['pending', 'confirmed', 'cancelled', 'completed'];
+// "HH:mm" / "HH:mm:ss", 00:00–23:59 — không có "24:00": một lịch nằm trong một ngày.
+const TIME_OF_DAY = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$/;
+
+const BOOKING_STATUSES =['pending', 'confirmed', 'cancelled', 'completed'];
 
 // Danh sách đặt sân: trước đây không có validator, `date=abc` đi thẳng vào SQL và trả 500 (báo cáo 40, F1).
 const listBookingsRules = [
@@ -78,8 +81,9 @@ const updateBookingRules = [
 const checkAvailabilityRules = [
   query('courtId').isInt({ min: 1, max: 2147483647 }).withMessage('Court ID is required'),
   query('bookingDate').isISO8601().withMessage('Booking date is required (YYYY-MM-DD)'),
-  query('startTime').notEmpty().withMessage('Start time is required'),
-  query('endTime').notEmpty().withMessage('End time is required'),
+  // Cùng dạng giờ với createBookingRules (E6): trước đây chỉ notEmpty nên '25:00' được trả "còn trống" và 'abc' thành 500.
+  query('startTime').matches(TIME_OF_DAY).withMessage('Giờ bắt đầu phải dạng HH:mm (00:00–23:59)'),
+  query('endTime').matches(TIME_OF_DAY).withMessage('Giờ kết thúc phải dạng HH:mm (00:00–23:59)'),
   validate
 ];
 
