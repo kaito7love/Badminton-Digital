@@ -3,7 +3,7 @@ const globals = require('globals');
 
 // Cấu hình tối thiểu (kế hoạch 48): luật khuyến nghị của ESLint, không Prettier (không format lại cả repo).
 module.exports = [
-  { ignores: ['node_modules/', 'coverage/', 'public/', '.keys/'] },
+  { ignores: ['node_modules/', 'coverage/', 'coverage-security/', 'public/', '.keys/'] },
   js.configs.recommended,
   {
     files: ['**/*.js'],

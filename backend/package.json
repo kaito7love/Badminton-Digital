@@ -51,6 +51,16 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/tests-security/"
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "!src/migrations/**",
+      "!src/seeders/**",
+      "!src/docs/**"
+    ],
+    "coverageReporters": [
+      "text-summary",
+      "json-summary"
     ]
   }
 }

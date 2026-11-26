@@ -213,7 +213,17 @@ Chạy backend rồi mở **<http://localhost:5000/api-docs>**: Swagger UI cho *
 
 Newman và `k6/load_test.js` mặc định **chỉ đọc**. Xem README của từng thư mục để bật nhóm ghi và các cảnh báo khi đo (rate limit đăng nhập, cache CSDL lạnh).
 
-**CI** (`.github/workflows/ci.yml`, chạy mỗi lần push và PR) gồm bốn job: test backend, test dịch vụ thi đấu (kèm `check-boundaries`, trên MySQL), build các image Docker, test và build frontend.
+**CI** (`.github/workflows/ci.yml`, chạy mỗi lần push và PR) gồm năm job: test backend, **tầng bảo mật backend trên MySQL** (migrate + seed DB mới rồi chạy `test:security`), test dịch vụ thi đấu (kèm `check-boundaries`, trên MySQL), build các image Docker, test và build frontend.
+
+**Coverage** — mỗi job test in bảng coverage vào trang tóm tắt của lần chạy. Coverage được tính trên **mọi** file trong `src/`, kể cả file chưa có test, và không đặt ngưỡng chặn. Số đo ngày 26/11/2026:
+
+| Bộ | Dòng | Hàm | Nhánh |
+|---|---:|---:|---:|
+| Backend · `npm test` (unit, 1 079 test) | 48,5% | 46,2% | 42,4% |
+| Backend · `test:security` (app thật + MySQL, 268 test) | 59,4% | 55,8% | 41,6% |
+| Frontend · Vitest (696 test) | 28,6% | 49,6% | 85,4% |
+
+Coverage frontend thấp vì Vitest chủ yếu kiểm các hàm logic thuần trong `lib/` và `utils/`; giao diện được kiểm bằng cách bấm thật trên Chrome (các báo cáo trong `docs/05-extra/02-remediation/`). Chạy trên máy: `npm --prefix backend test -- --coverage`, `npm --prefix frontend test -- --run --coverage`.
 
 ## Triển khai
 

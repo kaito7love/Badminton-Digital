@@ -6,6 +6,9 @@ backend/src/logs/*
 backend/src/uploads/*
 !backend/src/uploads/.gitkeep
 dist/
+# Báo cáo coverage (kế hoạch 70 P3) — CI tự sinh
+coverage/
+coverage-security/
 build/
 *.log
 .DS_Store
