@@ -20,6 +20,25 @@ const hhmm = (h) => `${pad(h)}:00`;
 const dayFrom = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(Date.now() + n * 86400000));
 const auth = async (who) => `Bearer ${await tokenForCurrent(typeof who === 'string' ? DEMO[who] : who)}`;
 
+// E5 (kế hoạch 71): hai test mở sân từ lịch cần một khung HÔM NAY chưa kết thúc (openCourt chỉ nhận lịch của hôm
+// nay). Chi nhánh đóng cửa 23:00, nên từ khoảng 21:00 giờ VN không còn khung phù hợp: test vòng đời đỏ sau 23:00,
+// test lệch giờ lặng lẽ bỏ qua phần của nó. Khi đó chỉ dời `Date` tới trước 15 giờ (21:00–23:59 → 12:00–14:59 ngày
+// mai) cho test này. Dời một KHOẢNG chứ không đặt một mốc cố định: đồng hồ vẫn tăng theo giờ thật nên `unique()` (dựa
+// vào Date.now) không sinh SĐT trùng giữa các test/lần chạy. setTimeout/setInterval/nextTick… giữ nguyên là thật
+// (driver MySQL, supertest cần chúng).
+const VENUE_TZ = 'Asia/Ho_Chi_Minh';
+const LATE_FROM_HOUR = 21;
+const LATE_SHIFT_MS = 15 * 3600 * 1000;
+const venueHour = (ms) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: VENUE_TZ, hour: '2-digit', hourCycle: 'h23' }).format(ms));
+const REAL_TIMER_APIS = ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame',
+  'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'];
+const useDaytimeClockIfLate = () => {
+  if (venueHour(Date.now()) < LATE_FROM_HOUR) return false;
+  jest.useFakeTimers({ now: Date.now() + LATE_SHIFT_MS, advanceTimers: true, doNotFake: REAL_TIMER_APIS });
+  return true;
+};
+afterEach(() => jest.useRealTimers());
+
 const createdByTest = []; // { id, as } — dọn ở cuối để DB thử không đầy
 const track = (res, as) => { if (res.status === 201) createdByTest.push({ id: res.body.data.id, as }); return res; };
 
@@ -275,6 +294,7 @@ describe('Nhân viên / quản lý / admin: vận hành đặt sân', () => {
 
 describe('Vòng đời: đặt → xác nhận → mở sân → checkout', () => {
   test('booking thành completed; checkout lại cùng phiên idempotent; completed không huỷ/sửa được; chi nhánh khác không mở được', async () => {
+    useDaytimeClockIfLate();
     const customer = await newCustomer(unique());
     // sân cuối của CN1, hôm nay (nhân viên đặt không bị chặn giờ đã qua với khung đang diễn ra? dùng khung cuối ngày)
     const courts = await publicCourts();
@@ -462,6 +482,7 @@ describe('Kế hoạch 42 — F4 mở sân từ booking', () => {
   };
 
   test('lịch của ngày khác → 400 BOOKING_WRONG_DAY và không tạo phiên; lịch hôm nay lệch giờ → 409 rồi 201 khi có cờ', async () => {
+    useDaytimeClockIfLate();
     const header = await auth('employeeCn1');
     const courts = await publicCourts();
     const court = courts[courts.length - 2];
@@ -480,7 +501,8 @@ describe('Kế hoạch 42 — F4 mở sân từ booking', () => {
     const [[bk]] = await sequelize.query('SELECT status FROM bookings WHERE id = ?', { replacements: [future.body.data.id] });
     expect(bk.status).toBe('pending');
 
-    // hôm nay: chọn một khung chưa qua mà đang LỆCH giờ so với bây giờ; không có (cuối ngày) thì bỏ qua phần này
+    // hôm nay: chọn một khung chưa qua mà đang LỆCH giờ so với bây giờ. Buổi tối đồng hồ đã được dời sang trưa
+    // (useDaytimeClockIfLate), nên luôn có — trước E5, sau ~21:00 phần này bị bỏ qua mà không báo.
     const now = new Date();
     let hour = null;
     for (let h = 5; h <= 22 && hour === null; h += 1) {
@@ -488,7 +510,7 @@ describe('Kế hoạch 42 — F4 mở sân từ booking', () => {
       const endsAt = new Date(`${dayFrom(0)}T${hhmm(h + 1)}:00+07:00`).getTime();
       if (v && v.code === 'TIME_MISMATCH' && endsAt > now.getTime()) hour = h;
     }
-    if (hour === null) return;
+    expect(hour).not.toBeNull();
     const today = await api().post('/api/v1/bookings').set('Authorization', header)
       .send({ courtId: court.id, bookingDate: dayFrom(0), startTime: hhmm(hour), endTime: hhmm(hour + 1), customerName: 'Khách Hôm Nay', customerPhone: `0915${String(Date.now()).slice(-7)}` });
     if (today.status !== 201) return; // khung đã bị chiếm từ lần chạy trước
