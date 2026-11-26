@@ -1,19 +1,19 @@
 // Luồng 4: admin xem báo cáo, đổi chi nhánh đang xem → số liệu tải lại theo chi nhánh mới (header X-Branch-Id).
 const { test, expect, login, ACCOUNTS } = require('./fixtures');
 
-// Trên điện thoại (< 768 px) khung quản trị ẩn ô chọn chi nhánh (`hidden md:flex` trong layouts/SidebarLayout.jsx) và
-// ngăn "Thêm" ở thanh dưới cũng không có nó — admin dùng điện thoại không đổi được chi nhánh. Lỗi thật, phát hiện khi
-// viết bộ E2E này (báo cáo 70 P2, mục E1), CHƯA sửa. `test.fail` giữ luồng điện thoại chạy: hôm nay nó "đỏ như dự kiến";
-// ngày lỗi được sửa nó sẽ báo "đáng lẽ phải đỏ" — khi đó xoá dòng này.
-test.fail(({ isMobile }) => isMobile, 'Điện thoại chưa có ô đổi chi nhánh cho admin (báo cáo 70 P2, E1)');
-
-/** Ô chọn chi nhánh: đầu khung quản trị (laptop) hoặc trong ngăn "Thêm" (điện thoại). */
+/**
+ * Ô chọn chi nhánh đang xem: đầu khung quản trị (laptop) hoặc thanh luôn hiện trên cùng (điện thoại, kế hoạch 71 · E1).
+ * Cùng một tên truy cập ở cả hai cỡ màn hình; ô của cỡ còn lại bị ẩn nên không lọt vào getByRole.
+ */
 const branchSwitcher = async (page, isMobile) => {
+  const select = page.getByRole('combobox', { name: 'Chi nhánh đang xem' });
+  await expect(select).toBeVisible();
   if (isMobile) {
-    await page.getByRole('button', { name: /Thêm/ }).last().click();
-    await expect(page.getByRole('heading', { name: 'Menu', level: 2 })).toBeVisible();
+    // Thanh nằm ngoài vùng cuộn: cuộn trang xuống cuối vẫn thấy, không cần mở ngăn "Thêm".
+    await page.getByRole('main').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await expect(select).toBeInViewport();
   }
-  return page.getByRole('combobox').filter({ has: page.getByRole('option', { name: 'Chi nhánh Quận 3' }) });
+  return select;
 };
 
 test('admin xem báo cáo và đổi chi nhánh', async ({ page, isMobile }) => {
