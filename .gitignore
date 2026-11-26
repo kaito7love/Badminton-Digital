@@ -9,6 +9,10 @@ dist/
 # Báo cáo coverage (kế hoạch 70 P3) — CI tự sinh
 coverage/
 coverage-security/
+# E2E Playwright (kế hoạch 70 P2) — kết quả mỗi lần chạy
+e2e/test-results/
+e2e/playwright-report/
+e2e/server.log
 build/
 *.log
 .DS_Store
