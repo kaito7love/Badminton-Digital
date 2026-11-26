@@ -271,10 +271,14 @@ Sự kiện chỉ là tín hiệu "có thay đổi" (không mang dữ liệu cá
 ```
 Khách đặt đơn online chọn "tiền mặt" → hàng đã được giữ, đơn "open"
        ↓
+  Nhân viên nhận thông báo "Đơn hàng online mới" → bấm vào → Bán Lẻ › tab "Đơn online"
+       ↓
   Khách tới quầy nhận hàng và trả tiền
        ↓
-  Nhân viên chốt bằng POST /sales-orders/:id/checkout (như đơn POS)
+  Nhân viên bấm "Khách đã nhận – thu tiền" → xác nhận số tiền → có hoá đơn (POST /sales-orders/:id/checkout)
 ```
+
+Khách không tới lấy (đơn tiền mặt không có hạn): nhân viên bấm **"Huỷ đơn"** ở cùng tab, **bắt buộc ghi lý do** (chỉ lưu trong nhật ký hoạt động, khách không thấy). Hàng trả về kho, mã giảm giá được nhả, khách có tài khoản nhận thông báo "Cửa hàng đã huỷ đơn hàng" (POST /sales-orders/:id/cancel với `reason`, kế hoạch 71 · E3). Đơn chuyển khoản/VNPay đang chờ trả cũng hiện ở tab này kèm hạn thanh toán, **không có nút thu tay**, nhưng huỷ được.
 
 Đơn online chọn chuyển khoản không cần nhân viên: webhook xác nhận thì đơn tự "paid"; quá 30 phút chưa trả thì tự huỷ và hoàn kho. Nếu tiền về sau khi đơn đã huỷ, webhook bị từ chối và ghi nhật ký — quầy đọc nhật ký hoạt động rồi hoàn tiền thủ công. Xem `UseCase.md` UC-26.
 

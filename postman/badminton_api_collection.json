@@ -4195,15 +4195,29 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/sales-orders",
+              "raw": "{{baseUrl}}/sales-orders?channel=online&status=open",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "sales-orders"
+              ],
+              "query": [
+                {
+                  "key": "channel",
+                  "value": "online",
+                  "description": "Tuỳ chọn: session | pos | online. Tab \"Đơn online\" ở /retail dùng online (kế hoạch 71 · E3).",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "open",
+                  "description": "Tuỳ chọn: draft | open | paid | cancelled. Giá trị lạ → 400.",
+                  "disabled": true
+                }
               ]
             },
-            "description": ""
+            "description": "Lịch sử đơn bán lẻ của chi nhánh (phân trang, lọc ngày from/to). Lọc thêm theo kênh (`channel`) và trạng thái (`status`); giá trị ngoài danh sách → 400."
           },
           "event": [
             {
@@ -4611,6 +4625,10 @@
               {
                 "key": "X-Branch-Id",
                 "value": "{{branchId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
@@ -4624,7 +4642,16 @@
                 "cancel"
               ]
             },
-            "description": "Huỷ đơn tại quầy chưa thanh toán: backend hoàn kho mọi dòng và đánh dấu đơn cancelled trong một transaction (thay cho việc xoá từng dòng). Đơn đã thanh toán → 400; đơn online hoặc chi nhánh khác → 404. Script chuẩn bị tạo một đơn riêng (không đụng tmpSalesOrderId của các request trên)."
+            "description": "Huỷ đơn chưa thanh toán: backend hoàn kho mọi dòng và đánh dấu đơn cancelled trong một transaction. Đơn tại quầy (pos): `reason` tuỳ chọn. Đơn khách đặt online (kế hoạch 71 · E3): `reason` BẮT BUỘC (≤ 255 ký tự, ghi vào nhật ký, không gửi cho khách); hoá đơn/giao dịch chuyển khoản đang chờ bị void; khách có tài khoản nhận thông báo `order.cancelled_by_staff`. Đơn đã thanh toán / thiếu lý do → 400; chi nhánh khác → 404. Script chuẩn bị tạo một đơn tại quầy riêng (không đụng tmpSalesOrderId của các request trên).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Khách không tới lấy hàng\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "event": [
             {

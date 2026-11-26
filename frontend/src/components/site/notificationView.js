@@ -36,13 +36,14 @@ const ICONS = {
   'booking.expired': '⌛',
   'booking.cancelled_by_staff': '❌',
   'booking.rescheduled': '🔄',
-  'booking.reminder': '⏰'
+  'booking.reminder': '⏰',
+  'order.cancelled_by_staff': '🛍️'
 };
 
 export const typeIcon = (type) => ICONS[type] || '🔔';
 
-/** Bấm vào thông báo thì tới đâu: lịch đặt của tôi (mọi loại hiện tại đều về lịch đặt). */
-export const notificationTarget = () => '/my-bookings';
+/** Bấm vào thông báo thì tới đâu: loại về đơn hàng (`order.*`, kế hoạch 71 · E3) → đơn hàng của tôi; còn lại → lịch đặt. */
+export const notificationTarget = (n) => (String(n?.type || '').startsWith('order.') ? '/orders' : '/my-bookings');
 
 /** Nhãn đọc cho trình đọc màn hình: "Thông báo, 3 chưa đọc". */
 export const bellLabel = (count) => {

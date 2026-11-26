@@ -62,5 +62,9 @@ describe('typeIcon / notificationTarget', () => {
     expect(typeIcon('booking.expired')).toBe('⌛');
     expect(typeIcon('x')).toBe('🔔');
     expect(notificationTarget({ type: 'booking.confirmed' })).toBe('/my-bookings');
+    // Kế hoạch 71 · E3: quầy huỷ đơn hàng online → tới trang đơn hàng của khách.
+    expect(typeIcon('order.cancelled_by_staff')).toBe('🛍️');
+    expect(notificationTarget({ type: 'order.cancelled_by_staff' })).toBe('/orders');
+    expect(notificationTarget(undefined)).toBe('/my-bookings');
   });
 });

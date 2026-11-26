@@ -4,7 +4,7 @@ const { CustomerNotification, Customer, User, Court, Booking, Branch, sequelize 
 const { isReminderDue } = require('../utils/reminderPolicy');
 const { DEFAULT_TIMEZONE, localDateString } = require('../utils/dateTime');
 const SettingService = require('./SettingService');
-const { buildNotification, TYPES } = require('../utils/notificationMessages');
+const { buildNotification, buildOrderNotification, TYPES } = require('../utils/notificationMessages');
 const { isMailConfigured, sendBookingNotificationEmail } = require('../utils/mailer');
 
 const READ_RETENTION_DAYS = 30;
@@ -53,6 +53,30 @@ class NotificationService {
       title,
       body,
       bookingId: booking.id
+    }, { transaction });
+    return { notification, delivery: { customerId: customer.id, userId: customer.userId, fullName: customer.fullName, fallbackEmail: customer.email } };
+  }
+
+  /**
+   * Thông báo về một đơn hàng online cho khách của đơn (nếu khách có tài khoản) — kế hoạch 71 · E3. Cùng dạng kết
+   * quả với `notifyBooking`, ghi trong transaction của nơi gọi; `bookingId` để trống.
+   */
+  static async notifyOrder(type, order, { transaction } = {}) {
+    if (!order?.customerId) return null;
+    const customer = await Customer.findByPk(order.customerId, {
+      attributes: ['id', 'userId', 'fullName', 'email'],
+      transaction
+    });
+    if (!customer || !customer.userId) return null;
+
+    const { title, body } = buildOrderNotification(type, order);
+    const notification = await CustomerNotification.create({
+      customerId: customer.id,
+      branchId: order.branchId || null,
+      type,
+      title,
+      body,
+      bookingId: null
     }, { transaction });
     return { notification, delivery: { customerId: customer.id, userId: customer.userId, fullName: customer.fullName, fallbackEmail: customer.email } };
   }
