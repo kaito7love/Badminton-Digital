@@ -27,8 +27,13 @@ test('đổi mật khẩu thì thiết bị khác bị đăng xuất', async ({ 
 
   await expect(page.getByText('Đã đổi mật khẩu.')).toBeVisible();
 
-  // Thiết bị A vẫn đăng nhập và danh sách thiết bị chỉ còn chính nó. Danh sách KHÔNG tự làm mới sau khi đổi mật khẩu
-  // (báo cáo 70 P2, E2) nên phải tải lại trang mới thấy.
+  // Danh sách thiết bị tự làm mới ngay sau khi đổi mật khẩu, không cần tải lại trang (kế hoạch 71 · E2):
+  // chỉ còn chính thiết bị A, và không còn nút "Đăng xuất N thiết bị khác".
+  await expect(devices).toContainText('Thiết bị này');
+  await expect(otherDevices).toHaveCount(0);
+  await expect(devices.getByRole('button', { name: /^Đăng xuất \d+ thiết bị khác/ })).toHaveCount(0);
+
+  // A vẫn đăng nhập sau khi tải lại, danh sách vẫn chỉ còn A.
   await page.reload();
   await expect(page).toHaveURL(/\/account/);
   await expect(devices).toContainText('Thiết bị này');
