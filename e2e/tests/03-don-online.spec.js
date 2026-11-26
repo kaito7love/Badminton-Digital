@@ -57,7 +57,8 @@ test('khách đặt hàng online, nhân viên chốt đơn tại quầy', async 
   // Lịch sử › Bán lẻ ghi đơn đã thanh toán.
   await staff.goto('/history');
   await staff.getByRole('button', { name: /Bán Lẻ/ }).click();
-  const paidRow = staff.getByRole('row').filter({ hasText: `#${orderId}` }).filter({ hasText: customer.phone });
+  // Đơn đã trả thì cột đầu hiện số hoá đơn thay cho #id — lọc theo SĐT + tên hàng (khách này mới có một đơn).
+  const paidRow = staff.getByRole('row').filter({ hasText: customer.phone }).filter({ hasText: 'Băng Cổ Tay Thể Thao' });
   await expect(paidRow).toContainText('Đã thanh toán');
   await expect(paidRow).toContainText('35.000₫');
 
