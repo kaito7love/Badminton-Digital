@@ -6,6 +6,8 @@
     "test": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.49.1"
+    "@playwright/test": "1.49.1",
+    "gifenc": "1.0.3",
+    "pngjs": "7.0.0"
   }
 }
