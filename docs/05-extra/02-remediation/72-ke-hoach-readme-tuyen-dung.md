@@ -45,7 +45,7 @@ Gồm 6 dòng, mỗi dòng một câu và link tới tài liệu chứng minh c�
 | Logic tiền | Tính phí giao khoảng giờ cao điểm; chuyển sân cộng dồn tiền; huỷ hoá đơn không xoá lịch sử; webhook đóng khi lỗi; IPN của VNPay | Kế hoạch 14, mục Money flows trong `CLAUDE.md` |
 | Giờ chi nhánh và ca nửa đêm | Mọi mốc "hôm nay / đã qua" tính theo múi giờ chi nhánh; có test 23:59, 00:30; chơi qua 0h thì doanh thu vào ngày sau | Báo cáo 71 E5 và E6 |
 | Kiểm thử | Unit; tầng bảo mật chạy trên MySQL thật; E2E Playwright ở 2 cỡ màn hình; fixture lấy từ response thật; k6 | Báo cáo 70 P2, 70 P3, 46 |
-| Triển khai và vận hành | Một container chạy 2 tiến trình trên Render, MySQL Aiven qua TLS, reset mỗi đêm; log JSON có `requestId`; Sentry đã lọc dữ liệu cá nhân; backup có manifest | `docs/DeploymentGuide.md`, báo cáo 69 |
+| Triển khai và vận hành | Một container chạy 2 tiến trình trên Render, MySQL Aiven qua TLS, reset mỗi đêm; log JSON có `requestId`; Sentry đã lọc dữ liệu cá nhân; backup có manifest | `docs/DeploymentGuide.md` (báo cáo 69 nằm trên nhánh `test/kiem-thu-truoc-khi-len-host`, chưa merge vào backup, nên không link được) |
 
 Bảng "Những quyết định thiết kế đáng biết" hiện có vẫn giữ nguyên. Mục mới chỉ trỏ tới bằng chứng, không lặp lại nội dung bảng đó.
 
