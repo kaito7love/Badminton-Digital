@@ -43,3 +43,25 @@ npx playwright test 01 --headed                   # xem trình duyệt chạy
 ## Trên CI
 
 Job `e2e` trong `.github/workflows/ci.yml` làm đúng các bước trên với Chromium của Playwright. Job đang ở chế độ **chỉ cảnh báo** (`continue-on-error: true`): job đỏ không làm cả lần chạy CI đỏ. Khi lỗi, report, trace và log server được tải lên thành artifact `e2e-report`.
+
+## Ảnh README
+
+Ảnh và GIF ở đầu [`README.md`](../README.md) nằm trong `docs/readme/` và được chụp bằng hai script ở `e2e/scripts/` (kế hoạch 72), dùng chung Playwright với E2E.
+
+Cần một server giống bản Render như mục trên, nhưng:
+- DB **mới**, seed bằng seeder demo (`npm run seed` hoặc `db:seed:all`), chưa có hoạt động nào.
+- Build frontend với `VITE_SHOW_DEMO_ACCOUNTS=true` và chạy backend với `DEMO_MODE=true`, như bản demo.
+- Muốn có ảnh thi đấu thì chạy cả `services/competition-service` trên DB riêng đã `migrate` + `seed:demo`, và trỏ `COMPETITION_SERVICE_URL` của backend vào đó.
+
+```bash
+cd e2e && npm ci
+export README_BASE_URL=http://127.0.0.1:5180
+node scripts/readme-demo-data.js      # một lần: 9 lịch đặt cho ngày mai/ngày kia + 2 sân đang chơi, qua API
+node scripts/readme-shots.js          # tất cả ảnh + GIF, ghi đè docs/readme/
+node scripts/readme-shots.js thi-dau  # chỉ một ảnh: dat-san, quay-san, bao-cao, thi-dau, dien-thoai, dat-san-gif
+```
+
+- Ảnh dùng **ngày mai** trên trang đặt sân, nên chụp giờ nào cũng có lưới đầy đủ.
+- GIF đặt một lịch thật bằng khách demo `0903333333`, mà khách chỉ giữ được 5 lịch cùng lúc: chụp lại nhiều lần trên cùng DB thì phải huỷ bớt.
+- `README_ADMIN_PASSWORD` cho ảnh báo cáo, mặc định là mật khẩu admin của seed trên máy.
+- `README_GIF_FRAMES=<thư mục>` lưu thêm từng khung của GIF để soát trước khi commit.
