@@ -1,6 +1,6 @@
 # Tiến độ sửa lỗi — đã làm gì, còn gì chưa làm
 
-**Cập nhật:** 2026-10-15 (mục 31 — đợt kiểm thử bảo mật và xử lý toàn bộ phát hiện, đã merge vào nhánh `test/ke-hoach-kiem-thu-bao-mat`, **chưa vào `main`**, chưa push); trước đó 2026-10-15 (mục 29 — chuyển mọi việc đặt sân sang `/dat-san` — và mục 30 — footer chung cho khu khách — cùng đã merge vào `main` cục bộ ở `0ccc767`, chưa push); trước đó 2026-10-14 (mục 28 — trang Đặt sân `/dat-san` làm lại, đã merge vào `main` cục bộ, chưa push); trước đó 2026-10-10 (mục 27 — header chung cho Trang chủ, Cửa hàng, Thi đấu, đã lên `main` và bản live); trước đó 2026-10-05 (bản demo công khai đã lên Render; mục 22 — sửa số proxy của Render trong `render.yaml` + dòng admin không mật khẩu trên trang đăng nhập demo — đã merge vào `main` và push). Trước đó 2026-10-03 (mục 19 — bấm điểm trực tiếp, tỉ số lên màn hình TV — và mục 20 — giải đấu tổ chức + vận hành được ngày thi đấu — đã merge vào `main` sau khi chủ dự án bấm thử: main fast-forward tới `030513f`, gồm cả hai nhánh). Trước đó 2026-09-28 (mục 18 — competition-service bước 1–3 kèm phần sửa sau khi bấm thử — đã merge vào `main`). Trước đó 2026-09-25 (mục 16 — nhóm sửa 4, hạ tầng deploy + bản demo công khai — và mục 17 — nhóm sửa 5, thao tác tại quầy — đã merge vào `main` sau khi gộp và test chung trên nhánh `test/merge-fix-groups-4-5`). Tài liệu này là nguồn sự thật duy nhất về tiến độ —
+**Cập nhật:** 2026-11-30 (mục 34 — giai đoạn A, B, C, D và kế hoạch 44, 46, 55–72 **đã lên `main` (`fe9761a`), đã push và đang chạy trên bản live**; mục 32, 33 cũng đã lên `main` cùng lần này; kế hoạch 74 làm việc đưa lên). Trước đó 2026-10-15 (mục 31 — đợt kiểm thử bảo mật và xử lý toàn bộ phát hiện, đã merge vào nhánh `test/ke-hoach-kiem-thu-bao-mat`, **chưa vào `main`**, chưa push); trước đó 2026-10-15 (mục 29 — chuyển mọi việc đặt sân sang `/dat-san` — và mục 30 — footer chung cho khu khách — cùng đã merge vào `main` cục bộ ở `0ccc767`, chưa push); trước đó 2026-10-14 (mục 28 — trang Đặt sân `/dat-san` làm lại, đã merge vào `main` cục bộ, chưa push); trước đó 2026-10-10 (mục 27 — header chung cho Trang chủ, Cửa hàng, Thi đấu, đã lên `main` và bản live); trước đó 2026-10-05 (bản demo công khai đã lên Render; mục 22 — sửa số proxy của Render trong `render.yaml` + dòng admin không mật khẩu trên trang đăng nhập demo — đã merge vào `main` và push). Trước đó 2026-10-03 (mục 19 — bấm điểm trực tiếp, tỉ số lên màn hình TV — và mục 20 — giải đấu tổ chức + vận hành được ngày thi đấu — đã merge vào `main` sau khi chủ dự án bấm thử: main fast-forward tới `030513f`, gồm cả hai nhánh). Trước đó 2026-09-28 (mục 18 — competition-service bước 1–3 kèm phần sửa sau khi bấm thử — đã merge vào `main`). Trước đó 2026-09-25 (mục 16 — nhóm sửa 4, hạ tầng deploy + bản demo công khai — và mục 17 — nhóm sửa 5, thao tác tại quầy — đã merge vào `main` sau khi gộp và test chung trên nhánh `test/merge-fix-groups-4-5`). Tài liệu này là nguồn sự thật duy nhất về tiến độ —
 nếu khác với những gì `01-audit/*.md` mô tả, tin tài liệu này (audit là ảnh
 chụp lúc phát hiện, không được cập nhật lại).
 
@@ -10,7 +10,7 @@ thật (chạy server thật, gọi API thật, truy vấn DB thật — không 
 → báo cáo kết quả → chờ duyệt merge ("merge vào main đi") → merge cục bộ vào
 `main`. **Không có nhánh nào tự merge khi chưa được duyệt.**
 
-`main` đã được push lên `origin` tới hết mục 17 (25/09/2026) — các ghi chú "chưa
+`main` đã được push lên `origin` tới hết mục 34 (30/11/2026, `fe9761a`) — các ghi chú "chưa
 push" ở những mục cũ hơn trong file này đúng tại thời điểm viết, chủ dự án đã
 quyết định push sau đó. Push là quyết định của chủ dự án ở mỗi lần merge.
 
@@ -899,7 +899,7 @@ rồi mới nhả số của hồ sơ đã xoá).
 - **Cần biết khi đưa lên máy/bản thật:** (1) có **một migration** `20261015100001-add-session-revocation-columns-to-users` (3 cột trên `users`) — DB dev của bạn chưa chạy, cần `npm run migrate`; Render tự migrate khi reset đêm; (2) chạy `npm ci` ở `backend/` và `frontend/` (đổi `bcrypt`, `nodemailer`, `axios`…); (3) phiên đang mở **không bị ảnh hưởng** khi deploy: refresh token cũ (chưa có `jti`) vẫn đổi được sang cặp xoay vòng ở lần refresh đầu, access token cũ không có `tv` vẫn dùng được tới lần thu hồi đầu tiên; (4) tên miền/CDN mới ở frontend phải thêm vào CSP.
 - **Kiểm chứng:** `npm test` 837 test (1 case `competitionGateway` về giới hạn tần suất `/public/*` là flake thời gian đã biết: pass khi chạy riêng, cũng đỏ trên bản chưa sửa dưới cùng tải), `npm run test:security` 86 test, Vitest 493; mỗi nhóm có kiểm thật bằng backend tạm + Chrome headless 2 cỡ màn hình.
 
-### 32. `chore/giai-doan-a-don-nen` — giai đoạn A: dọn nền sau review PM (kế hoạch 48, báo cáo review 47; **xong 18/11/2026, nằm trên nhánh, CHƯA merge vào `main`, chưa push**)
+### 32. `chore/giai-doan-a-don-nen` — giai đoạn A: dọn nền sau review PM (kế hoạch 48, báo cáo review 47; **xong 18/11/2026; đã lên `main` và bản live 30/11/2026 cùng mục 34**)
 
 - **Yêu cầu:** review dự án dưới góc nhìn PM (47), sau đó "bắt đầu giai đoạn A" — làm hết trên một nhánh rồi merge một lần. `main` được giữ nguyên ở nhánh `backup/main-truoc-giai-doan-a` và tag `backup-demo-2026-11-18` (đúng bản Render đang chạy).
 - **R1 — test chập chờn:** `competitionGateway.test.js` — test gửi 330 request tuần tự vượt 5 s của Jest khi cả bộ chạy song song, vòng lặp chạy ngầm làm 3 test SSE đọc nhầm request lạc. Sửa: cho test đó 30 s, test SSE tìm request theo đường dẫn. Chỉ sửa test.
@@ -910,7 +910,7 @@ rồi mới nhả số của hồ sơ đã xoá).
 - **Vì sao không có 44 trong `main`:** kế hoạch 44 (thông báo cho nhân viên + nhật ký kiểm toán toàn hệ thống) **có tồn tại** nhưng chỉ nằm ở nhánh `feat/thong-bao-nhan-vien-va-audit` (commit `7a36f93`, 16/10/2026, trạng thái "chờ duyệt"); chưa được duyệt nên chưa làm và chưa merge. Số 45 trở đi đã được dùng cho việc khác.
 - **Quy tắc merge (18/11/2026):** các nhánh sửa chỉ merge vào `backup/main-truoc-giai-doan-a`, **không** vào `main` cho đến khi chủ dự án nói đã fix hết.
 
-### 33. Giai đoạn B — lõi kinh doanh (kế hoạch 50) + kế hoạch 44 (**xong 18/11/2026; mỗi mục một nhánh, CHƯA merge vào backup/`main`, chưa push**)
+### 33. Giai đoạn B — lõi kinh doanh (kế hoạch 50) + kế hoạch 44 (**xong 18/11/2026; đã merge vào backup, rồi lên `main` và bản live 30/11/2026 cùng mục 34**)
 
 - **Yêu cầu:** chủ dự án duyệt làm B1 → B2 → B3 và cả kế hoạch 44; trang Cài đặt admin bị loại khỏi B1. Mỗi mục có bằng chứng "trước/sau" trong `49-…`, `50-…`, `51-…`, `52-…`, `53-…`.
 - **B3 `feat/nhac-lich-email`** (báo cáo `51`): nhắc lịch trước giờ chơi (`notification_policy.reminderMinutes`, mặc định 120 phút), chuông trong app + email, chống nhắc đôi bằng `bookings.reminder_sent_at`.
@@ -919,6 +919,62 @@ rồi mới nhả số của hồ sơ đã xoá).
 - **44 `feat/thong-bao-nhan-vien-va-audit-v2`** (báo cáo `53`): `/audit` cho admin (IP, thiết bị, kết quả, sự kiện auth + setting, xuất CSV) và chuông/`/inbox` cho nhân sự.
 - **Nhánh ghép thử `integ/giai-doan-b-tong-hop`**: gộp cả 4 (xung đột `server.js`, `authController.js` đã giải); backend 976/976, `test:security` 206/206 (DB thử), frontend 567/567, lint 0 lỗi, build OK.
 - **Quy tắc merge:** vẫn chỉ vào `backup/main-truoc-giai-doan-a`, không vào `main`, không push.
+
+### 34. Từ hoàn thiện giai đoạn B tới README: kế hoạch 55–72, giai đoạn C và D (**đã lên `main` `fe9761a` và bản live 30/11/2026**, kế hoạch 74)
+
+Mỗi việc một nhánh, merge `--no-ff` vào `backup/main-truoc-giai-doan-a` sau khi bạn duyệt báo cáo. Ngày 30/11/2026 cả backup (`b07a422`) được đưa lên `main` bằng một commit merge. Chi tiết nằm ở từng báo cáo; dưới đây chỉ là mục lục.
+
+- **55/56 — hoàn thiện giai đoạn B:**
+  - danh sách thiết bị đăng nhập (`/account`, thu hồi từng thiết bị);
+  - `confirm()`/`prompt()` → hộp xác nhận chung;
+  - toast trên các trang đã bỏ `alert()`, email nhắc lịch qua SMTP thật, đo k6 cho phiên nhiều thiết bị (M3–M4).
+- **57/58 — giai đoạn C (hướng portfolio):**
+  - thanh toán VNPay sandbox cho đơn cửa hàng online (IPN là nơi duy nhất ghi nhận đã trả);
+  - `npm run backup` / `restore`;
+  - log JSON có `requestId`, Sentry tắt khi chưa cấu hình.
+- **63 — lấp chỗ hở giai đoạn C:**
+  - luôn hiện đủ cách trả, cổng tắt thì khoá nút và báo `PAYMENT_UNAVAILABLE`;
+  - tài liệu `63-cho-cam-cong-thanh-toan.md`;
+  - hoàn tiền qua cổng và MoMo hoãn.
+- **59/60, 61 — giai đoạn D:**
+  - lệ phí giải/buổi giao lưu và giữ chỗ 15 phút trong service thi đấu;
+  - thu lệ phí phía app chính (`competition_fee_payments`);
+  - lấp chỗ hở.
+- **62 — màn hình Cài đặt chính sách** cho admin: giờ mở cửa và cao điểm, chính sách đặt sân, thông báo, giảm giá nhân viên. Có kiểm chéo khung giờ ở server.
+- **64 — kiểm thử lại toàn hệ thống** trên `75b8d71`: 2.423 test đạt, ba phát hiện.
+- **65 — sửa ba phát hiện đó:** sơ đồ mặt bằng cho quản lý, thư viện có lỗ hổng high (nay 0), hồ sơ người chơi công khai không còn gọi API bị 401.
+- **66 — bỏ màn hình trắng khi chuyển trang:** `lazyPage`, vạch tiến trình, `v7_startTransition`.
+- **67 — ba lỗi giao diện quản trị:** popup chọn ở `/audit`, tiêu đề "undefined" ở `/employees`, hộp "Huỷ hoá đơn" bị lệch ở `/history`.
+- **68 — siết bảo mật:**
+  - giới hạn đăng nhập sai theo tài khoản (20 lần / 30 phút);
+  - giới hạn đổi mật khẩu;
+  - ghim thuật toán JWT;
+  - `ci.yml` khai `permissions` (đóng R16), JSON lỗi → 400, chặn đường dẫn chuyển hướng lạ (`safeInternalPath`).
+- **69, 69b — kiểm thử trước khi lên host:**
+  - lần 1 (nhánh `test/kiem-thu-truoc-khi-len-host`, chưa merge);
+  - lần 2 trên `e38d16d`: "Lên host được".
+- **70 — hướng portfolio:**
+  - P1: tài khoản demo không bị khoá đăng nhập;
+  - P2: E2E Playwright 6 luồng, CI chỉ cảnh báo;
+  - P3: CI chạy tầng bảo mật và đo coverage.
+- **71 — E1–E6, phát hiện từ E2E:**
+  - E1: chi nhánh trên điện thoại;
+  - E2: thiết bị;
+  - E3: chốt đơn online;
+  - E4: nhãn đăng nhập;
+  - E5: test đặt sân giờ khuya;
+  - E6: hỏi lịch trống với khung giờ sai.
+- **72 — README cho người tuyển dụng:** ảnh, GIF, điểm nhấn kỹ thuật, tài khoản demo, bản tiếng Anh.
+- **73 — khởi động nguội và DB Aiven:** mới là kế hoạch.
+  - Aiven tắt và xoá MySQL miễn phí ngày **21/12/2026**.
+  - Ngày 29/11 bạn chọn "chưa làm gì", nên rủi ro còn mở.
+- **74 — đưa lên `main`:** xem [74-ket-qua-dua-len-main.md](74-ket-qua-dua-len-main.md).
+  - Giả lập Rollback về `3b136ca` đạt.
+  - CI 6/6 xanh.
+  - Bản live chạy `fe9761a`.
+  - Bạn đã kiểm phần có đăng nhập.
+- **Quyết định đã chốt:** quầy vẫn mở sân cho khách vãng lai sau 23:00 (27/11/2026); giờ mở cửa chỉ áp cho lịch đặt.
+- **Cần chốt tiếp:** từ nay merge vào `main` hay vẫn qua backup (quy tắc ngày 18/11 viết cho giai đoạn sửa, nay `main` đã bằng backup).
 
 ## Chưa làm — xem plan riêng từng phần
 
