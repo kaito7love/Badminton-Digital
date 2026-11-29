@@ -112,10 +112,11 @@ describe('UNAVAILABLE — thông điệp khách đọc phải là tiếng Việt
       'COURT_INACTIVE',
       'COURT_MAINTENANCE',
       'COURT_NOT_FOUND',
+      'INVALID_TIME_RANGE',
       'OUTSIDE_OPERATING_HOURS',
       'SLOT_PASSED'
     ]);
-    for (const [reason, message] of Object.entries(messages)) {
+    for (const message of Object.values(messages)) {
       expect(typeof message).toBe('string');
       expect(message.trim().length).toBeGreaterThan(0);
       // Có dấu tiếng Việt là bằng chứng chắc nhất cho "không phải câu tiếng Anh".

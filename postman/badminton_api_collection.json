@@ -66,6 +66,16 @@
       "type": "string"
     },
     {
+      "key": "missingSessionId",
+      "value": "2147483647",
+      "type": "string"
+    },
+    {
+      "key": "auditLogId",
+      "value": "1",
+      "type": "string"
+    },
+    {
       "key": "accessToken",
       "value": "",
       "type": "string"
@@ -623,6 +633,112 @@
                 "exec": [
                   "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });",
                   "pm.test(pm.info.requestName + ' -> success:true', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List sessions (thiết bị đang đăng nhập)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sessions"
+              ]
+            },
+            "description": "Danh sách thiết bị đăng nhập của chính tài khoản (không trả token). `current:true` là thiết bị đang dùng."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test(pm.info.requestName + ' -> success:true', function () { pm.expect(pm.response.json().success).to.eql(true); });",
+                  "pm.test('co dung 1 thiet bi hien tai', function () { var d = pm.response.json().data; pm.expect(d.filter(function (s) { return s.current; }).length).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke other sessions",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sessions/revoke-others",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sessions",
+                "revoke-others"
+              ]
+            },
+            "description": "⚠️ Đăng xuất mọi thiết bị khác của tài khoản (giữ thiết bị đang dùng)."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Request nay lam mat phien dang nhap that su. Chi bat khi that su muon:",
+                  "// newman run ... --env-var runDestructive=true",
+                  "if (String(pm.variables.get('runDestructive')) !== 'true') {",
+                  "  console.log('SKIP (runDestructive=false): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test(pm.info.requestName + ' -> success:true', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke one session (id không tồn tại → 404)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sessions/{{missingSessionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sessions",
+                "{{missingSessionId}}"
+              ]
+            },
+            "description": "Id không thuộc tài khoản này → 404, không phân biệt với id không tồn tại."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 404', function () { pm.response.to.have.status(404); });"
                 ]
               }
             }
@@ -4079,15 +4195,29 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/sales-orders",
+              "raw": "{{baseUrl}}/sales-orders?channel=online&status=open",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "sales-orders"
+              ],
+              "query": [
+                {
+                  "key": "channel",
+                  "value": "online",
+                  "description": "Tuỳ chọn: session | pos | online. Tab \"Đơn online\" ở /retail dùng online (kế hoạch 71 · E3).",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "open",
+                  "description": "Tuỳ chọn: draft | open | paid | cancelled. Giá trị lạ → 400.",
+                  "disabled": true
+                }
               ]
             },
-            "description": ""
+            "description": "Lịch sử đơn bán lẻ của chi nhánh (phân trang, lọc ngày from/to). Lọc thêm theo kênh (`channel`) và trạng thái (`status`); giá trị ngoài danh sách → 400."
           },
           "event": [
             {
@@ -4495,6 +4625,10 @@
               {
                 "key": "X-Branch-Id",
                 "value": "{{branchId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
@@ -4508,7 +4642,16 @@
                 "cancel"
               ]
             },
-            "description": "Huỷ đơn tại quầy chưa thanh toán: backend hoàn kho mọi dòng và đánh dấu đơn cancelled trong một transaction (thay cho việc xoá từng dòng). Đơn đã thanh toán → 400; đơn online hoặc chi nhánh khác → 404. Script chuẩn bị tạo một đơn riêng (không đụng tmpSalesOrderId của các request trên)."
+            "description": "Huỷ đơn chưa thanh toán: backend hoàn kho mọi dòng và đánh dấu đơn cancelled trong một transaction. Đơn tại quầy (pos): `reason` tuỳ chọn. Đơn khách đặt online (kế hoạch 71 · E3): `reason` BẮT BUỘC (≤ 255 ký tự, ghi vào nhật ký, không gửi cho khách); hoá đơn/giao dịch chuyển khoản đang chờ bị void; khách có tài khoản nhận thông báo `order.cancelled_by_staff`. Đơn đã thanh toán / thiếu lý do → 400; chi nhánh khác → 404. Script chuẩn bị tạo một đơn tại quầy riêng (không đụng tmpSalesOrderId của các request trên).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Khách không tới lấy hàng\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "event": [
             {
@@ -4757,6 +4900,51 @@
                 "exec": [
                   "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });",
                   "pm.test(pm.info.requestName + ' -> success:true', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy liên kết thanh toán VNPay",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/my-orders/{{tmpOnlineOrderId}}/vnpay-url",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "my-orders",
+                "{{tmpOnlineOrderId}}",
+                "vnpay-url"
+              ]
+            },
+            "description": "Khách (customer) lấy địa chỉ cổng VNPay để trả đơn của mình. Điều kiện: VNPay đã cấu hình (không thì 400), đơn `open`, giao dịch của cổng còn `pending`, chưa quá hạn 30 phút (không thì 409). Đơn của người khác → 404. Mỗi lần gọi sinh mã tham chiếu mới.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can VNPay duoc cau hinh (VNPAY_TMN_CODE / VNPAY_HASH_SECRET / VNPAY_RETURN_URL) va du lieu that: can mot don dat bang paymentMethod=vnpay",
+                  "// bat bang: newman run ... --env-var runVnpay=true",
+                  "if (String(pm.variables.get('runVnpay')) !== 'true') {",
+                  "  console.log('SKIP (runVnpay!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
                 ]
               }
             }
@@ -5733,6 +5921,94 @@
                 "exec": [
                   "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });",
                   "pm.test(pm.info.requestName + ' -> success:true', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VNPay IPN (VNPay gọi máy chủ)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/vnpay/ipn?{{vnpayQuery}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "vnpay",
+                "ipn"
+              ],
+              "query": [
+                {
+                  "key": "{{vnpayQuery}}",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Công khai, KHÔNG qua JWT — máy chủ VNPay gọi khi khách trả xong. Bảo vệ bằng chữ ký HMAC-SHA512 (`vnp_SecureHash`) trên từng request. Trả HTTP 200 + `{ RspCode, Message }` (không có envelope): `00` đã ghi nhận, `01` không thấy hoá đơn, `02` đã xác nhận trước đó, `04` sai số tiền, `97` sai chữ ký, `99` lỗi khác. Đây là nơi DUY NHẤT đổi đơn sang đã trả; chưa cấu hình VNPay → 503.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can VNPay duoc cau hinh (VNPAY_TMN_CODE / VNPAY_HASH_SECRET / VNPAY_RETURN_URL) va du lieu that: can chuoi query co chu ky that cua VNPay trong bien vnpayQuery",
+                  "// bat bang: newman run ... --env-var runVnpay=true",
+                  "if (String(pm.variables.get('runVnpay')) !== 'true') {",
+                  "  console.log('SKIP (runVnpay!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VNPay kết quả quay về (trình duyệt khách)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/vnpay/return?{{vnpayQuery}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "vnpay",
+                "return"
+              ],
+              "query": [
+                {
+                  "key": "{{vnpayQuery}}",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Công khai. Trang `/thanh-toan/vnpay` gửi nguyên query VNPay trả về URL; server xác minh chữ ký rồi trả trạng thái THẬT từ DB (`paid`), không tin tham số. Sai chữ ký → `valid:false`. Chưa cấu hình VNPay → 503.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can VNPay duoc cau hinh (VNPAY_TMN_CODE / VNPAY_HASH_SECRET / VNPAY_RETURN_URL) va du lieu that: can chuoi query co chu ky that cua VNPay trong bien vnpayQuery",
+                  "// bat bang: newman run ... --env-var runVnpay=true",
+                  "if (String(pm.variables.get('runVnpay')) !== 'true') {",
+                  "  console.log('SKIP (runVnpay!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
                 ]
               }
             }
@@ -7591,6 +7867,570 @@
               "}"
             ]
           }
+        }
+      ]
+    },
+    {
+      "name": "26 · Audit (nhật ký kiểm toán toàn hệ thống — chỉ admin)",
+      "description": "Nhật ký kiểm toán **toàn hệ thống** (kế hoạch 44): gộp mọi chi nhánh, có IP, thiết bị, kết quả (success/failure) và các sự kiện bảo mật (`auth.*`, `setting.updated`, `audit.exported`). Chỉ vai `admin` (nhân viên/quản lý/khách → 403); không gửi `X-Branch-Id`. Chỉ-đọc + xuất CSV, không có route sửa/xoá.",
+      "item": [
+        {
+          "name": "Danh sách (lọc, phân trang)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/audit/logs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "audit",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "auth.*",
+                  "description": "Nhiều giá trị cách nhau dấu phẩy; hậu tố * = theo nhóm (vd auth.*)",
+                  "disabled": true
+                },
+                {
+                  "key": "outcome",
+                  "value": "failure",
+                  "description": "success | failure",
+                  "disabled": true
+                },
+                {
+                  "key": "branchId",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "actorId",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "role",
+                  "value": "admin",
+                  "disabled": true
+                },
+                {
+                  "key": "ip",
+                  "value": "127.0.0.1",
+                  "disabled": true
+                },
+                {
+                  "key": "requestId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "Tìm theo email/tên người thực hiện",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "2026-11-01",
+                  "description": "YYYY-MM-DD",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2026-11-30",
+                  "description": "YYYY-MM-DD",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "1–100",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Mới nhất trước. Bộ lọc sai định dạng → 400."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chi tiết một dòng + các dòng cùng requestId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/audit/logs/{{auditLogId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "audit",
+                "logs",
+                "{{auditLogId}}"
+              ]
+            },
+            "description": "Một dòng đầy đủ kèm `related`: các dòng cùng `requestId` (trọn một thao tác)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Giá trị có thật để dựng bộ lọc",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/audit/facets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "audit",
+                "facets"
+              ]
+            },
+            "description": "Danh sách `action` đang có trong nhật ký, chi nhánh và vai trò."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tóm tắt 24 giờ qua",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/audit/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "audit",
+                "summary"
+              ]
+            },
+            "description": "Số đăng nhập thất bại, hành động nhạy cảm, số người hoạt động trong 24 giờ."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xuất CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/audit/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "audit",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "auth.*",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "2026-11-01",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2026-11-30",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "CSV UTF-8 có BOM, tối đa 50.000 dòng/lần, ô bắt đầu bằng `= + - @` được vô hiệu hoá; tự ghi `audit.exported`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "27 · Inbox (thông báo của nhân sự — admin / quản lý / nhân viên)",
+      "description": "Chuông thông báo của nhân sự (kế hoạch 44, phần B): lát cắt của nhật ký theo vai trò và chi nhánh, kèm mốc \"đã xem\" riêng từng người. Khách → 403 (khách dùng `/notifications`). Quản lý/nhân viên chỉ thấy chi nhánh của mình (`X-Branch-Id`), admin xem gộp mọi chi nhánh.",
+      "item": [
+        {
+          "name": "Danh sách thông báo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Branch-Id",
+                "value": "{{branchId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inbox",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inbox"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "30",
+                  "description": "1–50 (mặc định 30)",
+                  "disabled": true
+                },
+                {
+                  "key": "group",
+                  "value": "booking",
+                  "description": "booking | order | payment | stock | staff | security",
+                  "disabled": true
+                },
+                {
+                  "key": "unread",
+                  "value": "true",
+                  "description": "true = chỉ chưa đọc",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Mới nhất trước, kèm `unreadCount` (tính trên 14 ngày/300 sự kiện gần nhất)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đánh dấu đã đọc hết",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Branch-Id",
+                "value": "{{branchId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inbox/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inbox",
+                "read"
+              ]
+            },
+            "description": "Đưa mốc đã xem của người gọi lên thông báo mới nhất họ đang thấy; không bao giờ lùi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "28 · Competition fees (lệ phí thi đấu online)",
+      "description": "Kế hoạch 59, D2. Đăng ký giải / buổi có phí đi qua cổng /competition/me/... (xem thư mục 24) và trả `payment.paymentUrl`; các route ở đây để xem / trả lại khoản của mình và đối soát tại quầy. Mặc định bị bỏ qua (cần runCompetitionFees=true).",
+      "item": [
+        {
+          "name": "Các khoản lệ phí của tôi (lọc theo giải / buổi)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competition-fees/mine?kind=tournament&targetId={{tmpCompetitionTargetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competition-fees",
+                "mine"
+              ],
+              "query": [
+                {
+                  "key": "kind",
+                  "value": "tournament"
+                },
+                {
+                  "key": "targetId",
+                  "value": "{{tmpCompetitionTargetId}}"
+                }
+              ]
+            },
+            "description": "Khách liệt kê khoản lệ phí CỦA MÌNH (mới nhất trước, tối đa 20), lọc được theo kind + targetId; trang giải dùng để tìm khoản đang chờ trả. Nhân viên → 403.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can competition-service + VNPay bat va mot khoan le phi that (tao qua cong /competition/me/...): --env-var runCompetitionFees=true",
+                  "if (String(pm.variables.get('runCompetitionFees')) !== 'true') {",
+                  "  console.log('SKIP (runCompetitionFees!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khoản lệ phí của tôi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competition-fees/{{tmpCompetitionFeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competition-fees",
+                "{{tmpCompetitionFeeId}}"
+              ]
+            },
+            "description": "Khách xem khoản lệ phí CỦA MÌNH (khoá: id, kind, targetId, targetName, seats, amount, status, expiresAt). Của người khác → 404; nhân viên → 403.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can competition-service + VNPay bat va mot khoan le phi that (tao qua cong /competition/me/...): --env-var runCompetitionFees=true",
+                  "if (String(pm.variables.get('runCompetitionFees')) !== 'true') {",
+                  "  console.log('SKIP (runCompetitionFees!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy liên kết VNPay cho khoản lệ phí",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competition-fees/{{tmpCompetitionFeeId}}/vnpay-url",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competition-fees",
+                "{{tmpCompetitionFeeId}}",
+                "vnpay-url"
+              ]
+            },
+            "description": "Khách trả lại khoản còn `pending` và chưa quá hạn giữ chỗ (không thì 409); VNPay chưa cấu hình → 400. Mỗi lần một mã tham chiếu mới.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can competition-service + VNPay bat va mot khoan le phi that (tao qua cong /competition/me/...): --env-var runCompetitionFees=true",
+                  "if (String(pm.variables.get('runCompetitionFees')) !== 'true') {",
+                  "  console.log('SKIP (runCompetitionFees!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Danh sách đối soát (tiền đã nhận, chưa xác nhận được chỗ)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competition-fees/reconciliation?status=paid_unconfirmed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competition-fees",
+                "reconciliation"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "paid_unconfirmed"
+                }
+              ]
+            },
+            "description": "Nhân viên / quản lý / admin theo chi nhánh. Mặc định `paid_unconfirmed`: khách đã trả nhưng hết chỗ / giữ chỗ đã nhả → hoàn tiền thủ công tại quầy.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can competition-service + VNPay bat va mot khoan le phi that (tao qua cong /competition/me/...): --env-var runCompetitionFees=true",
+                  "if (String(pm.variables.get('runCompetitionFees')) !== 'true') {",
+                  "  console.log('SKIP (runCompetitionFees!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đóng khoản đối soát (đã hoàn tiền thủ công)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/competition-fees/{{tmpCompetitionFeeId}}/resolve-refunded",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "competition-fees",
+                "{{tmpCompetitionFeeId}}",
+                "resolve-refunded"
+              ]
+            },
+            "description": "Chỉ admin / quản lý chi nhánh; chỉ khoản `paid_unconfirmed` (không thì 409). Giao dịch → refunded, hoá đơn → void, ghi nhật ký kiểm toán. Không hoàn tiền qua cổng.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Can competition-service + VNPay bat va mot khoan le phi that (tao qua cong /competition/me/...): --env-var runCompetitionFees=true",
+                  "if (String(pm.variables.get('runCompetitionFees')) !== 'true') {",
+                  "  console.log('SKIP (runCompetitionFees!=true): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

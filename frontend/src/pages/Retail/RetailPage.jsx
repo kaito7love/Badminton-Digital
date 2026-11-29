@@ -1,13 +1,17 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { roleOf } from '../../utils/roles';
 import CatalogTab from './CatalogTab';
 import RetailStockTab from './RetailStockTab';
 import PosTab from './PosTab';
 import VoucherTab from './VoucherTab';
+import OnlineOrdersTab from './OnlineOrdersTab';
 
 const TABS = [
   { key: 'pos', label: 'Bán hàng' },
+  // Kế hoạch 71 · E3: đơn khách đặt online chờ nhận tại quầy. Thông báo "Đơn hàng online mới" mở thẳng /retail?tab=online.
+  { key: 'online', label: 'Đơn online' },
   { key: 'stock', label: 'Kho bán lẻ' },
   { key: 'catalog', label: 'Danh mục sản phẩm', adminOnly: true },
   { key: 'vouchers', label: 'Mã giảm giá', adminOnly: true },
@@ -17,10 +21,14 @@ export default function RetailPage() {
   const { user } = useAuth();
   const role = roleOf(user);
   const canManageCatalog = role === 'admin' || role === 'branch_manager';
-  const [activeTab, setActiveTab] = useState('pos');
+  // Tab nằm trên URL (?tab=online) để link từ thông báo mở đúng tab và F5 không nhảy về "Bán hàng".
+  const [searchParams, setSearchParams] = useSearchParams();
   const branchName = user?.employee?.branch?.name;
 
   const visibleTabs = TABS.filter((t) => !t.adminOnly || canManageCatalog);
+  const requested = searchParams.get('tab');
+  const activeTab = visibleTabs.some((t) => t.key === requested) ? requested : 'pos';
+  const setActiveTab = (key) => setSearchParams(key === 'pos' ? {} : { tab: key }, { replace: true });
 
   return (
     <div className="space-y-8">
@@ -56,6 +64,7 @@ export default function RetailPage() {
       </div>
 
       {activeTab === 'pos' && <PosTab />}
+      {activeTab === 'online' && <OnlineOrdersTab />}
       {activeTab === 'stock' && <RetailStockTab />}
       {activeTab === 'catalog' && canManageCatalog && <CatalogTab />}
       {activeTab === 'vouchers' && canManageCatalog && <VoucherTab />}

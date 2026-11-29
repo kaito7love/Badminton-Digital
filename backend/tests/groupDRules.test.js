@@ -60,4 +60,10 @@ describe('R14a — GitHub Actions ghim theo commit SHA', () => {
     });
     expect(loose).toEqual([]);
   });
+
+  // Kế hoạch 68 (S4, R16): thiếu `permissions` thì GITHUB_TOKEN nhận quyền mặc định của repo (có thể là ghi).
+  test.each(files)('%s: khai `permissions:` ở cấp workflow', (file) => {
+    const text = fs.readFileSync(path.join(dir, file), 'utf8');
+    expect(text).toMatch(/^permissions:/m);
+  });
 });

@@ -7,6 +7,9 @@ export const authService = {
   logout: () => apiClient.post('/auth/logout'),
   refreshToken: () => apiClient.post('/auth/refresh-token'),
   changePassword: (data) => apiClient.put('/auth/change-password', data),
+  listSessions: () => apiClient.get('/auth/sessions'),
+  revokeSession: (id) => apiClient.delete(`/auth/sessions/${id}`),
+  revokeOtherSessions: () => apiClient.post('/auth/sessions/revoke-others'),
   forgotPassword: (data) => apiClient.post('/auth/forgot-password', data),
   resetPassword: (data) => apiClient.post('/auth/reset-password', data),
 };
@@ -38,6 +41,13 @@ export const myOrderService = {
   getById: (id) => apiClient.get(`/my-orders/${id}`),
   place: (data) => apiClient.post('/my-orders', data),
   cancel: (id) => apiClient.post(`/my-orders/${id}/cancel`),
+  // Địa chỉ cổng VNPay để trả đơn (kế hoạch 57): { paymentUrl }
+  getVnpayUrl: (id) => apiClient.post(`/my-orders/${id}/vnpay-url`),
+};
+
+// ─── VNPay: kết quả quay về (public, server tự xác minh chữ ký) ──
+export const vnpayService = {
+  getReturn: (query) => apiClient.get('/payments/vnpay/return', { params: query }),
 };
 
 // ─── Branches (chỉ admin — bộ chuyển chi nhánh) ─────────────────
@@ -138,8 +148,9 @@ export const salesOrderService = {
   addLine: (id, data) => apiClient.post(`/sales-orders/${id}/lines`, data),
   removeLine: (id, lineId) => apiClient.delete(`/sales-orders/${id}/lines/${lineId}`),
   applyVoucher: (id, voucherCode) => apiClient.post(`/sales-orders/${id}/voucher`, { voucherCode }),
-  // Huỷ đơn tại quầy chưa thanh toán — backend hoàn kho cả đơn trong một lần.
-  cancel: (id) => apiClient.post(`/sales-orders/${id}/cancel`),
+  // Huỷ đơn chưa thanh toán — backend hoàn kho cả đơn trong một lần. Đơn khách đặt online bắt buộc `reason`
+  // (kế hoạch 71 · E3); đơn tại quầy thì bỏ trống.
+  cancel: (id, reason) => apiClient.post(`/sales-orders/${id}/cancel`, reason ? { reason } : {}),
   checkout: (id, data) => {
     const { idempotencyKey, ...payload } = data;
     const requestKey = idempotencyKey || crypto.randomUUID();
@@ -210,6 +221,21 @@ export const invoiceService = {
 // ─── Activity Log (Nhật ký hoạt động, admin/branch_manager) ──────
 export const activityLogService = {
   list: (params) => apiClient.get('/activity-logs', { params }),
+};
+
+// ─── Inbox (thông báo của nhân sự — kế hoạch 44, phần B) ─────────
+export const inboxService = {
+  list: (params) => apiClient.get('/inbox', { params }),
+  markRead: () => apiClient.put('/inbox/read'),
+};
+
+// ─── Audit (Nhật ký hệ thống, chỉ admin — kế hoạch 44) ─────────────
+export const auditService = {
+  list: (params) => apiClient.get('/audit/logs', { params }),
+  get: (id) => apiClient.get(`/audit/logs/${id}`),
+  facets: () => apiClient.get('/audit/facets'),
+  summary: () => apiClient.get('/audit/summary'),
+  exportCsv: (params) => apiClient.get('/audit/export', { params, responseType: 'blob' }),
 };
 
 // ─── Reports ─────────────────────────────────────────────────────

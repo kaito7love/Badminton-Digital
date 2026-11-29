@@ -128,7 +128,7 @@ describe('webhook competition → app chính', () => {
     record.mockRejectedValueOnce(new Error('db down'));
     const errApp = express();
     errApp.use(app);
-    errApp.use((err, req, res, next) => res.status(500).json({ success: false, message: err.message })); // errorHandler thật nằm ở server.js
+    errApp.use((err, req, res, _next) => res.status(500).json({ success: false, message: err.message })); // errorHandler thật nằm ở server.js
     const res = await post(errApp, finalized);
     expect(res.status).toBe(500);
     expect(inbox).toHaveLength(0);

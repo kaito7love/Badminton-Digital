@@ -1,4 +1,4 @@
-const { body, param, validationResult } = require('express-validator');
+const { body, param, query, validationResult } = require('express-validator');
 const { errorResponse } = require('../utils/responseHandler');
 const { DISCOUNT_REASON_MAX_LENGTH } = require('../utils/discountPolicy');
 
@@ -35,8 +35,17 @@ const applyVoucherRules = [
   validate
 ];
 
+// Danh sách đơn: lọc theo kênh (tab "Đơn online") và trạng thái — giá trị lạ là 400, không phải 500 của ENUM.
+const listOrdersRules = [
+  query('channel').optional().isIn(['session', 'pos', 'online']).withMessage('Kênh bán không hợp lệ'),
+  query('status').optional({ values: 'falsy' }).isIn(['draft', 'open', 'paid', 'cancelled']).withMessage('Trạng thái đơn không hợp lệ'),
+  validate
+];
+
 const cancelOrderRules = [
   param('id').isInt({ min: 1, max: 2147483647 }).withMessage('Sales order ID must be an integer'),
+  // Bắt buộc với đơn online (service kiểm, vì validator chưa biết kênh của đơn); đơn tại quầy thì bỏ trống được.
+  body('reason').optional({ nullable: true }).isString().withMessage('Lý do huỷ không hợp lệ').trim().isLength({ max: 255 }).withMessage('Lý do huỷ tối đa 255 ký tự'),
   validate
 ];
 
@@ -57,6 +66,7 @@ module.exports = {
   addLineRules,
   removeLineRules,
   applyVoucherRules,
+  listOrdersRules,
   cancelOrderRules,
   checkoutRules
 };

@@ -5,6 +5,8 @@ import { formatDate } from '../../utils/datetime';
 import { PASSWORD_MIN_LENGTH, PASSWORD_HINT } from '../../utils/passwordRules';
 import { serverMessage } from '../../utils/serverMessage';
 import CustomerRatingButton from '../../features/competition/components/CustomerRatingButton';
+import { toast } from '../../utils/toast';
+import { confirmDialog } from '../../utils/confirmDialog';
 
 const formatMoney = (n) => {
   if (n == null) return '₫0';
@@ -93,7 +95,7 @@ export default function CustomersPage() {
       setIsModalOpen(false);
       fetchCustomers(search, page);
     } catch (err) {
-      alert(serverMessage(err, 'Lỗi lưu thông tin khách hàng'));
+      toast.error(serverMessage(err, 'Lỗi lưu thông tin khách hàng'));
     }
   };
 
@@ -101,30 +103,34 @@ export default function CustomersPage() {
   // minh người trước mặt rồi mới gộp (backend ghi nhật ký customer.merged).
   const handleMerge = async (customer) => {
     const account = customer.pendingAccount;
-    const confirmed = window.confirm(
+    const confirmed = await confirmDialog({
+      title: 'Gộp hồ sơ vào tài khoản',
+      confirmText: 'Gộp hồ sơ',
+      danger: true,
+      message:
       `Gộp hồ sơ "${customer.fullName}" (${customer.phone}) vào tài khoản online "${account.fullName}" `
       + `(đăng ký ngày ${formatDate(account.registeredAt)})?\n\n`
       + 'Chỉ gộp khi đã xác minh người trước mặt vừa là chủ số điện thoại này vừa là chủ tài khoản '
       + '(ví dụ khách mở app đang đăng nhập bằng số đó).\n\n'
       + 'Lịch sử chơi, tổng chi tiêu, hạng và số điện thoại sẽ chuyển sang tài khoản. Không hoàn tác được.'
-    );
+    });
     if (!confirmed) return;
     try {
       await customerService.mergeIntoAccount(customer.id, account.customerId);
-      alert(`Đã gộp hồ sơ vào tài khoản "${account.fullName}".`);
+      toast.success(`Đã gộp hồ sơ vào tài khoản "${account.fullName}".`);
       fetchCustomers(search, page);
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi gộp hồ sơ');
+      toast.error(err.response?.data?.message || 'Lỗi gộp hồ sơ');
     }
   };
 
   const handleDelete = async (id, name) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa khách hàng "${name}"?`)) return;
+    if (!(await confirmDialog({ title: 'Xoá khách hàng', message: `Bạn có chắc muốn xóa khách hàng "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
     try {
       await customerService.deleteCustomer(id);
       fetchCustomers(search, page);
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi xóa khách hàng');
+      toast.error(err.response?.data?.message || 'Lỗi xóa khách hàng');
     }
   };
 

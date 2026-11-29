@@ -1,5 +1,5 @@
 import { QUICK_LEVELS } from './labels';
-import { FEE_PER_PERSON_VND, formatVnd } from './publicHub';
+import { formatVnd } from './publicHub';
 
 // Logic thuần của hộp thoại "Đăng ký giải" trên trang công khai (plan 27, p4): kiểm thông tin đồng đội chưa có tài khoản, dựng body gửi lên,
 // đọc lỗi theo ô, câu tiền. Luật khớp service (`player/domain/guest.js`) — service vẫn là nơi quyết định, đây chỉ để báo lỗi sớm, không chờ một vòng gọi mạng.
@@ -65,10 +65,13 @@ export const buildRegisterBody = ({ needsPartner, mode, picked, guest }) => {
   return { partner: { playerId: picked.id } };
 };
 
-/** Lệ phí dự kiến của lần đăng ký: số người × 200.000đ — chỉ hiển thị, thanh toán tại quầy. */
-export const feeSummary = (needsPartner) => {
+/** Lệ phí của lần đăng ký: số người × lệ phí mỗi người (`fee` = `entryFee` của giải, 0 = miễn phí). */
+export const feeSummary = (needsPartner, fee = 0) => {
   const people = needsPartner ? 2 : 1;
-  return { people, total: people * FEE_PER_PERSON_VND, text: people === 1 ? `${formatVnd(FEE_PER_PERSON_VND)}` : `${people} × ${formatVnd(FEE_PER_PERSON_VND)} = ${formatVnd(people * FEE_PER_PERSON_VND)}` };
+  const unit = Math.max(0, Number(fee) || 0);
+  const total = people * unit;
+  const text = unit === 0 ? 'Miễn phí' : people === 1 ? formatVnd(unit) : `${people} × ${formatVnd(unit)} = ${formatVnd(total)}`;
+  return { people, unit, total, free: unit === 0, text };
 };
 
 /** Người này đã có điểm cho nội dung của giải chưa? `me` = hồ sơ `/me` (`ratings.singles|doubles`). */
@@ -88,6 +91,7 @@ export const guestFieldErrors = (err) => {
 export const registerErrorHint = (err) => {
   switch (err && err.code) {
     case 'NEEDS_ASSESSMENT': return { kind: 'assess', text: 'Người chưa có điểm trình cần được chấm trước. Nếu là bạn — tự chấm trình chỉ mất vài phút.' };
+    case 'PAYMENT_UNAVAILABLE': return { kind: 'staff', text: 'Thanh toán online chưa khả dụng. Hãy đăng ký tại quầy — nhân viên thu tiền mặt.' };
     case 'GUEST_LIMIT': return { kind: 'staff', text: 'Hãy nhờ nhân viên thêm đồng đội ở quầy.' };
     case 'WITHDRAW_LOCKED': return { kind: 'staff', text: 'Liên hệ nhân viên nếu bạn không thể tham gia nữa.' };
     case 'NOT_ELIGIBLE': return { kind: 'staff', text: 'Điều kiện của giải ghi ở phần thông tin phía trên. Cần xét lại điểm thì hỏi nhân viên ở quầy.' };
@@ -108,10 +112,11 @@ export const signupToast = (me) => (me && me.status === 'waitlisted'
   : 'Đã đăng ký giữ chỗ');
 
 /** Câu xác nhận trước khi rút khỏi giải. `me` = `me` của chi tiết giải. */
-export const withdrawText = (me, needsPartner) => {
+export const withdrawText = (me, needsPartner, fee = 0) => {
   const e = me && me.entry;
   const pair = needsPartner && e && e.players && e.players.length > 1 ? ` Cả cặp (${e.players.map((p) => p.name).join(' & ')}) sẽ cùng rút.` : '';
-  return `Bạn sẽ rút khỏi giải; người đầu danh sách chờ (nếu có) được lên thay.${pair}`;
+  const money = fee > 0 ? ' Lệ phí đã thanh toán KHÔNG được hoàn tự động — hãy liên hệ quầy nếu cần hoàn tiền.' : '';
+  return `Bạn sẽ rút khỏi giải; người đầu danh sách chờ (nếu có) được lên thay.${pair}${money}`;
 };
 
 /** Gợi ý tìm đồng đội: cần ≥ 2 ký tự có nghĩa. */

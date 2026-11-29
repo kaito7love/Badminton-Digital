@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { myOrderService, publicService, voucherService } from '../../services/apiServices';
 import { formatVnd, lookFor, variantLabel } from '../../utils/shop';
 import { CART_SELECTION_KEY } from './CartPage';
+import { isSafeGatewayUrl } from '../Orders/vnpayFlow';
 
 /**
  * Bước xác nhận đơn: ai nhận, nhận ở đâu, trả bao nhiêu.
@@ -18,6 +19,36 @@ import { CART_SELECTION_KEY } from './CartPage';
  *   Chỉ hiện khi chi nhánh báo `transferEnabled` (quán đã cấu hình tài khoản
  *   nhận tiền + webhook); chưa có thì chỉ còn tiền mặt.
  */
+
+/** Một lựa chọn thanh toán. Chưa bật (chưa tích hợp cổng) thì vẫn hiện để xem luồng nhưng mờ, không chọn được. */
+function PayOption({ value, enabled, checked, onSelect, title, children }) {
+  const base = 'flex items-start gap-3 rounded-xl border p-4 transition';
+  const tone = !enabled
+    ? 'cursor-not-allowed border-slate-200 dark:border-white/10 bg-slate-100/40 dark:bg-slate-950/20 opacity-60'
+    : checked
+      ? 'cursor-pointer border-emerald-500/40 bg-emerald-500/5'
+      : 'cursor-pointer border-slate-200 dark:border-white/10 bg-slate-100/70 dark:bg-slate-950/40 hover:border-slate-300 dark:hover:border-white/20';
+  return (
+    <label className={`${base} ${tone}`} data-testid={`pay-option-${value}`} aria-disabled={!enabled}>
+      <input
+        type="radio"
+        name="paymentMethod"
+        value={value}
+        checked={enabled && checked}
+        disabled={!enabled}
+        onChange={onSelect}
+        className="mt-1 h-4 w-4 accent-emerald-400"
+      />
+      <div>
+        <p className="text-sm font-bold text-slate-900 dark:text-white">
+          {title}
+          {!enabled && <span className="ml-2 rounded-full border border-slate-400/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">Chưa khả dụng</span>}
+        </p>
+        <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{children}</p>
+      </div>
+    </label>
+  );
+}
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
@@ -56,6 +87,7 @@ export default function CheckoutPage() {
   const discountAmount = voucher?.discountAmount || 0;
   const grandTotal = Math.max(0, total - discountAmount);
   const transferEnabled = Boolean(branch?.transferEnabled);
+  const vnpayEnabled = Boolean(branch?.vnpayEnabled);
 
   useEffect(() => {
     publicService
@@ -68,10 +100,11 @@ export default function CheckoutPage() {
   }, [branchId]);
 
   useEffect(() => {
-    if (!transferEnabled && form.paymentMethod === 'transfer') {
+    const unavailable = (form.paymentMethod === 'transfer' && !transferEnabled) || (form.paymentMethod === 'vnpay' && !vnpayEnabled);
+    if (unavailable) {
       setForm((prev) => ({ ...prev, paymentMethod: 'cash' }));
     }
-  }, [transferEnabled, form.paymentMethod]);
+  }, [transferEnabled, vnpayEnabled, form.paymentMethod]);
 
   const handleApplyVoucher = async () => {
     const code = voucherInput.trim();
@@ -118,14 +151,28 @@ export default function CheckoutPage() {
         contactName: form.contactName.trim(),
         contactPhone: form.contactPhone.trim(),
         customerNote: form.customerNote.trim() || undefined,
-        paymentMethod: transferEnabled ? form.paymentMethod : 'cash',
+        paymentMethod: ({ transfer: transferEnabled, vnpay: vnpayEnabled }[form.paymentMethod]) ? form.paymentMethod : 'cash',
         voucherCode: voucher?.code || undefined
       });
 
       // Chỉ bỏ khỏi giỏ những món đã đặt thành công — món chưa chọn vẫn nằm lại.
       removeItems(orderedItems.map((item) => item.variantId));
       sessionStorage.removeItem(CART_SELECTION_KEY);
-      navigate(`/orders/${res.data?.data?.id}`, { state: { justPlaced: true }, replace: true });
+      const placed = res.data?.data;
+      // Chọn VNPay: sang thẳng cổng thanh toán. Nếu không lấy được liên kết, đơn vẫn đã đặt — vào trang đơn bấm "Thanh toán" lại.
+      if (form.paymentMethod === 'vnpay' && placed?.gatewayPayable) {
+        try {
+          const link = await myOrderService.getVnpayUrl(placed.id);
+          const paymentUrl = link.data?.data?.paymentUrl;
+          if (isSafeGatewayUrl(paymentUrl)) {
+            window.location.assign(paymentUrl);
+            return;
+          }
+        } catch {
+          // rơi xuống: mở trang đơn, ở đó có nút thanh toán lại
+        }
+      }
+      navigate(`/orders/${placed?.id}`, { state: { justPlaced: true }, replace: true });
     } catch (err) {
       setError(
         err.response?.data?.errors?.[0]?.message ||
@@ -268,37 +315,33 @@ export default function CheckoutPage() {
                 </div>
               </label>
 
-              {transferEnabled ? (
-                <label
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
-                    form.paymentMethod === 'transfer'
-                      ? 'border-emerald-500/40 bg-emerald-500/5'
-                      : 'border-slate-200 dark:border-white/10 bg-slate-100/70 dark:bg-slate-950/40 hover:border-slate-300 dark:hover:border-white/20'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value="transfer"
-                    checked={form.paymentMethod === 'transfer'}
-                    onChange={() => setForm({ ...form, paymentMethod: 'transfer' })}
-                    className="mt-1 h-4 w-4 accent-emerald-400"
-                  />
-                  <div>
-                    <p className="text-sm font-bold text-slate-900 dark:text-white">🏦 Chuyển khoản trước</p>
-                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                      Đặt xong hiện mã QR để quét trả ngay — không cần chờ nhân viên. Quét trong{' '}
-                      <span className="font-bold text-amber-700 dark:text-amber-300">30 phút</span>, quá giờ đơn tự huỷ và hàng trả
-                      về kệ.
-                    </p>
-                  </div>
-                </label>
-              ) : (
-                branch && (
-                  <p className="text-xs text-slate-600 dark:text-slate-500">
-                    Cửa hàng chưa nhận chuyển khoản trước — bạn thanh toán tiền mặt khi tới lấy hàng.
-                  </p>
-                )
+              <PayOption
+                value="transfer"
+                enabled={transferEnabled}
+                checked={form.paymentMethod === 'transfer'}
+                onSelect={() => setForm({ ...form, paymentMethod: 'transfer' })}
+                title="🏦 Chuyển khoản trước"
+              >
+                Đặt xong hiện mã QR để quét trả ngay — không cần chờ nhân viên. Quét trong{' '}
+                <span className="font-bold text-amber-700 dark:text-amber-300">30 phút</span>, quá giờ đơn tự huỷ và hàng trả
+                về kệ.
+              </PayOption>
+
+              <PayOption
+                value="vnpay"
+                enabled={vnpayEnabled}
+                checked={form.paymentMethod === 'vnpay'}
+                onSelect={() => setForm({ ...form, paymentMethod: 'vnpay' })}
+                title="💳 Thanh toán qua VNPay"
+              >
+                Đặt xong chuyển sang cổng VNPay để trả bằng thẻ, QR hoặc app ngân hàng. Bạn có{' '}
+                <span className="font-bold text-amber-700 dark:text-amber-300">30 phút</span> để hoàn tất, quá giờ đơn tự huỷ và hàng trả về kệ.
+              </PayOption>
+
+              {branch && (!transferEnabled || !vnpayEnabled) && (
+                <p className="text-xs text-slate-600 dark:text-slate-500" data-testid="online-payment-note">
+                  Thanh toán online chưa khả dụng — hiện bạn thanh toán tiền mặt khi tới lấy hàng.
+                </p>
               )}
             </div>
           </section>

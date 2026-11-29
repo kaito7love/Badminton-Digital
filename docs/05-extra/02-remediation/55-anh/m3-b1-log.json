@@ -1,0 +1,102 @@
+{
+  "at": "2026-11-20T08:04:45.994Z",
+  "trang": {
+    "Retail/PosTab": {
+      "duongDan": "/retail",
+      "gianLoiMang": true,
+      "toast": [
+        "LỖI THỬ: máy chủ từ chối yêu cầu"
+      ],
+      "hopThoaiGoc": []
+    },
+    "Retail/VoucherTab": {
+      "duongDan": "/retail",
+      "gianLoiMang": false,
+      "toast": [
+        "Cần mã và giá trị giảm hợp lệ"
+      ],
+      "hopThoaiGoc": []
+    },
+    "Retail/CatalogTab": {
+      "duongDan": "/retail",
+      "gianLoiMang": false,
+      "toast": [
+        "Cần tên sản phẩm và ít nhất 1 biến thể có SKU + giá bán hợp lệ"
+      ],
+      "hopThoaiGoc": []
+    },
+    "Retail/RetailStockTab": {
+      "duongDan": "/retail",
+      "gianLoiMang": false,
+      "toast": [
+        "Cần ít nhất 1 dòng sản phẩm hợp lệ"
+      ],
+      "hopThoaiGoc": []
+    },
+    "Accessories/GoodsReceiptTab": {
+      "duongDan": "/accessories",
+      "gianLoiMang": false,
+      "toast": [
+        "Cần ít nhất 1 dòng sản phẩm hợp lệ"
+      ],
+      "hopThoaiGoc": []
+    },
+    "Accessories/StockMovementsTab": {
+      "duongDan": "/accessories",
+      "gianLoiMang": false,
+      "toast": [
+        "Validation failed"
+      ],
+      "hopThoaiGoc": []
+    },
+    "Accessories/ProductsTab": {
+      "duongDan": "/accessories",
+      "gianLoiMang": true,
+      "toast": [
+        "LỖI THỬ: máy chủ từ chối yêu cầu"
+      ],
+      "hopThoaiGoc": []
+    },
+    "Accessories/SuppliersTab": {
+      "duongDan": "/accessories",
+      "gianLoiMang": true,
+      "toast": [
+        "LỖI THỬ: máy chủ từ chối yêu cầu"
+      ],
+      "hopThoaiGoc": []
+    },
+    "Courts/CourtsPage": {
+      "duongDan": "/courts",
+      "gianLoiMang": true,
+      "toast": [
+        "LỖI THỬ: máy chủ từ chối yêu cầu"
+      ],
+      "hopThoaiGoc": []
+    },
+    "Customers/CustomersPage": {
+      "duongDan": "/customers",
+      "gianLoiMang": true,
+      "toast": [
+        "LỖI THỬ: máy chủ từ chối yêu cầu"
+      ],
+      "hopThoaiGoc": []
+    },
+    "Employees/EmployeesPage": {
+      "duongDan": "/employees",
+      "gianLoiMang": true,
+      "toast": [
+        "LỖI THỬ: máy chủ từ chối yêu cầu"
+      ],
+      "hopThoaiGoc": []
+    },
+    "Reports/OverviewTab": {
+      "duongDan": "/reports",
+      "gianLoiMang": true,
+      "toast": [
+        "LỖI THỬ: máy chủ từ chối yêu cầu"
+      ],
+      "hopThoaiGoc": []
+    }
+  },
+  "hopThoaiGocTong": []
+}

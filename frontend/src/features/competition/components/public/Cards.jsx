@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { orgName } from '../../lib/format';
 import { FORMAT } from '../../lib/labels';
 import {
-  disciplineLabel, fillRatio, hubPaths, ratingRuleText, registrationState, sessionFillRatio, sessionPhase, sessionSpotsText, sessionWhen, spotsText,
+  disciplineLabel, feeAmount, fillRatio, hubPaths, ratingRuleText, registrationState, sessionFillRatio, sessionPhase, sessionSpotsText, sessionWhen, spotsText,
   SESSION_PHASE, tournamentWhen
 } from '../../lib/publicHub';
 import { FeeChip, Meter, Pill } from './atoms';
@@ -36,7 +36,7 @@ export function TournamentCard({ t, now }) {
         </div>
       )}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
-        <FeeChip />
+        <FeeChip fee={feeAmount(t)} />
         <span className="text-sm font-black text-emerald-600 group-hover:underline dark:text-emerald-400">{cta} →</span>
       </div>
     </Link>
@@ -66,7 +66,7 @@ export function SessionCard({ s, now }) {
         </div>
       )}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
-        <FeeChip />
+        <FeeChip fee={feeAmount(s)} />
         <span className="text-sm font-black text-emerald-600 group-hover:underline dark:text-emerald-400">{open ? 'Xem & tham gia' : 'Xem lại'} →</span>
       </div>
     </Link>

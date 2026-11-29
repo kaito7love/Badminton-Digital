@@ -1,3 +1,4 @@
+const logger = require('../utils/logger');
 const { Booking, Branch, Court, Customer, User, Role, sequelize } = require("../models");
 const { Op } = require("sequelize");
 const { getPagination, getPagingData } = require("../utils/pagination");
@@ -11,10 +12,14 @@ const SettingService = require("./SettingService");
 const { operatingHoursViolation } = require("../utils/operatingHours");
 const { BOOKING_WINDOW_DAYS, CUSTOMER_MAX_BOOKING_HOURS, bookingWindow } = require("../utils/daySlots");
 
+// Cùng dạng giờ mà validator ở route nhận ("HH:mm" / "HH:mm:ss", 00:00–23:59).
+const TIME_OF_DAY = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$/;
+
 // Thông điệp khách đọc trực tiếp trên trang Đặt sân (hộp xác nhận và thông báo
 // lỗi khi đặt) nên phải là tiếng Việt — ALREADY_BOOKED trước đây là câu tiếng Anh duy nhất trong
 // nhóm này và nó đi thẳng ra mặt khách.
 const UNAVAILABLE = {
+  INVALID_TIME_RANGE: "Giờ kết thúc phải sau giờ bắt đầu, trong cùng một ngày (HH:mm, 00:00–23:59)",
   COURT_NOT_FOUND: "Không tìm thấy sân",
   COURT_INACTIVE: "Sân đã ngưng khai thác, không nhận đặt lịch",
   COURT_MAINTENANCE: "Sân đang bảo trì, không nhận đặt lịch mới cho tới khi hoàn tất",
@@ -93,6 +98,22 @@ class BookingService {
    * mọi khung giờ tương lai, kể cả khi tới lúc đó đã sửa xong. Muốn đặt lịch né
    * đúng khoảng bảo trì thì phải chuyển bảo trì thành bản ghi có starts_at/ends_at.
    */
+  /**
+   * Khung giờ có dùng được không, xét riêng giờ bắt đầu / kết thúc — hàm thuần.
+   *
+   * Một lịch nằm trong MỘT ngày (`booking_date` + hai cột TIME), nên khung qua
+   * nửa đêm (23:00 → 01:00) hay khung ngược (22:00 → 21:00) không phải "lịch
+   * dài", mà là đầu vào sai. Trước E6 (kế hoạch 71), `POST`/`PUT /bookings` có
+   * chặn nhưng `checkAvailability` thì không, nên hai API hỏi lịch trống trả
+   * "còn trống" cho các khung đó (và giờ "25:00" nếu route không kiểm dạng).
+   * Trả `true` khi hợp lệ.
+   */
+  static isValidTimeRange({ startTime, endTime }) {
+    if (!TIME_OF_DAY.test(String(startTime ?? "")) || !TIME_OF_DAY.test(String(endTime ?? ""))) return false;
+    // Theo phút, như `createBooking`/`updateBooking`: 22:00:00 → 22:00:30 là 0 phút, không hợp lệ.
+    return toMinutes(endTime) > toMinutes(startTime);
+  }
+
   static async checkAvailability({
     courtId,
     bookingDate,
@@ -108,6 +129,9 @@ class BookingService {
       message,
       conflictBookingId,
     });
+
+    // Đầu vào sai thì trả lời trước mọi câu hỏi về sân — và không đụng DB.
+    if (!BookingService.isValidTimeRange({ startTime, endTime })) return deny("INVALID_TIME_RANGE");
 
     // Kèm `branch` chỉ để lấy `timezone`: "khung giờ này đã qua chưa" phải trả
     // lời theo đồng hồ của chi nhánh, không phải của máy chạy server.
@@ -420,7 +444,7 @@ class BookingService {
         expired += 1;
       } catch (error) {
         await transaction.rollback();
-        console.error("❌ Không huỷ được lịch quá hạn chờ duyệt #" + candidate.id + ":", error.message);
+        logger.error({ bookingId: candidate.id, errMessage: error.message }, 'Không huỷ được lịch quá hạn chờ duyệt');
       }
     }
     return expired;
@@ -499,6 +523,8 @@ class BookingService {
       if (slotOf(oldValues) !== slotOf(updated)) {
         const previous = await NotificationService.describeSlot(oldValues, { transaction });
         notified = await NotificationService.notifyBooking(NotificationService.TYPES.RESCHEDULED, updated, { transaction, previous });
+        // Khung giờ mới thì được nhắc lại (kế hoạch 51).
+        if (updated.reminderSentAt) await updated.update({ reminderSentAt: null }, { transaction });
       }
       await transaction.commit();
       BookingService.notifyChanged(updated);

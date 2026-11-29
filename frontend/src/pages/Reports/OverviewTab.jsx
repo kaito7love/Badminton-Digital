@@ -4,6 +4,7 @@ import { StatBox } from '../../components/UIComponents';
 import { reportService } from '../../services/apiServices';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getChartColors } from '../../utils/chartColors';
+import { toast } from '../../utils/toast';
 
 const formatMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')} đ`;
 
@@ -97,7 +98,7 @@ export default function OverviewTab() {
       const fallbackName = `bao-cao-badminton.${isExcel ? 'xlsx' : 'pdf'}`;
       downloadBlob(response.data, fileNameFromHeaders(response, fallbackName));
     } catch (err) {
-      alert(await readBlobError(err));
+      toast.error(await readBlobError(err));
     } finally {
       setExporting(null);
     }

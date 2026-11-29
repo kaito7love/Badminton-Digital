@@ -93,10 +93,10 @@ describe('sức chứa của buổi (nhân viên đặt khi tạo / sửa)', () 
     const patched = await op.patch(`/v1/sessions/${s.id}`).set('If-Match', `"${s.version}"`).send({ maxPlayers: 6 });
     expect(patched.status).toBe(200);
     expect(patched.body.data.maxPlayers).toBe(6);
-    expect((await detail(anon, s.id)).signup).toEqual({ open: true, maxPlayers: 6, registered: 0, waitlisted: 0, spotsLeft: 6 });
+    expect((await detail(anon, s.id)).signup).toEqual({ open: true, maxPlayers: 6, registered: 0, waitlisted: 0, held: 0, spotsLeft: 6 });
     const cleared = await op.patch(`/v1/sessions/${s.id}`).set('If-Match', `"${patched.body.data.version}"`).send({ maxPlayers: null });
     expect(cleared.body.data.maxPlayers).toBeNull();
-    expect((await detail(anon, s.id)).signup).toEqual({ open: true, maxPlayers: null, registered: 0, waitlisted: 0, spotsLeft: null });
+    expect((await detail(anon, s.id)).signup).toEqual({ open: true, maxPlayers: null, registered: 0, waitlisted: 0, held: 0, spotsLeft: null });
   });
 });
 
@@ -113,7 +113,7 @@ describe('đăng ký, hết chỗ → danh sách chờ, huỷ nhường chỗ', 
     const res = await signUp(unrated, s.id);
     expect(res.status).toBe(201);
     expect(res.body.message).toBe('Đã đăng ký');
-    expect(res.body.data.signup).toEqual({ open: true, maxPlayers: 2, registered: 1, waitlisted: 0, spotsLeft: 1 });
+    expect(res.body.data.signup).toEqual({ open: true, maxPlayers: 2, registered: 1, waitlisted: 0, held: 0, spotsLeft: 1 });
     expect(res.body.data.me).toEqual({ status: 'registered', waitlistPosition: null, canCancel: true });
     expect((await cancel(unrated, s.id)).status).toBe(200); // trả chỗ cho các bước sau
   });
@@ -122,13 +122,13 @@ describe('đăng ký, hết chỗ → danh sách chờ, huỷ nhường chỗ', 
     expect((await signUp(p.a, s.id)).status).toBe(201);
     const again = await signUp(p.a, s.id);
     expect([again.status, again.body.code]).toEqual([409, 'ALREADY_SIGNED_UP']);
-    expect((await signUp(p.b, s.id)).body.data.signup).toMatchObject({ registered: 2, waitlisted: 0, spotsLeft: 0 });
+    expect((await signUp(p.b, s.id)).body.data.signup).toMatchObject({ registered: 2, waitlisted: 0, held: 0, spotsLeft: 0 });
     const c = await signUp(p.c, s.id);
     expect(c.status).toBe(201);
     expect(c.body.data.me).toEqual({ status: 'waitlisted', waitlistPosition: 1, canCancel: true });
     const d = await signUp(p.d, s.id);
     expect(d.body.data.me).toMatchObject({ status: 'waitlisted', waitlistPosition: 2 });
-    expect(d.body.data.signup).toMatchObject({ registered: 2, waitlisted: 2, spotsLeft: 0 });
+    expect(d.body.data.signup).toMatchObject({ registered: 2, waitlisted: 2, held: 0, spotsLeft: 0 });
   });
 
   test('`me` chỉ có với khách đăng nhập có hồ sơ: chưa đăng nhập / nhân viên không có khoá me; người chưa đăng ký → me = null', async () => {
@@ -241,7 +241,7 @@ describe('điểm danh tại quầy ↔ đăng ký online', () => {
     expect((await cancel(a, s.id)).body.code).toBe('NOT_SIGNED_UP');
     // Chỗ vẫn đủ 2 (a có mặt + b giữ chỗ) → c vẫn chờ.
     expect((await detail(c.api, s.id)).me).toMatchObject({ status: 'waitlisted', waitlistPosition: 1 });
-    expect((await detail(anon, s.id)).signup).toEqual({ open: true, maxPlayers: 2, registered: 1, waitlisted: 1, spotsLeft: 0 });
+    expect((await detail(anon, s.id)).signup).toEqual({ open: true, maxPlayers: 2, registered: 1, waitlisted: 1, held: 0, spotsLeft: 0 });
     // Đã đến mà đăng ký lại → 409 (đang có mặt).
     const dup = await signUp(a, s.id);
     expect([dup.status, dup.body.code]).toEqual([409, 'ALREADY_PRESENT']);
@@ -300,7 +300,7 @@ describe('điểm danh tại quầy ↔ đăng ký online', () => {
     expect((await detail(people[3].api, s.id)).me).toMatchObject({ status: 'waitlisted', waitlistPosition: 1 });
     const unlimited = await op.patch(`/v1/sessions/${s.id}`).set('If-Match', `"${bigger.body.data.version}"`).send({ maxPlayers: null });
     expect(unlimited.status).toBe(200);
-    expect((await detail(anon, s.id)).signup).toEqual({ open: true, maxPlayers: null, registered: 5, waitlisted: 0, spotsLeft: null });
+    expect((await detail(anon, s.id)).signup).toEqual({ open: true, maxPlayers: null, registered: 5, waitlisted: 0, held: 0, spotsLeft: null });
   });
 });
 
@@ -379,8 +379,8 @@ describe('"Buổi của tôi" và danh sách công khai', () => {
     await signUp(await customer(), s.id);
     await signUp(await customer(), s.id);
     const item = (await anon.get('/v1/public/sessions?status=open&limit=100')).body.data.items.find((x) => x.name === 'PUBS danh sách');
-    expect(item.signup).toEqual({ open: true, maxPlayers: 3, registered: 2, waitlisted: 0, spotsLeft: 1 });
-    expect(Object.keys(item).sort()).toEqual(['closedAt', 'courtCount', 'format', 'id', 'mode', 'name', 'organizerRef', 'players', 'rated', 'rounds', 'scoring', 'signup', 'startsAt', 'status']);
+    expect(item.signup).toEqual({ open: true, maxPlayers: 3, registered: 2, waitlisted: 0, held: 0, spotsLeft: 1 });
+    expect(Object.keys(item).sort()).toEqual(['closedAt', 'courtCount', 'entryFee', 'format', 'id', 'mode', 'name', 'organizerRef', 'players', 'rated', 'rounds', 'scoring', 'signup', 'startsAt', 'status']);
     expect(JSON.stringify(item)).not.toMatch(/courtRefs|createdByRef|"seed"|"version"/);
   });
 });

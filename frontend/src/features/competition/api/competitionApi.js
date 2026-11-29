@@ -69,5 +69,6 @@ export const api = {
 export const fetchStatus = async () => {
   const res = await apiClient.get(`${PREFIX}/status`);
   const data = res.data?.data || {};
-  return { enabled: Boolean(data.enabled), available: Boolean(data.available) };
+  // `paymentsEnabled` thiếu (backend cũ) coi như bật, để không khoá nhầm nút trả tiền.
+  return { enabled: Boolean(data.enabled), available: Boolean(data.available), paymentsEnabled: data.paymentsEnabled !== false };
 };

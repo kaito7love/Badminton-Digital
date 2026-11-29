@@ -9,6 +9,9 @@ import { roleOf } from '../utils/roles';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { scheduleAdminPrefetch } from '../routes/adminPrefetch';
 import BrandMark from '../components/BrandMark';
+import { BranchSwitcherPill, MobileBranchBar } from '../components/BranchSelect';
+import InboxBell from '../components/inbox/InboxBell';
+import useInbox from '../components/inbox/useInbox';
 
 // Fallback cho lúc chờ tải chunk của 1 trang admin — chỉ thay vùng nội dung
 // (đặt trong Suspense bọc riêng <Outlet/>), sidebar/header ở ngoài boundary
@@ -29,7 +32,10 @@ const COLLAPSE_KEY = 'admin_sidebar_collapsed';
 const NAV_GROUPS = [
   {
     label: 'Tổng quan',
-    items: [{ path: '/dashboard', label: 'Dashboard', icon: HomeIcon, roles: ['admin', 'branch_manager'] }],
+    items: [
+      { path: '/dashboard', label: 'Dashboard', icon: HomeIcon, roles: ['admin', 'branch_manager'] },
+      { path: '/inbox', label: 'Thông Báo', icon: ClipboardCheckIcon },
+    ],
   },
   {
     label: 'Vận hành',
@@ -49,6 +55,7 @@ const NAV_GROUPS = [
       { path: '/competition/tournaments', label: 'Giải Đấu', icon: TrophyIcon, needsCompetition: true, prefix: true },
       { path: '/competition/sessions', label: 'Giao Lưu', icon: ShuttlecockIcon, needsCompetition: true, prefix: true },
       { path: '/competition/players', label: 'Người Chơi', icon: UserGroupIcon, needsCompetition: true, prefix: true },
+      { path: '/competition/fees', label: 'Lệ Phí Online', icon: TicketIcon, needsCompetition: true, prefix: true, roles: ['admin', 'branch_manager', 'employee'] },
       { path: '/competition/reviews', label: 'Chờ Duyệt', icon: ClipboardCheckIcon, needsCompetition: true, prefix: true, roles: ['admin', 'branch_manager'] },
     ],
   },
@@ -59,6 +66,7 @@ const NAV_GROUPS = [
       { path: '/reports', label: 'Báo Cáo', icon: FileChartBarIcon, roles: ['admin', 'branch_manager'] },
       { path: '/history', label: 'Lịch Sử', icon: HistoryIcon },
       { path: '/activity-log', label: 'Nhật Ký Hoạt Động', icon: ClipboardCheckIcon, roles: ['admin', 'branch_manager'] },
+      { path: '/audit', label: 'Nhật Ký Hệ Thống', icon: ClipboardCheckIcon, roles: ['admin'] },
     ],
   },
   {
@@ -181,6 +189,9 @@ export default function SidebarLayout() {
     setMobileNavOpen(false);
   }, [location.pathname]);
 
+  // Chuông thông báo nhân sự (kế hoạch 44): hỏi lại mỗi 30 giây, khi quay lại tab và sau mỗi lần đổi trang.
+  const inbox = useInbox({ enabled: Boolean(user), routeKey: location.pathname });
+
   const accountBlock = (
     <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/80 p-4">
       <div className="flex items-center justify-between gap-3">
@@ -190,6 +201,8 @@ export default function SidebarLayout() {
             {user?.fullName || user?.full_name || user?.username || user?.name || 'Admin User'}
           </p>
         </div>
+        <div className="flex items-center gap-2">
+        <InboxBell unreadCount={inbox.unreadCount} items={inbox.items} onMarkAllRead={inbox.markAllRead} onNavigate={() => setMobileNavOpen(false)} />
         <button
           type="button"
           onClick={toggleTheme}
@@ -198,6 +211,7 @@ export default function SidebarLayout() {
         >
           {theme === 'dark' ? <SunIcon className="h-4 w-4 text-amber-400" /> : <MoonIcon className="h-4 w-4 text-emerald-400" />}
         </button>
+        </div>
       </div>
     </div>
   );
@@ -307,38 +321,36 @@ export default function SidebarLayout() {
           </div>
         </aside>
 
-        {/* MAIN CONTENT AREA */}
-        <main className="content-scroll flex-1 min-w-0 overflow-y-auto p-6 pb-24 md:pb-10 md:p-10">
-          {/* Chi nhánh + tài khoản dời từ chân sidebar lên đây — góc trên
-              bên phải luôn thấy được bất kể sidebar đang thu gọn hay không.
-              Từng đổi sang position:absolute để nằm cùng hàng với tiêu đề
-              trang, nhưng user xem thực tế rồi chọn giữ lại kiểu tách hàng
-              riêng như này — dễ nhìn hơn, không đè lên tiêu đề trang nào có
-              hàng tiêu đề dài. Chỉ hiện ở desktop, mobile đã có 2 mục này
-              trong bottom sheet riêng. */}
-          <div className="mb-6 hidden md:flex flex-wrap items-center justify-end gap-3">
-            {canSwitchBranch && branches?.length > 0 && (
-              <div className="flex items-center gap-2 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-3.5 py-2">
-                <span className="text-xs">🏬</span>
-                <select
-                  value={selectedBranchId || ''}
-                  onChange={(e) => selectBranch(Number(e.target.value))}
-                  className="bg-transparent text-xs font-semibold text-sky-700 dark:text-sky-200 focus:outline-none"
-                >
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id} className="text-slate-900">{b.name}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-            {accountBlock}
-          </div>
-          <ErrorBoundary fullScreen={false}>
-            <Suspense fallback={<RouteLoadingFallback />}>
-              <Outlet />
-            </Suspense>
-          </ErrorBoundary>
-        </main>
+        {/* Cột nội dung: (điện thoại) thanh chi nhánh không cuộn + vùng main tự cuộn bên dưới. */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Điện thoại: admin đổi chi nhánh ở thanh luôn hiện trên cùng (kế hoạch 71 · E1). Thanh nằm ngoài
+              vùng cuộn nên không che phần tử sticky nào của trang. */}
+          {canSwitchBranch && (
+            <MobileBranchBar branches={branches} value={selectedBranchId} onSelect={selectBranch} />
+          )}
+
+          {/* MAIN CONTENT AREA */}
+          <main className="content-scroll flex-1 min-w-0 min-h-0 overflow-y-auto p-6 pb-24 md:pb-10 md:p-10">
+            {/* Chi nhánh + tài khoản dời từ chân sidebar lên đây — góc trên
+                bên phải luôn thấy được bất kể sidebar đang thu gọn hay không.
+                Từng đổi sang position:absolute để nằm cùng hàng với tiêu đề
+                trang, nhưng user xem thực tế rồi chọn giữ lại kiểu tách hàng
+                riêng như này — dễ nhìn hơn, không đè lên tiêu đề trang nào có
+                hàng tiêu đề dài. Chỉ hiện ở desktop: trên điện thoại chi nhánh
+                nằm ở MobileBranchBar phía trên, tài khoản trong ngăn "Thêm". */}
+            <div className="mb-6 hidden md:flex flex-wrap items-center justify-end gap-3">
+              {canSwitchBranch && (
+                <BranchSwitcherPill branches={branches} value={selectedBranchId} onSelect={selectBranch} />
+              )}
+              {accountBlock}
+            </div>
+            <ErrorBoundary fullScreen={false}>
+              <Suspense fallback={<RouteLoadingFallback />}>
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
+          </main>
+        </div>
       </div>
 
       {/* MOBILE BOTTOM NAV BAR — chỉ vài mục hay dùng nhất + nút "Thêm" mở

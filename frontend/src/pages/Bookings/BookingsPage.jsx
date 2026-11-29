@@ -7,8 +7,7 @@ import { todayInZone } from '../../utils/datetime';
 import { isValidPhone, normalizePhone, sameName } from '../../utils/phone';
 import InlineNotice from '../../components/InlineNotice';
 import { serverMessage } from '../../utils/serverMessage';
-
-const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n)) + 'đ';
+import { confirmDialog } from '../../utils/confirmDialog';
 
 export default function BookingsPage() {
   const [bookings, setBookings] = useState([]);
@@ -202,7 +201,7 @@ export default function BookingsPage() {
   };
 
   const handleCancelBooking = async (id) => {
-    if (!window.confirm('Bạn có chắc muốn hủy đặt sân này?')) return;
+    if (!(await confirmDialog({ title: 'Huỷ đặt sân', message: 'Bạn có chắc muốn hủy đặt sân này?', confirmText: 'Huỷ lịch', cancelText: 'Giữ lại', danger: true }))) return;
     try {
       await bookingService.cancelBooking(id);
       await fetchBookings();

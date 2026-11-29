@@ -398,7 +398,6 @@ const main = async () => {
     if (keepMembers.has(pid) || pid === ids['demo:player:11']) continue;
     await player.service.updateProfile({ tenant: TENANT, playerId: pid, isStaff: true, actorRef: auth.sub, patch: { visibility: 'public' } });
   }
-  const refOf = new Map([...Object.entries(ids)].map(([ref, id]) => [id, ref]));
   const nameOf = new Map(PEOPLE.map((p) => [p[0], p[1]]));
   // "Khách đăng nhập" giả để gọi đúng cửa vào của khách (đăng ký online): cùng luật, cùng hàng chờ như khách thật bấm trên trang công khai.
   const asCustomer = (ref) => ({ ...auth, sub: `bd:user:${ref}`, player: ref, playerName: nameOf.get(ref) || ref, scopes: new Set(['rating:self', 'entry:self']) });

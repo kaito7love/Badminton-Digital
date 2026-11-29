@@ -1,3 +1,5 @@
+const logger = require('../utils/logger');
+const { captureServerError } = require('../utils/sentry');
 const PaymentService = require('../services/PaymentService');
 const { successResponse } = require('../utils/responseHandler');
 const { buildInvoicePdf } = require('../utils/reportExporter');
@@ -81,7 +83,29 @@ const processWebhook = async (req, res, next) => {
   }
 };
 
+// IPN của VNPay: không có envelope { success, data } — VNPay đọc { RspCode, Message } và gọi lại khi không nhận được "00".
+const vnpayIpn = async (req, res) => {
+  try {
+    return res.status(200).json(await PaymentService.processVnpayIpn(req.query, { requestId: req.requestId }));
+  } catch (err) {
+    logger.error({ errMessage: err.message, requestId: req.requestId }, 'VNPay IPN lỗi');
+    captureServerError(err, { requestId: req.requestId, kind: 'vnpay-ipn' });
+    return res.status(200).json({ RspCode: '99', Message: 'Unknown error' });
+  }
+};
+
+const vnpayReturn = async (req, res, next) => {
+  try {
+    const result = await PaymentService.getVnpayReturn(req.query);
+    return successResponse(res, result, result.valid ? 'Kết quả thanh toán VNPay' : 'Dữ liệu trả về từ VNPay không hợp lệ');
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
+  vnpayIpn,
+  vnpayReturn,
   checkout,
   processWebhook,
   getInvoiceById,

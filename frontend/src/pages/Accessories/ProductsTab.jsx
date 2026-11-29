@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Pagination } from '../../components/UIComponents';
 import { accessoryService } from '../../services/apiServices';
+import { toast } from '../../utils/toast';
+import { confirmDialog } from '../../utils/confirmDialog';
 
 const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n)) + 'đ';
 
@@ -84,17 +86,17 @@ export default function ProductsTab({ onGoToReceiving }) {
       setIsModalOpen(false);
       fetchAccessories();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi lưu phụ kiện');
+      toast.error(err.response?.data?.message || 'Lỗi lưu phụ kiện');
     }
   };
 
   const handleDelete = async (id, name) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa phụ kiện "${name}"?`)) return;
+    if (!(await confirmDialog({ title: 'Xoá phụ kiện', message: `Bạn có chắc muốn xóa phụ kiện "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
     try {
       await accessoryService.deleteAccessory(id);
       fetchAccessories();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi xóa phụ kiện');
+      toast.error(err.response?.data?.message || 'Lỗi xóa phụ kiện');
     }
   };
 

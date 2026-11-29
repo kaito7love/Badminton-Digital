@@ -425,3 +425,20 @@ vai trò được gọi + scope cấp. Không có dòng thì không chuyển ti�
 `GET /v1/tournaments/{id}/entries` (nhân viên) mỗi dòng có thêm: `via` (`staff` nhân viên nhập · `self` khách tự đăng ký trên trang công khai — **cả hai người của một cặp** đều `self`),
 `source` (`online_guest` = hồ sơ khách tạo khi đăng ký online; còn lại `null`) và `contactPhone` (SĐT đồng đội khách, dạng `0xxxxxxxxx`; **chỉ nhân viên thấy**, không có ở bất kỳ API công khai nào).
 Đổi đồng đội (`PUT …/partner`) tạo dòng mới `via = staff` — nhân viên là người thực hiện. Ba trường này bắt buộc trong schema `Entry` (test kiểm đủ khoá).
+
+## Lệ phí đăng ký online và giữ chỗ chờ thanh toán (kế hoạch 59, giai đoạn D1)
+
+Service **không biết tiền** — tiền nằm ở app chính. Service chỉ biết "chỗ này đang được giữ cho tới `expiresAt`" rồi hoặc được app chính xác nhận (tiền đã về) hoặc bị nhả.
+
+| Điểm | Quy ước |
+|---|---|
+| Lệ phí | `entryFee` (VND mỗi **người**, số nguyên 0–50.000.000, mặc định 0) trên giải và buổi giao lưu; nhân viên đặt khi tạo / sửa (`POST/PATCH /v1/tournaments`, `/v1/sessions`). Có ở chi tiết và danh sách công khai |
+| Phí 0 | Hành vi **y như trước** (đăng ký vào danh sách ngay, hàng chờ khi đầy) — có test riêng |
+| Phí > 0, khách tự đăng ký | `POST /v1/me/tournaments/{id}/entries` / `POST /v1/me/sessions/{id}/signup` trả `201` **không tạo đăng ký** mà tạo giữ chỗ: chi tiết công khai kèm `myHold` = { `id`, `seats` (1, hoặc 2 với cặp đôi), `amount` = số người × phí, `expiresAt`, `isOwner` }. Hạn `HOLD_TTL_MINUTES` (mặc định 15). Gọi lại đúng đăng ký cũ trả lại giữ chỗ cũ; người hoặc đồng đội đang nằm trong giữ chỗ của đăng ký khác → 409 `ALREADY_HELD` |
+| Sức chứa | Chỗ đang giữ (chưa hết hạn) tính vào sức chứa: `registration.held` / `signup.held`, `spotsLeft` đã trừ. Giải / buổi có phí hết chỗ → 409 `EVENT_FULL` (**không có hàng chờ cho người chưa trả tiền**). Nhân viên đăng ký hộ không qua thanh toán nhưng vẫn bị chỗ đang giữ làm đầy → vào hàng chờ, được đôn khi giữ chỗ nhả / hết hạn |
+| Khách bỏ | `DELETE /v1/me/tournaments/{id}/entries` / `DELETE /v1/me/sessions/{id}/signup` khi chỉ mới giữ chỗ → nhả giữ chỗ |
+| API cho app chính | Scope **`hold:manage`** (gateway không cấp cho khách / nhân viên): `GET /v1/holds/{id}`; `POST /v1/holds/{id}/confirm` (idempotent: `confirmed` · `already_confirmed` · `late_confirmed`); `POST /v1/holds/{id}/release`. Lỗi: 409 `HOLD_NO_SEAT` (xác nhận sau hạn mà chỗ đã có người khác — app chính chuyển sang hoàn tiền thủ công), 409 `HOLD_RELEASED`, 409 `HOLD_CONFIRMED` (khi nhả), 409 `INVALID_STATE` (giải / buổi không còn nhận đăng ký), 404 (tenant khác) |
+| Hết hạn | Tác vụ `hold-expiry` mỗi phút: giữ chỗ quá hạn → `expired`, nhả chỗ, đôn người chờ. Xác nhận **sau hạn** vẫn được nếu còn chỗ (`late_confirmed`) |
+| Nhật ký | `tournament.entry_held` / `session.signup_held`, `hold.confirmed`, `hold.released`, `hold.expired` |
+
+Dữ liệu: bảng `registration_holds` (migration `20261121100001`) — một dòng cho cả cặp; không thêm trạng thái vào `tournament_entries` / `session_signups` nên mọi truy vấn đăng ký cũ giữ nguyên nghĩa.

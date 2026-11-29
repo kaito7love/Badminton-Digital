@@ -40,7 +40,10 @@ Nguồn tham chiếu chính thức là `backend/.env.example` — đọc comment
 | `CORS_ORIGIN` | Chỉ cần khi frontend ở origin khác. Cả hai đường ở đây đều cùng origin → để trống (production khi đó không cho origin nào khác) |
 | `FRONTEND_URL` | Dựng link đặt lại mật khẩu; trên Render tự lấy `RENDER_EXTERNAL_URL` |
 | `MAIL_*` | SMTP cho "Quên mật khẩu" (bỏ trống thì tính năng này không gửi được mail) |
+| `LOG_LEVEL` | Mức log của backend (`debug`/`info`/`warn`/`error`; mặc định `info`) — xem mục 9 |
+| `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `VITE_SENTRY_DSN`, `CSP_CONNECT_EXTRA` | Báo lỗi lên Sentry — tắt khi để trống; frontend bật thì phải mở CSP, xem mục 9 |
 | `PAYMENT_*` | Chuyển khoản chỉ bật khi đủ cả 4 biến — xem mục 10 |
+| `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL` (`VNPAY_URL` tuỳ chọn) | Thanh toán qua cổng VNPay cho đơn hàng online; bật khi đủ ba biến đầu, `VNPAY_URL` mặc định là cổng sandbox. Phải khai thêm **IPN URL** `<domain backend>/api/v1/payments/vnpay/ipn` ở trang quản trị VNPay (địa chỉ công khai — `localhost` không nhận được IPN). Đơn chỉ chuyển sang đã trả khi IPN tới; trang quay về `/thanh-toan/vnpay` chỉ hiển thị |
 | `ENABLE_API_DOCS` | Trang Swagger `/api-docs` phơi toàn bộ bề mặt API nên **tắt mặc định ở production**; đặt `true` mới bật (dev và test luôn bật) |
 | `FRONTEND_DIST_DIR` | Khi đặt, backend phục vụ luôn bản build frontend (cùng origin). Image Render (`docker/app.Dockerfile`) đặt sẵn; đường B dùng nginx nên không cần |
 | `GIT_COMMIT` / `RENDER_GIT_COMMIT` | Mã commit hiển thị ở `/health` (xem mục 9). Render tự đặt; nơi khác truyền `GIT_COMMIT` |
@@ -175,11 +178,21 @@ Compose chỉ bind `127.0.0.1`. Đặt reverse proxy có TLS trên host (Caddy, 
 
 ## 7. Sao lưu (Backup)
 - **Bản demo (đường A):** dữ liệu là seed, tái tạo được bất cứ lúc nào bằng Demo reset — không cần backup.
-- **Vận hành thật:** backup MySQL định kỳ (cron hằng ngày), lưu ra ngoài máy chủ, và thử restore ít nhất một lần trước khi coi là "đã có backup". Không để mật khẩu trên dòng lệnh:
-  ```bash
-  mysqldump --defaults-extra-file=/root/.my.cnf --single-transaction badminton_digital_management > backup_$(date +%F).sql
-  ```
-  Backup tự động + thử restore là việc của nhóm sửa 6. Có bật thi đấu thì **dump thêm database `competition_service`** (cùng lệnh, đổi tên DB) — hai DB phải backup cùng thời điểm và restore cùng nhau, vì hồ sơ thi đấu trỏ `bd:customer:<id>`.
+- **Vận hành thật:** sao lưu MySQL hằng ngày, lưu **ra ngoài máy chủ**, và đã **diễn tập khôi phục** ít nhất một lần trước khi coi là "đã có backup" (kết quả diễn tập đầu tiên: `docs/05-extra/02-remediation/58-ket-qua-giai-doan-c.md`).
+
+  **Sao lưu** — `cd backend && BACKUP_DIR=/mnt/backup npm run backup`. Cần client MySQL (`mysqldump`, `mysql`) trong PATH, hoặc đặt `MYSQLDUMP_BIN` / `MYSQL_BIN`. Dùng cùng biến `DB_*` (và `DB_SSL`, `DB_SSL_CA` khi nối Aiven) như ứng dụng; có `COMPETITION_DB_NAME` thì **dump luôn DB thi đấu ngay sau DB chính** (hai DB phải khôi phục cùng nhau vì hồ sơ thi đấu trỏ `bd:customer:<id>`).
+  - Mỗi DB ra `<db>_<yyyyMMdd-HHmmss>.sql.gz` (giờ UTC) kèm `.manifest.json` (số dòng từng bảng, sha256, kích thước). `BACKUP_KEEP` (mặc định 14) bản mới nhất mỗi DB được giữ, bản cũ hơn tự xoá cùng manifest; tệp lạ trong thư mục không bao giờ bị đụng.
+  - Mật khẩu **không** nằm trên dòng lệnh: script ghi một tệp cấu hình tạm quyền 0600 rồi xoá ngay. Dùng `--single-transaction` nên không khoá bảng khi hệ thống đang chạy.
+  - Một bản chỉ được giữ lại khi `mysqldump` thoát 0 **và** tệp kết thúc bằng dòng `-- Dump completed` (không bị cắt); lỗi thì không để lại tệp nào, script thoát mã 1 — nối vào cảnh báo của cron/monitor.
+  - Lịch gợi ý (cron, 03:00 hằng ngày): `0 3 * * * cd /opt/badminton/backend && BACKUP_DIR=/mnt/backup npm run backup >> /var/log/bd-backup.log 2>&1`, rồi đồng bộ `/mnt/backup` sang nơi khác máy (S3/rclone/ổ mạng). **Mất tối đa** dữ liệu của một chu kỳ (24 giờ với lịch trên); cần ít hơn thì chạy dày hơn, hoặc bật binary log của MySQL để khôi phục tới thời điểm bất kỳ (chưa làm).
+  - Số dòng trong manifest đếm **sau** khi dump nên chỉ khớp tuyệt đối khi lúc đó không có ai ghi; trên hệ thống đang chạy, lệch vài dòng ở các bảng nhật ký/phiên là bình thường.
+
+  **Khôi phục** — `node scripts/restore-db.js <tệp.sql.gz> --into <tên_db_đích> [--replace]`. Luôn nêu DB đích tường minh (script không tự chọn). Đích đã có bảng thì từ chối, trừ khi có **cả** `--replace` và `RESTORE_CONFIRM=<tên_db_đích>` (xoá sạch bảng cũ rồi nạp). Tạo DB đích nếu chưa có. Nạp xong, script so số dòng từng bảng với manifest và thoát mã 2 nếu lệch. Có thi đấu: khôi phục cả hai tệp **cùng một lần sao lưu**.
+  - **Cách diễn tập không đụng dữ liệu thật:** khôi phục vào một DB mới (vd `bd_restore_test`), trỏ `DB_NAME` của một bản backend thử vào đó, đăng nhập và xem một vài màn hình; hoặc chạy `DB_NAME_TEST=bd_restore_test npm run test:security`. Làm lại sau mỗi lần đổi schema lớn và ít nhất mỗi quý.
+  - **Khôi phục thật khi sự cố:** dừng ứng dụng → khôi phục vào DB trống (hoặc `--replace`) → `npm run migrate` (đưa schema lên bản hiện tại nếu bản sao lưu cũ hơn code) → chạy ứng dụng → kiểm tra `/api/v1/health` và đăng nhập. Tốc độ đo được: xem báo cáo 58 (phụ thuộc máy, chủ yếu do số bảng chứ không phải số dòng).
+  - **Cảnh báo khi sao lưu hỏng (không cần dựng hạ tầng):** dùng "công tắc người chết" — chỉ báo **thành công** tới một dịch vụ kiểm tra định kỳ miễn phí (healthchecks.io, Better Stack…), dịch vụ đó gửi email/Slack khi quá hạn không thấy tín hiệu: `0 3 * * * cd /opt/badminton/backend && BACKUP_DIR=/mnt/backup npm run backup >> /var/log/bd-backup.log 2>&1 && curl -fsS -m 10 "$BACKUP_HEALTHCHECK_URL" > /dev/null`. Vì `&&`, lỗi sao lưu (mã thoát 1) thì **không** ping và cảnh báo tới đúng hạn; cũng bắt được trường hợp cron không chạy. Đã thử thật (kế hoạch 63): sao lưu DB không tồn tại → mã thoát 1, không để lại tệp nào, nhánh `&&` không chạy. Lịch cron dùng `MAILTO=<email>` cũng được nhưng chỉ báo lỗi chứ không báo "không chạy".
+  - **Có thi đấu — đã diễn tập cả hai DB (kế hoạch 63):** `DB_NAME=bd_d3_walk COMPETITION_DB_NAME=comp_d3_walk npm run backup` ra hai tệp cùng lúc (37 bảng / 363 dòng và 23 bảng / 1762 dòng, ~1 giây); khôi phục vào hai DB mới mất 28 s và 22 s, cả hai khớp 100% số dòng theo manifest; mọi `bd:customer:<id>` trong DB thi đấu đều có khách tương ứng ở DB chính, cả bản gốc lẫn bản khôi phục (dữ liệu thử chỉ có 2 khách gắn tài khoản nên bằng chứng này yếu về độ phủ).
+  - Giới hạn đã biết: chưa có sao lưu theo thời điểm (binary log), chưa tự mã hoá tệp sao lưu (bản sao lưu chứa dữ liệu khách và mật khẩu đã băm — giữ ở nơi có phân quyền, hoặc mã hoá bằng `gpg`/công cụ của kho lưu trữ), chưa thử qua TLS/Aiven.
 
 ---
 
@@ -203,7 +216,20 @@ Khi đưa code mới lên một môi trường đã có dữ liệu:
 - `GET /api/v1/health`: kèm `ip` để kiểm `TRUST_PROXY_HOPS`, và `version` như trên.
 - **Kiểm deploy đã lên chưa:** so `version` với `git rev-parse --short HEAD`. Cần thế vì Render giữ instance cũ phục vụ cho tới khi instance mới qua health check — site vẫn sống **không** chứng minh bản mới đã lên. Trước khi có trường này, một lần deploy chỉ đổi kiểu cột là không có cách nào xác minh từ bên ngoài.
   Render tự đặt sẵn `RENDER_GIT_COMMIT`; nơi khác (compose, CI) truyền `GIT_COMMIT`. Không có hoặc giá trị không phải SHA → `dev`.
-- Chưa có readiness chạm DB, log có rotation, cảnh báo — nhóm sửa 6.
+- **Log có cấu trúc (backend):** mỗi dòng stdout là một JSON (`pino`): `level`, `time` (ISO), `msg`, `service`, `version`, và **`requestId` trùng header `X-Request-Id`** của response — khách/nhân viên báo mã đó là tìm ra đúng chuỗi log. Mỗi request API có một dòng `msg:"request"` (`method`, `path` **không query**, `status`, `ms`, `userId`); 2xx/3xx = `info`, 4xx = `warn`, 5xx = `error` kèm `stack`. `LOG_LEVEL` (mặc định `info`; `debug` bật cả dòng `/health`). Không bao giờ ghi body, query, header, mật khẩu, token; email trong log đã che (`n***@gmail.com`). Gom log: Render/Docker đã thu stdout — lọc theo `level:error` hoặc `requestId`. Chưa có xoay vòng/lưu trữ lâu dài ngoài những gì nền tảng đó cung cấp.
+- **Báo lỗi lên Sentry (tuỳ chọn, tắt mặc định):**
+  - Backend: đặt `SENTRY_DSN` (+ `SENTRY_ENVIRONMENT` tuỳ chọn; bản phát hành lấy từ `GIT_COMMIT`/`RENDER_GIT_COMMIT`). Chỉ gửi **lỗi máy chủ** (5xx, tác vụ nền lỗi, `uncaughtException`, `unhandledRejection`, mất kết nối DB lúc khởi động) — lỗi 4xx không phải sự cố nên không gửi. Không có DSN thì SDK không được nạp.
+  - Frontend: đặt `VITE_SENTRY_DSN` **lúc build** (Vite nhúng vào bundle; đổi thì phải build lại). SDK nạp động nên bản không bật không nặng thêm. Chỉ gửi lỗi chưa bắt và lỗi render; không breadcrumb, không đo hiệu năng.
+  - **Bật frontend thì phải mở CSP:** đặt `CSP_CONNECT_EXTRA=https://oXXXX.ingest.sentry.io` (origin trong DSN; nhiều origin cách nhau dấu phẩy; chỉ nhận `https://host[:port]`, sai dạng thì server **không khởi động**) và thêm cùng origin vào `connect-src` của `docker/nginx.conf` nếu chạy đường B.
+  - Quyền riêng tư: mọi sự kiện đi qua bộ lọc (`sentryScrub`) trước khi rời máy — che email/SĐT/token trong thông báo lỗi, bỏ body, query, header, cookie, IP, tên máy; người dùng chỉ là **id số**. Đây là dữ liệu khách ở dịch vụ bên ngoài: dùng gói/khu vực phù hợp chính sách của quán, và xem lại mục "giới hạn" trong báo cáo 58.
+- **Giới hạn: chỉ chạy MỘT instance backend (kế hoạch 57, N3).** Một số trạng thái nằm trong RAM của tiến trình, nên chạy hai bản sao song song (Render "scale", compose `--scale`) sẽ sai:
+  - **Rate limit** (đăng nhập 10/15 phút/IP, đăng ký 5/giờ/IP, đặt sân của khách, cổng thi đấu, webhook) dùng bộ nhớ trong: mỗi instance đếm riêng nên giới hạn thực tế nhân lên theo số instance.
+  - **Realtime SSE** (`utils/realtimeBus`, bộ đếm `streamGuard`): sự kiện chỉ tới được các kết nối đang mở trên **cùng** instance — thiết bị ở instance khác không thấy đặt sân/đơn mới cho tới lần tải lại. Cần Redis pub/sub (hoặc tương đương) trước khi scale ngang.
+  - **Tác vụ nền mỗi 5 phút** (`server.js`: huỷ đơn quá hạn, nhắc lịch, dọn phiên/thông báo…) chạy trong **mọi** instance. **Đã đo thật (kế hoạch 63, M2):** hai tiến trình chạy cùng lúc trên một DB với 30 lịch chờ duyệt quá hạn, 20 lịch cần nhắc, 6 đơn online quá hạn — mỗi lịch bị huỷ đúng **1** lần (1 dòng kiểm toán, 1 thông báo), mỗi lịch được nhắc đúng **1** lần, hàng về kệ đúng **1** lần (kho 12 → 18, mỗi dòng đơn đúng 1 phiếu trả); hai instance chia nhau việc (vd 14 + 6 lượt nhắc) chứ không làm trùng. Lý do: mỗi tác vụ khoá dòng (`FOR UPDATE`) hoặc "giành" bằng cập nhật có điều kiện rồi kiểm lại trạng thái. **Chưa đo:** `competitionFeeSweep`, `purgeExpiredSessions`, `purgeOldNotifications` (đọc code thấy idempotent, chưa chạy đua), và email nhắc thật (chỉ đo thông báo trong ứng dụng; email gửi sau khi giành được lịch nên cũng chỉ một lần theo lý thuyết). Vì thế **không cần `GET_LOCK`** cho các tác vụ đã đo; rào cản scale ngang còn lại là rate limit, SSE và tệp sơ đồ sân bên dưới.
+  - **Sơ đồ mặt bằng sân** là tệp `backend/public/layouts/branch-<id>.json` trên đĩa của instance (xem mục 8.1) — hai instance sẽ thấy hai bản khác nhau.
+  - Dispatcher gửi sự kiện sang service thi đấu thì **đã** an toàn khi có nhiều bản sao (`FOR UPDATE SKIP LOCKED`).
+  Vì vậy bản Render demo và compose đều đặt **một** instance; muốn chịu tải hơn thì tăng cấu hình máy trước, đừng tăng số bản sao.
+- Chưa có readiness chạm DB và cảnh báo chủ động (email/Slack khi lỗi tăng) — Sentry có thể làm việc này khi đã bật.
 
 ---
 
@@ -215,6 +241,8 @@ Khi đưa code mới lên một môi trường đã có dữ liệu:
   - **Vận hành thật:** không seed, `npm run create-admin`, `DEMO_MODE=false`, `VITE_SHOW_DEMO_ACCOUNTS=false`.
 - [ ] `GET /api/v1/health` trả `ip` là IP của bạn và `version` bằng `git rev-parse --short HEAD` (bản mới đã thật sự lên).
 - [ ] Đã chạy migration mới (mục 8.1) trên cả hai DB và `npm ci`; `ENABLE_API_DOCS` để trống ở production trừ khi cố ý bật.
+- [ ] Một instance backend duy nhất (mục 9); `LOG_LEVEL` để `info`; nếu bật Sentry: đã thử một lỗi thật hiện lên và `CSP_CONNECT_EXTRA` khớp origin trong DSN frontend.
+- [ ] Sao lưu: cron `npm run backup` đã chạy ít nhất một lần thành công, bản sao lưu nằm ngoài máy chủ, và **đã diễn tập khôi phục** (mục 7).
 - [ ] Email: nếu muốn gửi mail quên mật khẩu và thông báo, điền đủ `MAIL_*`; để trống thì thông báo vẫn có trong ứng dụng, chỉ không có email.
 - [ ] Thi đấu — chọn một: **tắt** (không đặt `COMPETITION_*` / `COMPETITION_DB_NAME`; `/api/v1/competition/*` trả 503 `COMPETITION_DISABLED`) hoặc **bật** (mục 3.1b + 4.3b hoặc 5.2; DB thứ hai đã tạo; hai DB cùng được backup).
 - [ ] Thanh toán chuyển khoản — chọn một:

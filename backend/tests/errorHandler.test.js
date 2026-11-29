@@ -4,6 +4,9 @@ const {
   ValidationErrorItem,
   ForeignKeyConstraintError
 } = require('sequelize');
+jest.mock('../src/utils/sentry', () => ({ captureServerError: jest.fn() }));
+const logger = require('../src/utils/logger');
+const { captureServerError } = require('../src/utils/sentry');
 const errorHandler = require('../src/middleware/errorHandler');
 
 // Bản ghi users giả mang đủ hai trường bí mật — đúng thứ ValidationErrorItem giữ
@@ -40,15 +43,19 @@ const leaksSecrets = (value) => {
 };
 
 describe('errorHandler — không bao giờ trả dữ liệu thô của Sequelize', () => {
-  let logSpy;
+  let errorSpy;
+  let warnSpy;
   const originalNodeEnv = process.env.NODE_ENV;
 
   beforeEach(() => {
-    logSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    errorSpy = jest.spyOn(logger, 'error').mockImplementation(() => {});
+    warnSpy = jest.spyOn(logger, 'warn').mockImplementation(() => {});
+    captureServerError.mockClear();
   });
 
   afterEach(() => {
-    logSpy.mockRestore();
+    errorSpy.mockRestore();
+    warnSpy.mockRestore();
     process.env.NODE_ENV = originalNodeEnv;
   });
 
@@ -116,9 +123,27 @@ describe('errorHandler — không bao giờ trả dữ liệu thô của Sequeli
     run(new ValidationError('Validation error', [emailItem()]));
     run(new Error('boom'));
 
-    const logged = JSON.stringify(logSpy.mock.calls);
+    const logged = JSON.stringify([...errorSpy.mock.calls, ...warnSpy.mock.calls]);
+    expect(errorSpy.mock.calls.length + warnSpy.mock.calls.length).toBe(2); // không vô nghĩa: đã thật sự log
     expect(logged).not.toContain(PASSWORD_HASH);
     expect(logged).not.toContain(REFRESH_TOKEN);
     expect(logged).not.toContain('token=abc');
+    expect(logged).not.toContain('instance');
+  });
+
+  test('lỗi 5xx: log error có stack + báo Sentry; lỗi 4xx: chỉ warn, không stack, không báo Sentry', () => {
+    run(new Error('boom'));
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy.mock.calls[0][0]).toMatchObject({ method: 'PUT', path: '/api/v1/employees/1', status: 500, errMessage: 'boom' });
+    expect(errorSpy.mock.calls[0][0].stack).toContain('Error: boom');
+    expect(captureServerError).toHaveBeenCalledTimes(1);
+    expect(captureServerError.mock.calls[0][1]).toMatchObject({ kind: 'http', path: '/api/v1/employees/1' });
+
+    captureServerError.mockClear();
+    run(Object.assign(new Error('Không tìm thấy'), { statusCode: 404 }));
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls[0][0]).toMatchObject({ status: 404 });
+    expect(warnSpy.mock.calls[0][0].stack).toBeUndefined();
+    expect(captureServerError).not.toHaveBeenCalled();
   });
 });

@@ -45,11 +45,13 @@ export function Meter({ ratio, tone = 'emerald' }) {
   );
 }
 
-/** Lệ phí dự kiến — chỉ hiển thị (plan 27 mục 8.1); thanh toán tại quầy. */
-export function FeeChip({ className = '' }) {
+/** Lệ phí mỗi người của giải / buổi (`fee` = `entryFee`); có phí thì đăng ký online phải thanh toán để giữ chỗ. */
+export function FeeChip({ fee = 0, className = '' }) {
+  const paid = fee > 0;
+  const tone = paid ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200';
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-800 dark:text-amber-200 ${className}`} title="Lệ phí dự kiến, thanh toán tại quầy">
-      💰 {feeText()}
+    <span className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold ${tone} ${className}`} title={paid ? 'Lệ phí mỗi người — thanh toán online để giữ chỗ' : 'Không thu lệ phí'}>
+      💰 {feeText(fee)}
     </span>
   );
 }

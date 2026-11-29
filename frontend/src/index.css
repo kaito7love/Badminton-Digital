@@ -9,6 +9,32 @@ body {
   box-sizing: border-box;
 }
 
+/* Báo cho trình duyệt biết đang ở chế độ tối, để phần nó tự vẽ (danh sách thả xuống của <select>, lịch của ô ngày,
+   thanh cuộn) cũng tối theo. Thiếu dòng này thì popup của <select> vẫn nền trắng trong khi chữ option kế thừa màu
+   sáng của ô → gần như không đọc được (kế hoạch 67). `.kinetic-light` tự đặt lại `color-scheme: light`. */
+html.dark {
+  color-scheme: dark;
+}
+/* Edge trên Windows không theo color-scheme cho danh sách thả xuống (popup vẫn trắng, chữ sáng) — tô thẳng từng
+   option. Chromium/Edge vẽ popup theo màu nền/chữ của <option>. Cố ý thắng class màu chữ đặt trên option. */
+html.dark option,
+html.dark optgroup {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+
+/* Thanh tiến trình khi đang tải mã trang mới (RouteProgressBar, kế hoạch 66) — chạy ngang không xác định độ dài. */
+@keyframes route-progress-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+.route-progress-bar {
+  animation: route-progress-slide 1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-progress-bar { animation: none; width: 100%; opacity: 0.7; }
+}
+
 /* Scrollbar mặc định của trình duyệt gần như vô hình trên nền tối — danh
    sách nav sidebar cuộn được nhưng không ai nhận ra. Chỉ áp riêng cho vùng
    nav (class .sidebar-scroll), không đổi scrollbar toàn trang. */

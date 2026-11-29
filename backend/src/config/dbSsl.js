@@ -37,4 +37,4 @@ const buildSslOptions = (env = process.env) => {
   return ssl;
 };
 
-module.exports = { buildSslOptions };
+module.exports = { buildSslOptions, decodeCa };

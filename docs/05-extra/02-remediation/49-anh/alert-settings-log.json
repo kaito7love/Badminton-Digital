@@ -1,0 +1,15 @@
+[
+  {
+    "at": "2026-11-18T08:39:35.845Z",
+    "url": "http://localhost:5174/settings",
+    "input": "150",
+    "dialog": {
+      "url": "http://localhost:5174/settings",
+      "frameId": "4A72B65C8A56FEF439A4E4DFA5EFCB92",
+      "message": "Mức giảm giá tay tối đa của nhân viên phải là số từ 0 đến 100.",
+      "type": "alert",
+      "hasBrowserHandler": true,
+      "defaultPrompt": ""
+    }
+  }
+]

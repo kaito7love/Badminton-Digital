@@ -1,4 +1,5 @@
-import React, { lazy } from 'react';
+import React from 'react';
+import { lazyPage } from '../../routes/lazyPage';
 import { Route } from 'react-router-dom';
 import ProtectedRoute from '../../routes/ProtectedRoute';
 import FeatureGate from './components/FeatureGate';
@@ -7,29 +8,30 @@ import FeatureGate from './components/FeatureGate';
 // <Routes> của react-router 6). Trang nào cũng lazy-load: không kéo mã thi đấu (và recharts) vào các trang không dùng.
 // Tháo tính năng: xoá thư mục `features/competition`, các dòng tham chiếu ở AppRoutes / SidebarLayout / App.
 
-const CompetitionHome = lazy(() => import('./pages/CompetitionHome'));
-const TournamentsPage = lazy(() => import('./pages/tournaments/TournamentsPage'));
-const TournamentFormPage = lazy(() => import('./pages/tournaments/TournamentFormPage'));
-const TournamentDetailPage = lazy(() => import('./pages/tournaments/TournamentDetailPage'));
-const SessionsPage = lazy(() => import('./pages/sessions/SessionsPage'));
-const SessionDetailPage = lazy(() => import('./pages/sessions/SessionDetailPage'));
-const PlayersPage = lazy(() => import('./pages/players/PlayersPage'));
-const PlayerProfilePage = lazy(() => import('./pages/players/PlayerProfilePage'));
-const PlayerAssessPage = lazy(() => import('./pages/players/PlayerAssessPage'));
-const ReviewsPage = lazy(() => import('./pages/reviews/ReviewsPage'));
-const MyRatingPage = lazy(() => import('./pages/me/MyRatingPage'));
-const SelfAssessPage = lazy(() => import('./pages/me/SelfAssessPage'));
-const MyProfilePage = lazy(() => import('./pages/me/MyProfilePage'));
-const MyTournamentsPage = lazy(() => import('./pages/me/MyTournamentsPage'));
-const RankingsPage = lazy(() => import('./pages/public/RankingsPage'));
-const PublicProfilePage = lazy(() => import('./pages/public/PublicProfilePage'));
-const HubPage = lazy(() => import('./pages/hub/HubPage'));
-const PublicTournamentPage = lazy(() => import('./pages/hub/PublicTournamentPage'));
-const PublicSessionPage = lazy(() => import('./pages/hub/PublicSessionPage'));
-const LiveScorePage = lazy(() => import('./pages/live/LiveScorePage'));
-const QuickScorePage = lazy(() => import('./pages/live/QuickScorePage'));
-const TournamentBoardPage = lazy(() => import('./pages/board/TournamentBoardPage'));
-const SessionBoardPage = lazy(() => import('./pages/board/SessionBoardPage'));
+const CompetitionHome = lazyPage(() => import('./pages/CompetitionHome'));
+const TournamentsPage = lazyPage(() => import('./pages/tournaments/TournamentsPage'));
+const TournamentFormPage = lazyPage(() => import('./pages/tournaments/TournamentFormPage'));
+const TournamentDetailPage = lazyPage(() => import('./pages/tournaments/TournamentDetailPage'));
+const SessionsPage = lazyPage(() => import('./pages/sessions/SessionsPage'));
+const SessionDetailPage = lazyPage(() => import('./pages/sessions/SessionDetailPage'));
+const PlayersPage = lazyPage(() => import('./pages/players/PlayersPage'));
+const PlayerProfilePage = lazyPage(() => import('./pages/players/PlayerProfilePage'));
+const PlayerAssessPage = lazyPage(() => import('./pages/players/PlayerAssessPage'));
+const ReviewsPage = lazyPage(() => import('./pages/reviews/ReviewsPage'));
+const FeesPage = lazyPage(() => import('./pages/fees/FeesPage'));
+const MyRatingPage = lazyPage(() => import('./pages/me/MyRatingPage'));
+const SelfAssessPage = lazyPage(() => import('./pages/me/SelfAssessPage'));
+const MyProfilePage = lazyPage(() => import('./pages/me/MyProfilePage'));
+const MyTournamentsPage = lazyPage(() => import('./pages/me/MyTournamentsPage'));
+const RankingsPage = lazyPage(() => import('./pages/public/RankingsPage'));
+const PublicProfilePage = lazyPage(() => import('./pages/public/PublicProfilePage'));
+const HubPage = lazyPage(() => import('./pages/hub/HubPage'));
+const PublicTournamentPage = lazyPage(() => import('./pages/hub/PublicTournamentPage'));
+const PublicSessionPage = lazyPage(() => import('./pages/hub/PublicSessionPage'));
+const LiveScorePage = lazyPage(() => import('./pages/live/LiveScorePage'));
+const QuickScorePage = lazyPage(() => import('./pages/live/QuickScorePage'));
+const TournamentBoardPage = lazyPage(() => import('./pages/board/TournamentBoardPage'));
+const SessionBoardPage = lazyPage(() => import('./pages/board/SessionBoardPage'));
 
 /** Nằm trong khối STAFF_ROLES của AppRoutes (cùng SidebarLayout). */
 export const competitionStaffRoutes = (
@@ -45,6 +47,7 @@ export const competitionStaffRoutes = (
     <Route path="/competition/players" element={<FeatureGate><PlayersPage /></FeatureGate>} />
     <Route path="/competition/players/:id" element={<FeatureGate><PlayerProfilePage /></FeatureGate>} />
     <Route path="/competition/players/:id/assess" element={<FeatureGate><PlayerAssessPage /></FeatureGate>} />
+    <Route path="/competition/fees" element={<FeatureGate><FeesPage /></FeatureGate>} />
     <Route path="/competition/reviews" element={<FeatureGate><ReviewsPage /></FeatureGate>} />
     <Route path="/competition/live/:matchId" element={<FeatureGate><LiveScorePage /></FeatureGate>} />
     <Route path="/competition/score/:matchId" element={<FeatureGate><QuickScorePage /></FeatureGate>} />

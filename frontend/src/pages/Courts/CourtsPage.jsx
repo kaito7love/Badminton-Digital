@@ -3,6 +3,8 @@ import { Modal, Badge } from '../../components/UIComponents';
 import { courtService, sessionService, accessoryService, paymentService } from '../../services/apiServices';
 import { connectRealtimeStream } from '../../services/realtimeClient';
 import { useBranch } from '../../contexts/BranchContext';
+import { toast } from '../../utils/toast';
+import { confirmDialog } from '../../utils/confirmDialog';
 
 const formatTime = (ms) => {
   if (!ms || ms < 0) return '00:00:00';
@@ -228,17 +230,17 @@ export default function CourtsPage() {
       await fetchCourts();
       setActiveModal(null);
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi lưu thông tin sân');
+      toast.error(err.response?.data?.message || 'Lỗi lưu thông tin sân');
     }
   };
 
   const handleDeleteCourt = async (courtId, courtName) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa sân "${courtName}"?`)) return;
+    if (!(await confirmDialog({ title: 'Xoá sân', message: `Bạn có chắc muốn xóa sân "${courtName}"?`, confirmText: 'Xoá', danger: true }))) return;
     try {
       await courtService.deleteCourt(courtId);
       await fetchCourts();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi xóa sân');
+      toast.error(err.response?.data?.message || 'Lỗi xóa sân');
     }
   };
 
@@ -262,7 +264,7 @@ export default function CourtsPage() {
         await fetchCourts();
         setActiveModal(null);
       } catch (err) {
-        alert(err.response?.data?.message || 'Lỗi mở sân');
+        toast.error(err.response?.data?.message || 'Lỗi mở sân');
       }
     });
   };
@@ -330,7 +332,7 @@ export default function CourtsPage() {
         await Promise.all([fetchCourts(), fetchExtras()]);
         setActiveModal(null);
       } catch (err) {
-        alert(err.response?.data?.message || 'Lỗi thêm phụ kiện');
+        toast.error(err.response?.data?.message || 'Lỗi thêm phụ kiện');
       }
     });
   };
@@ -357,7 +359,7 @@ export default function CourtsPage() {
         }
         setActiveModal(null);
       } catch (err) {
-        alert(err.response?.data?.message || 'Lỗi trả đồ');
+        toast.error(err.response?.data?.message || 'Lỗi trả đồ');
       } finally {
         await Promise.all([fetchCourts(), fetchExtras()]);
       }
@@ -369,7 +371,7 @@ export default function CourtsPage() {
       await courtService.updateStatus(courtId, status);
       await fetchCourts();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi chuyển trạng thái');
+      toast.error(err.response?.data?.message || 'Lỗi chuyển trạng thái');
     }
   };
 
@@ -390,7 +392,7 @@ export default function CourtsPage() {
         await fetchCourts();
         setActiveModal(null);
       } catch (err) {
-        alert(err.response?.data?.message || 'Lỗi đổi sân');
+        toast.error(err.response?.data?.message || 'Lỗi đổi sân');
       }
     });
   };

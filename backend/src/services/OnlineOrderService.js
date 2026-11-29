@@ -1,3 +1,4 @@
+const logger = require('../utils/logger');
 const {
   Branch,
   Invoice,
@@ -16,7 +17,8 @@ const VoucherService = require('./VoucherService');
 const { getPagination, getPagingData } = require('../utils/pagination');
 const { normalizePhone } = require('../utils/phone');
 const { generateVietQRUrl } = require('../utils/vietqr');
-const { assertTransferEnabled } = require('../utils/paymentConfig');
+const { assertTransferEnabled, assertVnpayEnabled, getVnpayConfig } = require('../utils/paymentConfig');
+const { buildPaymentUrl, buildTxnRef } = require('../utils/vnpay');
 const { nextInvoiceNumber } = require('../utils/documentNumber');
 
 // Khách chọn "chuyển khoản" thì có đúng 30 phút để quét mã trước khi hệ thống
@@ -37,7 +39,7 @@ const orderIncludes = [
   // `timezone` để frontend hiển thị mốc thời gian theo giờ CHI NHÁNH NHẬN HÀNG,
   // không theo giờ máy khách đang ngồi.
   { model: Branch, as: 'branch', attributes: ['id', 'name', 'address', 'timezone'] },
-  { model: Invoice, as: 'invoice', attributes: ['id', 'invoiceNo', 'status', 'totalAmount'], include: [{ model: Payment, as: 'payment', attributes: ['id', 'method', 'status', 'paidAt'] }] }
+  { model: Invoice, as: 'invoice', attributes: ['id', 'invoiceNo', 'status', 'totalAmount'], include: [{ model: Payment, as: 'payment', attributes: ['id', 'method', 'status', 'paidAt', 'provider'] }] }
 ];
 
 /**
@@ -109,9 +111,46 @@ class OnlineOrderService {
    */
   static qrCodeFor(order, now = new Date()) {
     if (order.paymentMethod !== 'transfer' || order.status !== 'open') return null;
+    // Đơn trả qua cổng VNPay thì khách thanh toán trên trang của VNPay, không quét VietQR.
+    if (order.invoice?.payment?.provider === 'vnpay') return null;
     if (OnlineOrderService.isPaymentExpired(order, now)) return null;
     if (!order.invoice?.invoiceNo) return null;
     return OnlineOrderService.buildQrCodeUrl(order.invoice.invoiceNo, order.invoice.totalAmount);
+  }
+
+  /** Đơn còn trả được qua cổng VNPay: đơn mở, giao dịch của cổng còn chờ, chưa quá hạn 30 phút. */
+  static canPayViaGateway(order, now = new Date()) {
+    const payment = order.invoice?.payment;
+    return order.status === 'open'
+      && order.paymentMethod === 'transfer'
+      && payment?.provider === 'vnpay'
+      && payment.status === 'pending'
+      && !OnlineOrderService.isPaymentExpired(order, now);
+  }
+
+  /**
+   * Địa chỉ cổng VNPay để khách trả đơn này. Mỗi lần gọi sinh mã tham chiếu mới (khách được thử lại); hạn thanh toán của
+   * cổng = hạn 30 phút của đơn, nên khách không trả được một đơn mà tác vụ quét sắp huỷ.
+   */
+  static async createVnpayPaymentUrl(id, context = {}, ipAddr = null, now = new Date()) {
+    const config = getVnpayConfig();
+    if (!config) assertVnpayEnabled();
+    const order = await OnlineOrderService.getOrderForCustomer(id, context.actor?.customer?.id);
+    if (!OnlineOrderService.canPayViaGateway(order, now)) {
+      const error = new Error('Đơn này không còn thanh toán qua VNPay được (đã trả, đã huỷ, quá hạn hoặc chọn cách trả khác)');
+      error.statusCode = 409;
+      throw error;
+    }
+    const url = buildPaymentUrl({
+      config,
+      txnRef: buildTxnRef(order.invoice.invoiceNo, now),
+      amount: order.invoice.totalAmount,
+      orderInfo: `Thanh toan hoa don ${order.invoice.invoiceNo}`,
+      ipAddr,
+      now,
+      expireAt: order.paymentDeadlineAt ? new Date(order.paymentDeadlineAt) : null
+    });
+    return { paymentUrl: url };
   }
 
   /**
@@ -141,7 +180,12 @@ class OnlineOrderService {
       error.statusCode = 400;
       throw error;
     }
-    if (paymentMethod === 'transfer') assertTransferEnabled();
+    // 'vnpay' là một cách trả của đơn chuyển khoản online: lưu paymentMethod='transfer' (cùng hạn 30 phút, cùng vòng đời
+    // hoá đơn/giao dịch) và đánh dấu Payment.provider='vnpay' để biết khách trả qua cổng nào.
+    const isGateway = paymentMethod === 'vnpay';
+    if (isGateway) assertVnpayEnabled();
+    else if (paymentMethod === 'transfer') assertTransferEnabled();
+    const storedMethod = isGateway ? 'transfer' : paymentMethod;
 
     const branch = await Branch.findOne({ where: { id: branchId, isActive: true } });
     if (!branch) {
@@ -163,7 +207,7 @@ class OnlineOrderService {
       });
 
       const lines = OnlineOrderService.computeLines(variants, mergedItems);
-      const isTransfer = paymentMethod === 'transfer';
+      const isTransfer = storedMethod === 'transfer';
       const subtotal = OnlineOrderService.totalOf(lines);
 
       // Xác thực + khoá dòng voucher trong CHÍNH transaction đang tạo đơn: hai
@@ -189,7 +233,7 @@ class OnlineOrderService {
         contactName: (contactName || context.actor?.fullName || '').trim() || null,
         contactPhone: normalizePhone(contactPhone) || context.actor?.phone || null,
         customerNote: customerNote ? String(customerNote).trim().slice(0, 500) : null,
-        paymentMethod,
+        paymentMethod: storedMethod,
         voucherId: voucherResult?.voucher.id ?? null,
         voucherCode: voucherResult ? voucherResult.voucher.code : null,
         voucherDiscountAmount: voucherResult ? voucherResult.discountAmount : null,
@@ -266,6 +310,7 @@ class OnlineOrderService {
           branchId: branch.id,
           invoiceId: invoice.id,
           method: 'transfer',
+          provider: isGateway ? 'vnpay' : null,
           status: 'pending',
           amount: totalAmount,
           employeeId: null,
@@ -313,7 +358,12 @@ class OnlineOrderService {
 
   /** Gắn thêm `qrCodeUrl` tính sẵn — trang chi tiết/danh sách không phải tự dựng URL QR. */
   static serialize(order) {
-    return { ...order.toJSON(), qrCodeUrl: OnlineOrderService.qrCodeFor(order) };
+    return {
+      ...order.toJSON(),
+      qrCodeUrl: OnlineOrderService.qrCodeFor(order),
+      // 'vnpay' khi khách còn có thể bấm "Thanh toán VNPay" (đơn mở, giao dịch chờ, chưa quá hạn); ngược lại null.
+      gatewayPayable: OnlineOrderService.canPayViaGateway(order) ? 'vnpay' : null
+    };
   }
 
   /**
@@ -460,7 +510,7 @@ class OnlineOrderService {
         if (!transaction.finished) {
           await transaction.rollback().catch(() => {});
         }
-        console.error(`[OnlineOrderService] Lỗi khi tự huỷ đơn #${id} quá hạn thanh toán:`, error.message);
+        logger.error({ orderId: id, errMessage: error.message }, 'Lỗi khi tự huỷ đơn online quá hạn thanh toán');
       }
     }
     return { expired, checked: candidates.length };

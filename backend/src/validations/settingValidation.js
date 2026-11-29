@@ -76,9 +76,42 @@ const validateSettingObject = (value) => {
   return true;
 };
 
+const toMin = (v) => {
+  const m = /^(\d{2}):(\d{2})/.exec(String(v ?? ''));
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+
+/**
+ * Kiểm CHÉO trường của `operating_hours` (kế hoạch 62). Từng giờ đã đúng dạng HH:mm nhưng khung vô nghĩa
+ * (đóng trước mở...) trước đây vẫn lưu được rồi `normalizeOperatingHours` lặng lẽ rơi về 05:00–23:00 —
+ * admin thấy "đã lưu" mà không có hiệu lực. Dạng mảng cũ ([{day,open,close}]) bỏ qua. Trả câu lỗi hoặc null.
+ */
+const operatingHoursViolation = (value) => {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
+  const open = toMin(value.open);
+  const close = toMin(value.close);
+  const ps = toMin(value.peak_start);
+  const pe = toMin(value.peak_end);
+  if (open !== null && close !== null && close <= open) return 'Giờ đóng cửa phải sau giờ mở cửa';
+  if (ps !== null && pe !== null && pe <= ps) return 'Giờ kết thúc cao điểm phải sau giờ bắt đầu cao điểm';
+  if (ps !== null && open !== null && ps < open) return 'Giờ cao điểm phải nằm trong giờ mở cửa';
+  if (pe !== null && close !== null && pe > close) return 'Giờ cao điểm phải nằm trong giờ mở cửa';
+  return null;
+};
+
 // `PUT /settings/pricing|operating-hours|branding`: toàn bộ body là giá trị.
 const settingBodyRules = [
   body().custom((_, { req }) => validateSettingObject(req.body)),
+  validate
+];
+
+const operatingHoursBodyRules = [
+  body().custom((_, { req }) => validateSettingObject(req.body)),
+  body().custom((_, { req }) => {
+    const err = operatingHoursViolation(req.body);
+    if (err) throw new Error(err);
+    return true;
+  }),
   validate
 ];
 
@@ -100,13 +133,22 @@ const updateSettingRules = [
     .isInt({ min: 0, max: 1440 }).withMessage('Số phút trước giờ chơi phải là số nguyên từ 0 đến 1440'),
   body('value.email').if(body('key').equals('notification_policy')).optional()
     .isBoolean({ strict: true }).withMessage('Công tắc email thông báo phải là true hoặc false'),
+  body('value.reminderMinutes').if(body('key').equals('notification_policy')).optional()
+    .isInt({ min: 0, max: 1440 }).withMessage('Số phút nhắc trước giờ chơi phải là số nguyên từ 0 đến 1440 (0 = tắt nhắc lịch)'),
   body('value').custom((value) => validateSettingObject(value)),
+  body('value').if(body('key').equals('operating_hours')).custom((value) => {
+    const err = operatingHoursViolation(value);
+    if (err) throw new Error(err);
+    return true;
+  }),
   validate
 ];
 
 module.exports = {
   updateSettingRules,
   settingBodyRules,
+  operatingHoursBodyRules,
+  operatingHoursViolation,
   validateSettingObject,
   KNOWN_KEYS
 };

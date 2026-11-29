@@ -6,6 +6,7 @@ import InlineNotice from '../../components/InlineNotice';
 import { serverMessage } from '../../utils/serverMessage';
 import { groupMyBookings, isUpcoming } from './groupMyBookings';
 import { NOTIFICATIONS_COUNT_EVENT } from '../../components/site/notificationView';
+import { confirmDialog } from '../../utils/confirmDialog';
 
 // Trang của khách hàng, cố tình KHÔNG dùng SidebarLayout: khách không có việc gì
 // với thanh điều hướng quản trị, và nhìn thấy "Quản Lý Sân", "Nhân Viên" chỉ tổ
@@ -65,7 +66,7 @@ export default function MyBookingsPage() {
   }, []);
 
   const handleCancel = async (id) => {
-    if (!window.confirm('Huỷ lịch đặt này?')) return;
+    if (!(await confirmDialog({ title: 'Huỷ lịch đặt', message: 'Huỷ lịch đặt này?', confirmText: 'Huỷ lịch', cancelText: 'Giữ lại', danger: true }))) return;
     setBusyId(id);
     try {
       await bookingService.cancelBooking(id);

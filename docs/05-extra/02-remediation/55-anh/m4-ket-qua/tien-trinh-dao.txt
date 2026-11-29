@@ -1,0 +1,5 @@
+== 16:19:54 dao-thu-tu after (:5072)
+   exit=0
+== 16:24:59 dao-thu-tu before (:5073)
+   exit=0
+== xong 16:30:02

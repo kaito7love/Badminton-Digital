@@ -49,6 +49,10 @@ const JWT_ACCESS_EXPIRES = process.env.JWT_ACCESS_EXPIRES || '15m';
 const JWT_REFRESH_EXPIRES = process.env.JWT_REFRESH_EXPIRES || '7d';
 const JWT_RESET_EXPIRES = process.env.JWT_RESET_EXPIRES || '15m';
 
+// Kế hoạch 68 (S3): mọi token của app đều ký HS256 (mặc định của jwt.sign). Ghim lúc kiểm để thư viện không bao giờ
+// nhận thuật toán khác do chính token tự khai trong header (alg: none, HS512, hay RS/ES với secret bị coi là khoá công khai).
+const VERIFY_OPTIONS = Object.freeze({ algorithms: ['HS256'] });
+
 // Secret của reset token gắn với passwordHash hiện tại: đổi mật khẩu xong là
 // mọi token cũ tự hết hiệu lực, nên link reset chỉ dùng được đúng một lần.
 const resetTokenSecret = (user) => {
@@ -60,12 +64,14 @@ const resetTokenSecret = (user) => {
   return `${JWT_ACCESS_SECRET}.${user.passwordHash}`;
 };
 
-const generateAccessToken = (user) => {
+// `sid` (B2): mã phiên/thiết bị — authMiddleware kiểm phiên còn tồn tại nên đăng xuất MỘT thiết bị chỉ cắt thiết bị đó.
+const generateAccessToken = (user, sid) => {
   return jwt.sign(
     {
       id: user.id,
       email: user.email,
       role: user.role ? user.role.name : undefined,
+      ...(sid ? { sid } : {}),
       // R4: phiên bản token của tài khoản — authMiddleware so với users.token_version; lệch = đã bị thu hồi.
       tv: Number(user.tokenVersion) || 0
     },
@@ -74,10 +80,11 @@ const generateAccessToken = (user) => {
   );
 };
 
-const generateRefreshToken = (user) => {
+const generateRefreshToken = (user, sid) => {
   return jwt.sign(
     {
       id: user.id,
+      ...(sid ? { sid } : {}),
       // R3: mã duy nhất cho từng refresh token. Thiếu nó, hai token ký trong cùng một giây (iat tính theo giây)
       // trùng nhau từng ký tự — xoay vòng sẽ "cấp token mới" giống hệt token cũ.
       jti: crypto.randomUUID()
@@ -88,11 +95,11 @@ const generateRefreshToken = (user) => {
 };
 
 const verifyAccessToken = (token) => {
-  return jwt.verify(token, JWT_ACCESS_SECRET);
+  return jwt.verify(token, JWT_ACCESS_SECRET, VERIFY_OPTIONS);
 };
 
 const verifyRefreshToken = (token) => {
-  return jwt.verify(token, JWT_REFRESH_SECRET);
+  return jwt.verify(token, JWT_REFRESH_SECRET, VERIFY_OPTIONS);
 };
 
 // DB chỉ giữ sha256 của refresh token: bản dump DB hay backup lọt ra ngoài không
@@ -126,7 +133,7 @@ const decodeResetToken = (token) => {
 };
 
 const verifyResetToken = (token, user) => {
-  return jwt.verify(token, resetTokenSecret(user));
+  return jwt.verify(token, resetTokenSecret(user), VERIFY_OPTIONS);
 };
 
 module.exports = {

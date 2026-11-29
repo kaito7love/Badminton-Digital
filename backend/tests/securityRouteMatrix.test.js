@@ -59,13 +59,17 @@ const PUBLIC = [
   'GET /public/branches', 'GET /public/courts', 'GET /public/products', 'GET /public/products/:id',
   'GET /public/availability', 'GET /public/availability/day',
   'POST /auth/register', 'POST /auth/login', 'POST /auth/refresh-token', 'POST /auth/forgot-password', 'POST /auth/reset-password',
-  'POST /payments/webhook'
+  'POST /payments/webhook',
+  // VNPay (kế hoạch 57): công khai nhưng ký HMAC-SHA512 trên từng request — payments.vnpay.security.test.js
+  'GET /payments/vnpay/ipn', 'GET /payments/vnpay/return'
 ];
 
 // Route chỉ cần đăng nhập, KHÔNG có roleMiddleware: quyền sở hữu / chi nhánh phải do service kiểm.
 // Mỗi dòng ở đây có test phía DB tương ứng ở backend/tests-security (IDOR, chéo chi nhánh).
 const AUTH_ONLY = [
   'GET /auth/me', 'POST /auth/logout', 'PUT /auth/change-password', 'GET /realtime/stream',
+  // Thiết bị đăng nhập (kế hoạch 55): chỉ đụng phiên của chính người gọi (where userId = req.user.id) — devices.security.test.js
+  'GET /auth/sessions', 'DELETE /auth/sessions/:id', 'POST /auth/sessions/revoke-others',
   'GET /bookings', 'GET /bookings/availability', 'GET /bookings/:id',
   'POST /vouchers/preview', 'GET /customers/:id/history', 'GET /customers/:id', 'GET /invoices/:id'
 ];
@@ -127,7 +131,8 @@ describe('Ma trận phân quyền của mọi route (kế hoạch 32, nhóm B1)'
       'DELETE /bookings/:id',
       'POST /bookings',
       'POST /my-orders',
-      'POST /my-orders/:id/cancel'
+      'POST /my-orders/:id/cancel',
+      'POST /my-orders/:id/vnpay-url'
     ].sort());
   });
 });

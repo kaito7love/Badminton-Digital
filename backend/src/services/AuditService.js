@@ -1,7 +1,9 @@
+const logger = require('../utils/logger');
 const { Op } = require('sequelize');
 const { ActivityLog, Employee, User, Branch } = require('../models');
 const { getPagination, getPagingData } = require('../utils/pagination');
 const { startOfLocalDay, endOfLocalDay } = require('../utils/dateTime');
+const { getRequestContext } = require('../utils/requestContext');
 
 const SENSITIVE_KEYS = new Set(['passwordHash', 'password', 'refreshToken']);
 
@@ -19,7 +21,8 @@ const redact = (value) => {
 };
 
 class AuditService {
-  static async record({ actor, branchId = null, action, targetType, targetId, oldValues = null, newValues = null, requestId = null, transaction }) {
+  static async record({ actor, branchId = null, action, targetType, targetId, oldValues = null, newValues = null, requestId = null, outcome = 'success', transaction }) {
+    const context = getRequestContext();
     return ActivityLog.create({
       employeeId: actor?.employee?.id || null,
       userId: actor?.id || null,
@@ -29,8 +32,24 @@ class AuditService {
       targetId,
       oldValues: redact(oldValues),
       newValues: redact(newValues),
-      requestId
+      requestId,
+      outcome,
+      ip: context.ip,
+      userAgent: context.userAgent
     }, { transaction });
+  }
+
+  /**
+   * Ghi nhật ký cho sự kiện KHÔNG nằm trong transaction nghiệp vụ nào (đăng nhập, đổi cài đặt…): lỗi ghi nhật ký
+   * không bao giờ được làm hỏng thao tác của người dùng, nên nuốt lỗi và chỉ log ra console.
+   */
+  static async recordSafe(entry) {
+    try {
+      return await AuditService.record(entry);
+    } catch (err) {
+      logger.error({ action: entry?.action, errMessage: err.message }, 'Không ghi được nhật ký kiểm toán');
+      return null;
+    }
   }
 
   /**
@@ -59,8 +78,10 @@ class AuditService {
       if (query.to) where.createdAt[Op.lte] = endOfLocalDay(new Date(`${query.to}T12:00:00Z`), branch?.timezone);
     }
 
+    // IP và thiết bị chỉ admin xem (trang /audit, kế hoạch 44) — quản lý chi nhánh không thấy của người khác.
     const data = await ActivityLog.findAndCountAll({
       where,
+      attributes: { exclude: ['ip', 'userAgent'] },
       limit,
       offset,
       order: [['id', 'DESC']],

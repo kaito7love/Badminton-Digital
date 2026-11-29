@@ -69,6 +69,12 @@ tags:
     name: '23 · Realtime (SSE)'
   -
     name: '25 · Notifications (thông báo của khách — vai customer)'
+  -
+    name: '26 · Audit (nhật ký kiểm toán toàn hệ thống — chỉ admin)'
+  -
+    name: '27 · Inbox (thông báo của nhân sự — admin / quản lý / nhân viên)'
+  -
+    name: '28 · Competition fees (lệ phí thi đấu online)'
 security:
   -
     bearerAuth: []
@@ -306,6 +312,68 @@ paths:
       security: []
       responses:
         '201':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/auth/sessions:
+    get:
+      tags:
+        - '01 · Auth'
+      summary: 'List sessions (thiết bị đang đăng nhập)'
+      operationId: get_auth_sessions
+      description: 'Danh sách thiết bị đăng nhập của chính tài khoản (không trả token). `current:true` là thiết bị đang dùng.'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/auth/sessions/revoke-others:
+    post:
+      tags:
+        - '01 · Auth'
+      summary: 'Revoke other sessions'
+      operationId: post_auth_sessions_revoke_others
+      description: '⚠️ Đăng xuất mọi thiết bị khác của tài khoản (giữ thiết bị đang dùng).'
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/auth/sessions/{id}':
+    delete:
+      tags:
+        - '01 · Auth'
+      summary: 'Revoke one session (id không tồn tại → 404)'
+      operationId: delete_auth_sessions_id
+      description: 'Id không thuộc tài khoản này → 404, không phân biệt với id không tồn tại.'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 'Mã định danh bản ghi'
+      responses:
+        '200':
           $ref: '#/components/responses/Success'
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -2526,8 +2594,22 @@ paths:
         - '14 · Sales Orders (POS bán lẻ tại quầy)'
       summary: 'Danh sách đơn bán lẻ'
       operationId: get_sales_orders
-      description: ""
+      description: 'Lịch sử đơn bán lẻ của chi nhánh (phân trang, lọc ngày from/to). Lọc thêm theo kênh (`channel`) và trạng thái (`status`); giá trị ngoài danh sách → 400.'
       parameters:
+        -
+          name: channel
+          in: query
+          required: false
+          schema:
+            type: string
+          example: online
+        -
+          name: status
+          in: query
+          required: false
+          schema:
+            type: string
+          example: open
         -
           name: X-Branch-Id
           in: header
@@ -2783,7 +2865,7 @@ paths:
         - '14 · Sales Orders (POS bán lẻ tại quầy)'
       summary: 'Huỷ đơn bán lẻ'
       operationId: post_sales_orders_id_cancel
-      description: 'Huỷ đơn tại quầy chưa thanh toán: backend hoàn kho mọi dòng và đánh dấu đơn cancelled trong một transaction (thay cho việc xoá từng dòng). Đơn đã thanh toán → 400; đơn online hoặc chi nhánh khác → 404. Script chuẩn bị tạo một đơn riêng (không đụng tmpSalesOrderId của các request trên).'
+      description: 'Huỷ đơn chưa thanh toán: backend hoàn kho mọi dòng và đánh dấu đơn cancelled trong một transaction. Đơn tại quầy (pos): `reason` tuỳ chọn. Đơn khách đặt online (kế hoạch 71 · E3): `reason` BẮT BUỘC (≤ 255 ký tự, ghi vào nhật ký, không gửi cho khách); hoá đơn/giao dịch chuyển khoản đang chờ bị void; khách có tài khoản nhận thông báo `order.cancelled_by_staff`. Đơn đã thanh toán / thiếu lý do → 400; chi nhánh khác → 404. Script chuẩn bị tạo một đơn tại quầy riêng (không đụng tmpSalesOrderId của các request trên).'
       parameters:
         -
           name: id
@@ -2799,6 +2881,14 @@ paths:
           schema:
             type: integer
           description: 'Chi nhánh đang thao tác. `admin` có thể gửi bất kỳ chi nhánh nào; `employee`/`branch_manager` bị khoá vào chi nhánh của mình. Bỏ trống thì dùng chi nhánh của tài khoản. Chỉ tài khoản nhân viên được gửi header này — tài khoản `customer` gửi sẽ nhận 403.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              reason: 'Khách không tới lấy hàng'
       responses:
         '201':
           $ref: '#/components/responses/Success'
@@ -2879,6 +2969,32 @@ paths:
           description: 'Mã định danh bản ghi'
       responses:
         '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/my-orders/{id}/vnpay-url':
+    post:
+      tags:
+        - '15 · My Orders (đặt hàng online — vai trò customer)'
+      summary: 'Lấy liên kết thanh toán VNPay'
+      operationId: post_my_orders_id_vnpay_url
+      description: 'Khách (customer) lấy địa chỉ cổng VNPay để trả đơn của mình. Điều kiện: VNPay đã cấu hình (không thì 400), đơn `open`, giao dịch của cổng còn `pending`, chưa quá hạn 30 phút (không thì 409). Đơn của người khác → 404. Mỗi lần gọi sinh mã tham chiếu mới.'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 'Mã định danh bản ghi'
+      responses:
+        '201':
           $ref: '#/components/responses/Success'
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -3428,6 +3544,60 @@ paths:
       security: []
       responses:
         '201':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/payments/vnpay/ipn:
+    get:
+      tags:
+        - '18 · Payments'
+      summary: 'VNPay IPN (VNPay gọi máy chủ)'
+      operationId: get_payments_vnpay_ipn
+      description: 'Công khai, KHÔNG qua JWT — máy chủ VNPay gọi khi khách trả xong. Bảo vệ bằng chữ ký HMAC-SHA512 (`vnp_SecureHash`) trên từng request. Trả HTTP 200 + `{ RspCode, Message }` (không có envelope): `00` đã ghi nhận, `01` không thấy hoá đơn, `02` đã xác nhận trước đó, `04` sai số tiền, `97` sai chữ ký, `99` lỗi khác. Đây là nơi DUY NHẤT đổi đơn sang đã trả; chưa cấu hình VNPay → 503.'
+      parameters:
+        -
+          name: '{{vnpayQuery}}'
+          in: query
+          required: false
+          schema:
+            type: string
+          example: ""
+      security: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/payments/vnpay/return:
+    get:
+      tags:
+        - '18 · Payments'
+      summary: 'VNPay kết quả quay về (trình duyệt khách)'
+      operationId: get_payments_vnpay_return
+      description: 'Công khai. Trang `/thanh-toan/vnpay` gửi nguyên query VNPay trả về URL; server xác minh chữ ký rồi trả trạng thái THẬT từ DB (`paid`), không tin tham số. Sai chữ ký → `valid:false`. Chưa cấu hình VNPay → 503.'
+      parameters:
+        -
+          name: '{{vnpayQuery}}'
+          in: query
+          required: false
+          schema:
+            type: string
+          example: ""
+      security: []
+      responses:
+        '200':
           $ref: '#/components/responses/Success'
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -4115,6 +4285,414 @@ paths:
       description: 'Chỉ đụng thông báo của chính khách.'
       responses:
         '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/audit/logs:
+    get:
+      tags:
+        - '26 · Audit (nhật ký kiểm toán toàn hệ thống — chỉ admin)'
+      summary: 'Danh sách (lọc, phân trang)'
+      operationId: get_audit_logs
+      description: 'Mới nhất trước. Bộ lọc sai định dạng → 400.'
+      parameters:
+        -
+          name: action
+          in: query
+          required: false
+          schema:
+            type: string
+          example: 'auth.*'
+        -
+          name: outcome
+          in: query
+          required: false
+          schema:
+            type: string
+          example: failure
+        -
+          name: branchId
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '1'
+        -
+          name: actorId
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '1'
+        -
+          name: role
+          in: query
+          required: false
+          schema:
+            type: string
+          example: admin
+        -
+          name: ip
+          in: query
+          required: false
+          schema:
+            type: string
+          example: 127.0.0.1
+        -
+          name: requestId
+          in: query
+          required: false
+          schema:
+            type: string
+          example: ""
+        -
+          name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          example: ""
+        -
+          name: from
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '2026-11-01'
+        -
+          name: to
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '2026-11-30'
+        -
+          name: limit
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '20'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/audit/logs/{id}':
+    get:
+      tags:
+        - '26 · Audit (nhật ký kiểm toán toàn hệ thống — chỉ admin)'
+      summary: 'Chi tiết một dòng + các dòng cùng requestId'
+      operationId: get_audit_logs_id
+      description: 'Một dòng đầy đủ kèm `related`: các dòng cùng `requestId` (trọn một thao tác).'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 'Mã định danh bản ghi'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/audit/facets:
+    get:
+      tags:
+        - '26 · Audit (nhật ký kiểm toán toàn hệ thống — chỉ admin)'
+      summary: 'Giá trị có thật để dựng bộ lọc'
+      operationId: get_audit_facets
+      description: 'Danh sách `action` đang có trong nhật ký, chi nhánh và vai trò.'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/audit/summary:
+    get:
+      tags:
+        - '26 · Audit (nhật ký kiểm toán toàn hệ thống — chỉ admin)'
+      summary: 'Tóm tắt 24 giờ qua'
+      operationId: get_audit_summary
+      description: 'Số đăng nhập thất bại, hành động nhạy cảm, số người hoạt động trong 24 giờ.'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/audit/export:
+    get:
+      tags:
+        - '26 · Audit (nhật ký kiểm toán toàn hệ thống — chỉ admin)'
+      summary: 'Xuất CSV'
+      operationId: get_audit_export
+      description: 'CSV UTF-8 có BOM, tối đa 50.000 dòng/lần, ô bắt đầu bằng `= + - @` được vô hiệu hoá; tự ghi `audit.exported`.'
+      parameters:
+        -
+          name: action
+          in: query
+          required: false
+          schema:
+            type: string
+          example: 'auth.*'
+        -
+          name: from
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '2026-11-01'
+        -
+          name: to
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '2026-11-30'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/inbox:
+    get:
+      tags:
+        - '27 · Inbox (thông báo của nhân sự — admin / quản lý / nhân viên)'
+      summary: 'Danh sách thông báo'
+      operationId: get_inbox
+      description: 'Mới nhất trước, kèm `unreadCount` (tính trên 14 ngày/300 sự kiện gần nhất).'
+      parameters:
+        -
+          name: limit
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '30'
+        -
+          name: group
+          in: query
+          required: false
+          schema:
+            type: string
+          example: booking
+        -
+          name: unread
+          in: query
+          required: false
+          schema:
+            type: string
+          example: 'true'
+        -
+          name: X-Branch-Id
+          in: header
+          required: false
+          schema:
+            type: integer
+          description: 'Chi nhánh đang thao tác. `admin` có thể gửi bất kỳ chi nhánh nào; `employee`/`branch_manager` bị khoá vào chi nhánh của mình. Bỏ trống thì dùng chi nhánh của tài khoản. Chỉ tài khoản nhân viên được gửi header này — tài khoản `customer` gửi sẽ nhận 403.'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/inbox/read:
+    put:
+      tags:
+        - '27 · Inbox (thông báo của nhân sự — admin / quản lý / nhân viên)'
+      summary: 'Đánh dấu đã đọc hết'
+      operationId: put_inbox_read
+      description: 'Đưa mốc đã xem của người gọi lên thông báo mới nhất họ đang thấy; không bao giờ lùi.'
+      parameters:
+        -
+          name: X-Branch-Id
+          in: header
+          required: false
+          schema:
+            type: integer
+          description: 'Chi nhánh đang thao tác. `admin` có thể gửi bất kỳ chi nhánh nào; `employee`/`branch_manager` bị khoá vào chi nhánh của mình. Bỏ trống thì dùng chi nhánh của tài khoản. Chỉ tài khoản nhân viên được gửi header này — tài khoản `customer` gửi sẽ nhận 403.'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/competition-fees/mine:
+    get:
+      tags:
+        - '28 · Competition fees (lệ phí thi đấu online)'
+      summary: 'Các khoản lệ phí của tôi (lọc theo giải / buổi)'
+      operationId: get_competition_fees_mine
+      description: 'Khách liệt kê khoản lệ phí CỦA MÌNH (mới nhất trước, tối đa 20), lọc được theo kind + targetId; trang giải dùng để tìm khoản đang chờ trả. Nhân viên → 403.'
+      parameters:
+        -
+          name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+          example: tournament
+        -
+          name: targetId
+          in: query
+          required: false
+          schema:
+            type: string
+          example: tmpCompetitionTargetId
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/competition-fees/{id}':
+    get:
+      tags:
+        - '28 · Competition fees (lệ phí thi đấu online)'
+      summary: 'Khoản lệ phí của tôi'
+      operationId: get_competition_fees_id
+      description: 'Khách xem khoản lệ phí CỦA MÌNH (khoá: id, kind, targetId, targetName, seats, amount, status, expiresAt). Của người khác → 404; nhân viên → 403.'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 'Mã định danh bản ghi'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/competition-fees/{id}/vnpay-url':
+    post:
+      tags:
+        - '28 · Competition fees (lệ phí thi đấu online)'
+      summary: 'Lấy liên kết VNPay cho khoản lệ phí'
+      operationId: post_competition_fees_id_vnpay_url
+      description: 'Khách trả lại khoản còn `pending` và chưa quá hạn giữ chỗ (không thì 409); VNPay chưa cấu hình → 400. Mỗi lần một mã tham chiếu mới.'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 'Mã định danh bản ghi'
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/competition-fees/reconciliation:
+    get:
+      tags:
+        - '28 · Competition fees (lệ phí thi đấu online)'
+      summary: 'Danh sách đối soát (tiền đã nhận, chưa xác nhận được chỗ)'
+      operationId: get_competition_fees_reconciliation
+      description: 'Nhân viên / quản lý / admin theo chi nhánh. Mặc định `paid_unconfirmed`: khách đã trả nhưng hết chỗ / giữ chỗ đã nhả → hoàn tiền thủ công tại quầy.'
+      parameters:
+        -
+          name: status
+          in: query
+          required: false
+          schema:
+            type: string
+          example: paid_unconfirmed
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/competition-fees/{id}/resolve-refunded':
+    post:
+      tags:
+        - '28 · Competition fees (lệ phí thi đấu online)'
+      summary: 'Đóng khoản đối soát (đã hoàn tiền thủ công)'
+      operationId: post_competition_fees_id_resolve_refunded
+      description: 'Chỉ admin / quản lý chi nhánh; chỉ khoản `paid_unconfirmed` (không thì 409). Giao dịch → refunded, hoá đơn → void, ghi nhật ký kiểm toán. Không hoàn tiền qua cổng.'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 'Mã định danh bản ghi'
+      responses:
+        '201':
           $ref: '#/components/responses/Success'
         '400':
           $ref: '#/components/responses/ValidationError'

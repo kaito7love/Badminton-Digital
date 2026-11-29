@@ -17,7 +17,7 @@ const PUBLIC_STATUSES = ['open', 'drawn', 'in_progress', 'finalized'];
 const iso = (d) => (d ? new Date(d).toISOString() : null);
 const escapeLike = (text) => String(text).replace(/[\\%_]/g, '\\$&');
 
-const createTournamentPublic = ({ models, players, queries }) => {
+const createTournamentPublic = ({ models, players, queries, holds }) => {
   const { Tournament, TournamentEntry } = models;
 
   const internal = (tenant) => ({ tenant, scopes: new Set(['tournament:read']), org: ['*'], allOrgs: true, sub: 'public', player: null });
@@ -63,6 +63,7 @@ const createTournamentPublic = ({ models, players, queries }) => {
     genderRule: t.genderRule,
     pairingMode: t.pairingMode,
     maxEntries: t.maxEntries ?? null,
+    entryFee: t.entryFee ?? 0,
     ratingRule: t.ratingRule ?? null,
     format: t.format,
     groupCount: t.groupCount ?? null,
@@ -80,8 +81,9 @@ const createTournamentPublic = ({ models, players, queries }) => {
 
   // Số NGƯỜI (không phải đội) đã đăng ký / đang chờ — `maxEntries` cũng tính theo người, như lúc đăng ký.
   const entryCounts = async (ids) => {
-    const out = new Map(ids.map((id) => [id, { registered: 0, waitlisted: 0 }]));
+    const out = new Map(ids.map((id) => [id, { registered: 0, waitlisted: 0, held: 0 }]));
     if (!ids.length) return out;
+    for (const [id, seats] of await holds.seatsHeldMany('tournament', ids)) out.get(id).held = seats;
     const rows = await TournamentEntry.findAll({
       attributes: ['tournamentId', 'status', [fn('COUNT', col('id')), 'n']],
       where: { tournamentId: ids, status: { [Op.ne]: 'withdrawn' } },
@@ -97,8 +99,9 @@ const createTournamentPublic = ({ models, players, queries }) => {
     needsPartner: t.discipline === 'doubles' && t.pairingMode === 'fixed',
     registered: counts.registered,
     waitlisted: counts.waitlisted,
+    held: counts.held,
     maxEntries: t.maxEntries ?? null,
-    spotsLeft: t.maxEntries ? Math.max(0, t.maxEntries - counts.registered) : null
+    spotsLeft: t.maxEntries ? Math.max(0, t.maxEntries - counts.registered - counts.held) : null
   });
 
   const list = async ({ auth, status, organizerRef, q, order, page, limit }) => {
@@ -118,6 +121,16 @@ const createTournamentPublic = ({ models, players, queries }) => {
   };
 
   // Chi tiết giải. Người đăng nhập có hồ sơ người chơi (khách) được thêm `me`: đăng ký của chính mình trong giải (null nếu chưa).
+  // Chỗ đang giữ chờ thanh toán của chính người xem (người đăng ký hoặc đồng đội), null nếu không có.
+  const myHold = async (auth, t) => {
+    const me = await players.findByRef(auth.tenant, auth.player);
+    if (!me) return null;
+    const h = await holds.findLive('tournament', t.id, [me.id]);
+    if (!h) return null;
+    const v = holds.view(h);
+    return { id: v.id, seats: v.seats, amount: v.amount, expiresAt: v.expiresAt, isOwner: h.playerId === me.id };
+  };
+
   const detail = async ({ auth, id }) => {
     const t = await load(auth.tenant, id);
     const counts = (await entryCounts([t.id])).get(t.id);
@@ -126,6 +139,7 @@ const createTournamentPublic = ({ models, players, queries }) => {
     if (auth.player) {
       const mine = (await entries({ auth, id: t.id })).find((unit) => unit.mine);
       out.me = mine ? { entry: mine, canWithdraw: t.status === 'open' } : null;
+      out.myHold = await myHold(auth, t);
     }
     return out;
   };

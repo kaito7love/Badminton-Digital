@@ -1,0 +1,13 @@
+== 15:48:27 round 1 before (:5073) cpu_nen=24.6%
+   exit=0
+== 15:53:38 round 1 after (:5072) cpu_nen=6.8%
+   exit=0
+== 15:58:49 round 2 before (:5073) cpu_nen=8.9%
+   exit=0
+== 16:04:01 round 2 after (:5072) cpu_nen=6.3%
+   exit=0
+== 16:09:12 round 3 before (:5073) cpu_nen=5.8%
+   exit=0
+== 16:14:22 round 3 after (:5072) cpu_nen=8.6%
+   exit=0
+== xong 16:19:32

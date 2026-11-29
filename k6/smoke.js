@@ -1,7 +1,8 @@
 import { sleep, group } from 'k6';
 import http from 'k6/http';
 import {
-  BASE_URL, BRANCH_ID, login, authHeaders, PUBLIC_HEADERS, checkOk, isoDate, COURT_IDS
+  BASE_URL, BRANCH_ID, login, loginAs, authHeaders, customerHeaders, PUBLIC_HEADERS, checkOk, isoDate, COURT_IDS,
+  CUSTOMER_IDENTIFIER, CUSTOMER_PASSWORD, dayGridUrl, checkDayGrid, checkNotifications
 } from './lib/config.js';
 
 /**
@@ -24,7 +25,8 @@ export const options = {
 };
 
 export function setup() {
-  return { token: login() };
+  // Hai lần đăng nhập (quản trị + khách) — cả hai tính vào hạn 10 lần / 15 phút / IP.
+  return { token: login(), customerToken: loginAs(CUSTOMER_IDENTIFIER, CUSTOMER_PASSWORD) };
 }
 
 export default function (data) {
@@ -44,6 +46,13 @@ export default function (data) {
       ),
       'public/availability'
     );
+    // Lưới sân × giờ của trang Đặt sân (kế hoạch 29) — request mà /dat-san thật sự gọi.
+    checkDayGrid(http.get(dayGridUrl(0), { headers: PUBLIC_HEADERS, tags: { name: 'GET /public/availability/day' } }));
+  });
+
+  group('khách đã đăng nhập', () => {
+    // Chuông thông báo (kế hoạch 43): vai customer, không có X-Branch-Id.
+    checkNotifications(http.get(`${BASE_URL}/notifications?limit=20`, { headers: customerHeaders(data.customerToken), tags: { name: 'GET /notifications' } }));
   });
 
   group('tài khoản & chi nhánh', () => {

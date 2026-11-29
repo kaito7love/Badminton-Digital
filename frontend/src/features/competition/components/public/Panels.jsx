@@ -2,8 +2,11 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button, Card } from '../ui';
 import { isStaff, roleOf } from '../../../../utils/roles';
-import { fillRatio, myTournamentText, mySessionText, registrationState, sessionFillRatio, sessionSpotsText, spotsText } from '../../lib/publicHub';
+import { feeAmount, fillRatio, myTournamentText, mySessionText, registrationState, sessionFillRatio, sessionSpotsText, spotsText } from '../../lib/publicHub';
 import { FeeChip, Meter, Pill } from './atoms';
+import { MyHoldPanel } from './HoldPay';
+import { PAYMENT_LOCKED_TEXT, paymentLocked, payableHold } from '../../lib/holdPay';
+import { useCompetition } from '../../context/CompetitionContext';
 
 // Khung "đăng ký" của trang giải / buổi giao lưu (plan 27): chỗ còn, lệ phí dự kiến, trạng thái của CHÍNH MÌNH và nút hành động theo người xem
 // (chưa đăng nhập → đăng nhập; nhân viên → đăng ký hộ ở trang quản lý; khách → đăng ký / rút). Hành động do trang truyền vào (`onRegister`, `onWithdraw`).
@@ -45,7 +48,7 @@ function MyState({ info, extra }) {
   );
 }
 
-export function RegistrationPanel({ t, user, onRegister, onWithdraw, busy = false }) {
+export function RegistrationPanel({ t, user, onRegister, onWithdraw, onHoldExpired, onCancelHold, busy = false }) {
   const state = registrationState(t);
   const reg = t.registration;
   const role = roleOf(user);
@@ -54,7 +57,7 @@ export function RegistrationPanel({ t, user, onRegister, onWithdraw, busy = fals
   return (
     <Card className="lg:sticky lg:top-28" title="Đăng ký tham gia">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2"><Pill tone={state.tone}>{state.label}</Pill><FeeChip /></div>
+        <div className="flex flex-wrap items-center gap-2"><Pill tone={state.tone}>{state.label}</Pill><FeeChip fee={feeAmount(t)} /></div>
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-sm font-bold text-slate-700 dark:text-slate-200">
             <span>{spotsText(reg)}</span>
@@ -68,7 +71,9 @@ export function RegistrationPanel({ t, user, onRegister, onWithdraw, busy = fals
             Giải đánh đôi cặp cố định: bạn đăng ký <b>cả cặp trong một lần</b> — chọn đồng đội có sẵn trong hệ thống hoặc nhập tên và số điện thoại của người chưa có tài khoản.
           </p>
         )}
-        {state.canRegister && <p className="text-xs text-slate-500 dark:text-slate-400">Lệ phí thanh toán tại quầy khi nhận số. Đăng ký đủ điều kiện sẽ vào danh sách ngay, hết chỗ thì xếp danh sách chờ.</p>}
+        {state.canRegister && (feeAmount(t) > 0
+          ? <p className="text-xs text-slate-500 dark:text-slate-400">Bấm đăng ký để giữ chỗ 15 phút, thanh toán qua VNPay để hoàn tất. Giải có thu phí không có danh sách chờ — hết chỗ là hết.</p>
+          : <p className="text-xs text-slate-500 dark:text-slate-400">Đăng ký đủ điều kiện sẽ vào danh sách ngay, hết chỗ thì xếp danh sách chờ.</p>)}
 
         {!state.canRegister && (
           <p className="text-sm text-slate-600 dark:text-slate-300">
@@ -82,7 +87,11 @@ export function RegistrationPanel({ t, user, onRegister, onWithdraw, busy = fals
             {mine && <MyState info={mine} />}
             {t.me && t.me.canWithdraw && onWithdraw && <Button variant="danger" busy={busy} onClick={onWithdraw}>Rút khỏi giải</Button>}
             {t.me && !t.me.canWithdraw && <p className="text-xs text-slate-500">Giải đã bốc thăm — liên hệ nhân viên nếu bạn không thể tham gia nữa.</p>}
-            {!t.me && onRegister && <Button busy={busy} onClick={onRegister}>{state.key === 'full' ? 'Vào danh sách chờ' : reg.needsPartner ? 'Đăng ký cả cặp' : 'Đăng ký'}</Button>}
+            {!t.me && payableHold(t.myHold) && <MyHoldPanel kind="tournament" targetId={t.id} hold={t.myHold} onExpired={onHoldExpired} onCancel={onCancelHold} busy={busy} />}
+            {!t.me && !payableHold(t.myHold) && onRegister && !(feeAmount(t) > 0 && state.key === 'full') && (
+              <Button busy={busy} onClick={onRegister}>{state.key === 'full' ? 'Vào danh sách chờ' : feeAmount(t) > 0 ? 'Giữ chỗ & thanh toán' : reg.needsPartner ? 'Đăng ký cả cặp' : 'Đăng ký'}</Button>
+            )}
+            {!t.me && !payableHold(t.myHold) && feeAmount(t) > 0 && state.key === 'full' && <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Giải đã hết chỗ (kể cả chỗ đang được giữ chờ thanh toán). Quay lại sau — chỗ giữ không trả kịp sẽ được nhả.</p>}
           </>
         )}
         {customer && !state.canRegister && mine && <MyState info={mine} />}
@@ -91,7 +100,9 @@ export function RegistrationPanel({ t, user, onRegister, onWithdraw, busy = fals
   );
 }
 
-export function SessionSignupPanel({ s, user, onSignUp, onCancel, busy = false }) {
+export function SessionSignupPanel({ s, user, onSignUp, onCancel, onHoldExpired, onCancelHold, busy = false }) {
+  const { paymentsEnabled } = useCompetition();
+  const locked = paymentLocked(feeAmount(s), paymentsEnabled);
   const open = s.status === 'open';
   const signup = s.signup;
   const role = roleOf(user);
@@ -100,7 +111,7 @@ export function SessionSignupPanel({ s, user, onSignUp, onCancel, busy = false }
   return (
     <Card className="lg:sticky lg:top-28" title="Tham gia buổi giao lưu">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2"><Pill tone={open ? 'emerald' : 'slate'}>{open ? 'Đang nhận đăng ký' : 'Đã kết thúc'}</Pill><FeeChip /></div>
+        <div className="flex flex-wrap items-center gap-2"><Pill tone={open ? 'emerald' : 'slate'}>{open ? 'Đang nhận đăng ký' : 'Đã kết thúc'}</Pill><FeeChip fee={feeAmount(s)} /></div>
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-sm font-bold text-slate-700 dark:text-slate-200">
             <span>{sessionSpotsText(signup)}</span>
@@ -109,7 +120,7 @@ export function SessionSignupPanel({ s, user, onSignUp, onCancel, busy = false }
           <Meter ratio={sessionFillRatio(signup)} tone="sky" />
           {signup.waitlisted > 0 && <p className="text-xs text-slate-500 dark:text-slate-400">{signup.waitlisted} người đang chờ chỗ.</p>}
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">Đăng ký là báo trước để sân giữ chỗ; nhân viên vẫn điểm danh tại quầy khi bạn tới. Lệ phí thanh toán tại quầy.</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Đăng ký là báo trước để sân giữ chỗ; nhân viên vẫn điểm danh tại quầy khi bạn tới.{feeAmount(s) > 0 ? ' Buổi có thu phí: giữ chỗ 15 phút, thanh toán qua VNPay để hoàn tất.' : ''}</p>
         {!open && <p className="text-sm text-slate-600 dark:text-slate-300">Buổi này đã kết thúc.</p>}
         {open && !user && <LoginPrompt what="tham gia" />}
         {open && user && !customer && isStaff(user) && <StaffNote to={`/competition/sessions/${s.id}`} label="trang quản lý buổi" />}
@@ -117,7 +128,18 @@ export function SessionSignupPanel({ s, user, onSignUp, onCancel, busy = false }
           <>
             {mine && <MyState info={mine} />}
             {s.me && s.me.canCancel && onCancel && <Button variant="danger" busy={busy} onClick={onCancel}>Huỷ đăng ký</Button>}
-            {!s.me && onSignUp && <Button busy={busy} onClick={onSignUp}>{signup.maxPlayers && signup.spotsLeft === 0 ? 'Vào danh sách chờ' : 'Tham gia buổi này'}</Button>}
+            {!s.me && payableHold(s.myHold) && <MyHoldPanel kind="session" targetId={s.id} hold={s.myHold} onExpired={onHoldExpired} onCancel={onCancelHold} busy={busy} />}
+            {!s.me && !payableHold(s.myHold) && onSignUp && !(feeAmount(s) > 0 && signup.maxPlayers && signup.spotsLeft === 0) && (
+              locked
+                ? (
+                  <div className="space-y-2" data-testid="payment-locked">
+                    <Button disabled>Thanh toán VNPay (chưa khả dụng)</Button>
+                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">🔒 {PAYMENT_LOCKED_TEXT}</p>
+                  </div>
+                )
+                : <Button busy={busy} onClick={onSignUp}>{signup.maxPlayers && signup.spotsLeft === 0 ? 'Vào danh sách chờ' : feeAmount(s) > 0 ? 'Giữ chỗ & thanh toán' : 'Tham gia buổi này'}</Button>
+            )}
+            {!s.me && !payableHold(s.myHold) && feeAmount(s) > 0 && signup.maxPlayers && signup.spotsLeft === 0 && <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Buổi đã hết chỗ (kể cả chỗ đang giữ chờ thanh toán).</p>}
           </>
         )}
       </div>

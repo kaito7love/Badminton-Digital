@@ -21,6 +21,8 @@ const defineTournamentModels = (sequelize) => {
       pairingMode: { type: DataTypes.ENUM('fixed', 'random_balanced'), allowNull: false },
       maxPartnerGap: { type: DataTypes.DECIMAL(4, 2), allowNull: true },
       maxEntries: { type: DataTypes.INTEGER, allowNull: true },
+      // Lệ phí mỗi NGƯỜI (VND, 0 = miễn phí). Có phí thì khách tự đăng ký online phải giữ chỗ + thanh toán (kế hoạch 59); nhân viên đăng ký hộ thu tại quầy.
+      entryFee: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       // Bốc thăm tại sân: chỉ lấy người đã điểm danh (plan 20).
       checkInRequired: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
       ratingRule: { type: DataTypes.JSON, allowNull: true },

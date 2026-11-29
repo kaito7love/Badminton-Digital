@@ -284,6 +284,7 @@ class EmployeeService {
 
     return await ActivityLog.findAll({
       where: { employeeId, ...(branchId ? { branchId } : {}) },
+      attributes: { exclude: ["ip", "userAgent"] }, // IP/thiết bị chỉ admin xem (kế hoạch 44)
       order: [["createdAt", "DESC"]],
       limit: 100,
     });

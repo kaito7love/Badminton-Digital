@@ -65,8 +65,9 @@ export default function ForgotPasswordPage() {
             </p>
 
             <div className="space-y-2">
-              <label className="block text-xs font-extrabold uppercase tracking-widest text-slate-300">Email tài khoản</label>
+              <label htmlFor="forgot-email" className="block text-xs font-extrabold uppercase tracking-widest text-slate-300">Email tài khoản</label>
               <input
+                id="forgot-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { historyService, salesOrderService, invoiceService } from '../../services/apiServices';
 import { formatDateTime, formatPlainDate } from '../../utils/datetime';
 import { useBranch } from '../../contexts/BranchContext';
@@ -98,7 +99,9 @@ function VoidInvoiceButton({ invoiceId, invoiceNo, onVoided }) {
       >
         Huỷ hoá đơn
       </button>
-      {open && (
+      {/* Vẽ thẳng vào <body>: bảng nằm trong thẻ `backdrop-blur-sm overflow-hidden`, mà backdrop-filter biến thẻ đó thành
+          khung chứa của mọi phần tử `fixed` bên trong → hộp bị neo theo thẻ, lệch xuống và bị cắt (kế hoạch 67). */}
+      {open && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-6 space-y-4">
             <div>
@@ -136,7 +139,8 @@ function VoidInvoiceButton({ invoiceId, invoiceNo, onVoided }) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
@@ -297,7 +301,6 @@ function BookingsTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState({ date: '', status: '', page: 1 });
-  const [meta, setMeta] = useState(null);
 
   const fetchBookings = useCallback(async () => {
     setLoading(true);
@@ -326,7 +329,6 @@ function BookingsTab() {
           ? cancelled
           : [...completed, ...cancelled].sort((a, b) => new Date(b.bookingDate) - new Date(a.bookingDate));
       setBookings(Array.isArray(all) ? all : []);
-      setMeta(null);
     } catch (err) {
       setError('Không thể tải dữ liệu đặt sân. Vui lòng thử lại.');
     } finally {

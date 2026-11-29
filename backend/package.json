@@ -14,10 +14,14 @@
     "migrate": "sequelize-cli db:migrate",
     "seed": "sequelize-cli db:seed:all",
     "create-admin": "node scripts/create-admin.js",
+    "backup": "node scripts/backup-db.js",
+    "restore": "node scripts/restore-db.js",
     "competition:keys": "node scripts/competition-keys.js",
-    "docs:build": "node scripts/collection-to-openapi.js"
+    "docs:build": "node scripts/collection-to-openapi.js",
+    "lint": "eslint ."
   },
   "dependencies": {
+    "@sentry/node": "^11.16.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
@@ -29,12 +33,16 @@
     "mysql2": "^3.10.1",
     "nodemailer": "^10.1.1",
     "pdfkit": "^0.19.1",
+    "pino": "^9.14.0",
     "sequelize": "^6.37.3",
     "sequelize-cli": "^6.6.5",
     "swagger-ui-express": "^5.0.1",
     "yamljs": "^0.3.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.14.0",
     "jest": "^29.7.0",
     "nodemon": "^3.1.4",
     "supertest": "^7.0.0"
@@ -43,6 +51,16 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/tests-security/"
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "!src/migrations/**",
+      "!src/seeders/**",
+      "!src/docs/**"
+    ],
+    "coverageReporters": [
+      "text-summary",
+      "json-summary"
     ]
   }
 }

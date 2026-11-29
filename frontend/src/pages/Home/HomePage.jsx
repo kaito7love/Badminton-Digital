@@ -122,11 +122,11 @@ export default function HomePage() {
       window.removeEventListener("touchstart", stop);
       window.removeEventListener("keydown", stop);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [location.key, location.hash]);
   useEffect(() => {
     if (pendingAnchor.current) scrollToSection(pendingAnchor.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [courts, layout, branches, peakHours]);
 
   return (

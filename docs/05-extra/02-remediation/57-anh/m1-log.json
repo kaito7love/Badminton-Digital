@@ -1,0 +1,73 @@
+{
+  "at": "2026-11-20T16:36:43.925Z",
+  "khoaGia": true,
+  "cac_canh": {
+    "datHangVaChuyenSangCong": {
+      "coLuaChonVnpay": true,
+      "chonDuoc": true,
+      "bamDatHang": true,
+      "diSangCong": true,
+      "cong": {
+        "host": "sandbox.vnpayment.vn",
+        "chuKyDung": true,
+        "soTien": "3500000",
+        "txnRef": "BD-1-00000058-MWP7C0ZV",
+        "returnUrl": "http://localhost:5174/thanh-toan/vnpay",
+        "hetHan": "20261121000657"
+      },
+      "trangCongSandbox": "Vi\nThông báo\nKhông tìm thấy website\nMã tra cứu\nz6p9Y4CMrP\nThời gian giao dịch\n20/11/2026 11:36:58 CH\nhotrovnpay@vnpay.vn\nPhát triển bởi VNPAY © 2026",
+      "don": {
+        "id": 60,
+        "paymentMethod": "transfer",
+        "provider": "vnpay",
+        "gatewayPayable": "vnpay",
+        "qrCodeUrl": null,
+        "status": "open"
+      }
+    },
+    "trangDon": {
+      "coNutVnpay": true,
+      "khongCoQrVietQr": true,
+      "phuongThuc": true,
+      "conLaiDemNguoc": true,
+      "bamNutLanHai": {
+        "diSangCong": true,
+        "txnRefMoi": true
+      }
+    },
+    "quayVeThatBai": {
+      "trang": true,
+      "lyDo": true,
+      "donVanMo": true
+    },
+    "quayVeThanhCong": {
+      "dangXacNhan": true,
+      "donChuaPaid": true,
+      "ipn": {
+        "RspCode": "00",
+        "Message": "Confirm Success"
+      },
+      "trangSauIpn": true,
+      "donPaid": true,
+      "ipnGuiLai": "02"
+    },
+    "donSauKhiTra": {
+      "khongConNut": true,
+      "daThanhToan": true
+    },
+    "urlBiSua": {
+      "khongXacMinh": true,
+      "khongCoNutXemDon": true
+    },
+    "dienThoai": {
+      "donThu2": 61,
+      "coNutVnpay": true,
+      "khongTraoNgang": true
+    }
+  },
+  "bienThe": {
+    "id": 11,
+    "ten": "Băng Cổ Tay Thể Thao",
+    "gia": 35000
+  }
+}

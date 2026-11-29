@@ -1,8 +1,10 @@
 const { Op } = require('sequelize');
-const { Invoice, InvoiceLine, Payment, CourtSession, SessionExtra, Extra, Customer, Court, Employee, SalesOrder, SalesOrderLine, sequelize } = require('../models');
+const { Invoice, InvoiceLine, Payment, CourtSession, SessionExtra, Extra, Customer, Court, SalesOrder, SalesOrderLine, CompetitionFeePayment, sequelize } = require('../models');
 const { calculateSessionCourtFee, calculateInvoiceTotals } = require('../utils/priceCalculator');
 const { generateVietQRUrl } = require('../utils/vietqr');
-const { assertTransferEnabled } = require('../utils/paymentConfig');
+const { assertTransferEnabled, getVnpayConfig } = require('../utils/paymentConfig');
+const vnpay = require('../utils/vnpay');
+const feeHooks = require('../integrations/competition/feeHooks');
 const { resolveManualDiscount, assertManualDiscountAllowed } = require('../utils/discountPolicy');
 const { nextInvoiceNumber } = require('../utils/documentNumber');
 const { computeLoyaltyTier } = require('../utils/loyalty');
@@ -547,6 +549,8 @@ class PaymentService {
           await recordRejection('already_paid');
         }
         await transaction.commit();
+        // IPN gọi lại: nếu lần trước xác nhận chỗ thi đấu chưa xong (service tạm ngưng) thì thử lại — idempotent.
+        await feeHooks.afterInvoicePaid(invoice.id);
         return payment;
       }
       if (!['pending', 'processing'].includes(payment.status)) {
@@ -559,6 +563,8 @@ class PaymentService {
       const oldValues = payment.toJSON();
       await payment.update({ status: 'paid', provider, providerReference, paidAt: new Date(), confirmedAt: new Date(), webhookPayload: payload }, { transaction });
       await invoice.update({ status: 'paid' }, { transaction });
+      // Hoá đơn lệ phí thi đấu (kế hoạch 59): đánh dấu `paid` CÙNG giao dịch với tiền; xác nhận giữ chỗ ở service làm sau commit.
+      await CompetitionFeePayment.update({ status: 'paid', paidAt: new Date() }, { where: { invoiceId: invoice.id, status: 'pending' }, transaction });
 
       // Invoice của một buổi chơi hay của một đơn bán lẻ (POS/online) là hai
       // nhánh loại trừ nhau (sessionId với salesOrderId không bao giờ cùng có
@@ -590,6 +596,7 @@ class PaymentService {
       }
       await AuditService.record({ branchId: invoice.branchId, action: 'payment.webhook_confirmed', targetType: 'payment', targetId: payment.id, oldValues, newValues: payment.toJSON(), requestId, transaction });
       await transaction.commit();
+      await feeHooks.afterInvoicePaid(invoice.id);
       return payment;
     } catch (error) {
       // Nhánh từ chối đã tự commit nhật ký rồi mới ném lỗi — không rollback lại.
@@ -598,6 +605,84 @@ class PaymentService {
       }
       throw error;
     }
+  }
+  /**
+   * IPN của VNPay (máy chủ VNPay gọi máy chủ mình): nguồn DUY NHẤT quyết định đơn đã trả — trang quay về của trình duyệt
+   * chỉ hiển thị. Trả `{ RspCode, Message }` đúng bảng mã VNPay yêu cầu; VNPay gọi lại khi không nhận được `00`.
+   *
+   * Thứ tự kiểm: chữ ký (97) → mã website → hoá đơn/giao dịch thuộc cổng VNPay (01) → số tiền (04) → đã xác nhận rồi (02)
+   * → cổng báo thất bại (ghi nhật ký, vẫn trả 00 vì đã nhận tin; giao dịch giữ `pending` để khách thử lại). Phần đổi
+   * trạng thái tiền dùng lại `processWebhook` — một nơi duy nhất làm việc đó, kể cả khoá dòng và cộng điểm khách.
+   */
+  static async processVnpayIpn(query, { requestId = null } = {}) {
+    const config = getVnpayConfig();
+    if (!config) return vnpay.RSP.UNKNOWN;
+    if (!vnpay.verifySignature(query, config.hashSecret) || query.vnp_TmnCode !== config.tmnCode) return vnpay.RSP.INVALID_SIGNATURE;
+
+    const invoiceNo = vnpay.invoiceNoFromTxnRef(query.vnp_TxnRef);
+    const invoice = invoiceNo ? await Invoice.findOne({ where: { invoiceNo } }) : null;
+    const payment = invoice ? await Payment.findOne({ where: { invoiceId: invoice.id } }) : null;
+    if (!invoice || !payment || payment.provider !== 'vnpay') return vnpay.RSP.ORDER_NOT_FOUND;
+
+    const amount = vnpay.amountFromVnpay(query.vnp_Amount);
+    const note = { invoiceNo, provider: 'vnpay', providerReference: query.vnp_TransactionNo || null, amount, expectedAmount: Number(payment.amount), paymentStatus: payment.status };
+    if (amount === null || amount !== Number(payment.amount)) {
+      await AuditService.recordSafe({ branchId: invoice.branchId, action: 'payment.webhook_rejected', targetType: 'payment', targetId: payment.id, newValues: { reason: 'amount_mismatch', ...note, vnpAmount: query.vnp_Amount }, requestId });
+      return vnpay.RSP.INVALID_AMOUNT;
+    }
+    if (payment.status === 'paid') return vnpay.RSP.ALREADY_CONFIRMED;
+
+    if (!vnpay.isSuccessful(query)) {
+      await AuditService.recordSafe({ branchId: invoice.branchId, action: 'payment.vnpay_declined', targetType: 'payment', targetId: payment.id, newValues: { ...note, responseCode: query.vnp_ResponseCode, transactionStatus: query.vnp_TransactionStatus }, requestId });
+      return vnpay.RSP.OK;
+    }
+    if (!query.vnp_TransactionNo) return vnpay.RSP.UNKNOWN;
+
+    try {
+      await PaymentService.processWebhook({
+        provider: 'vnpay',
+        providerReference: String(query.vnp_TransactionNo),
+        status: 'paid',
+        invoiceNo,
+        amount,
+        payload: query,
+        requestId
+      });
+      return vnpay.RSP.OK;
+    } catch (error) {
+      // 404/409 đã được `processWebhook` ghi nhật ký từ chối; VNPay chỉ cần biết "chưa xác nhận được".
+      if (error.statusCode === 404) return vnpay.RSP.ORDER_NOT_FOUND;
+      if (error.statusCode && error.statusCode < 500) return vnpay.RSP.UNKNOWN;
+      throw error;
+    }
+  }
+
+  /**
+   * Trang quay về: xác minh chữ ký của tham số trên URL rồi trả trạng thái THẬT từ DB (`paid`), không tin tham số.
+   * `paid=false` mà `gatewaySuccess=true` nghĩa là IPN chưa tới — trang phía client chờ/tải lại đơn.
+   * Chỉ trả mã đơn cho người giữ URL có chữ ký hợp lệ của VNPay (chính người vừa thanh toán).
+   */
+  static async getVnpayReturn(query) {
+    const config = getVnpayConfig();
+    if (!config || !vnpay.verifySignature(query, config.hashSecret) || query.vnp_TmnCode !== config.tmnCode) {
+      return { valid: false };
+    }
+    const invoiceNo = vnpay.invoiceNoFromTxnRef(query.vnp_TxnRef);
+    const invoice = invoiceNo ? await Invoice.findOne({ where: { invoiceNo } }) : null;
+    const payment = invoice ? await Payment.findOne({ where: { invoiceId: invoice.id }, attributes: ['id', 'status', 'provider'] }) : null;
+    if (!invoice || !payment || payment.provider !== 'vnpay') return { valid: false };
+    const fee = await CompetitionFeePayment.findOne({ where: { invoiceId: invoice.id }, attributes: ['id', 'status'] });
+    return {
+      valid: true,
+      orderId: invoice.salesOrderId,
+      competitionFeeId: fee ? fee.id : null,
+      competitionFeeStatus: fee ? fee.status : null,
+      invoiceNo,
+      amount: vnpay.amountFromVnpay(query.vnp_Amount),
+      gatewaySuccess: vnpay.isSuccessful(query),
+      gatewayCode: query.vnp_ResponseCode || null,
+      paid: payment.status === 'paid'
+    };
   }
 }
 

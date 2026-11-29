@@ -7,6 +7,10 @@ import { SessionCard, TournamentCard } from './Cards';
 import { EntriesList, PlacementsCard, ScheduleList, SessionBoardView, SignupList, StandingsTables } from './Lists';
 import { RegistrationPanel, SessionSignupPanel } from './Panels';
 import RegisterDialog, { GuestForm } from './RegisterDialog';
+import { HoldPayCard } from './HoldPay';
+import { CompetitionContext } from '../../context/CompetitionContext';
+import { FeeNotices } from '../../pages/me/MyTournamentsPage';
+import { myFeeNotices } from '../../lib/holdPay';
 import { OnlineTags, onlineCount } from '../../pages/tournaments/TabRegistration';
 import { SignupRow } from '../../pages/sessions/SessionDetailPage';
 
@@ -19,12 +23,12 @@ const masked = (code) => ({ id: null, name: `Thành viên ${code}`, masked: true
 
 const tournament = (over = {}) => ({
   id: 't1', organizerRef: 'bd:branch:1', name: 'Giải mùa thu', description: null, startsOn: '2026-10-08', startTime: '08:30', tier: 'club', discipline: 'doubles', genderRule: 'open',
-  pairingMode: 'fixed', maxEntries: 8, ratingRule: { scope: 'player', min: 2.5, max: 3.5 }, format: 'round_robin', groupCount: null, advancePerGroup: null, thirdPlaceMatch: false,
+  pairingMode: 'fixed', maxEntries: 8, entryFee: 200000, ratingRule: { scope: 'player', min: 2.5, max: 3.5 }, format: 'round_robin', groupCount: null, advancePerGroup: null, thirdPlaceMatch: false,
   scoring: { bestOf: 3, points: 21 }, courtCount: 4, matchMinutes: 20, rated: true, ranked: true, status: 'open', stage: null, finalizedAt: null,
   registration: { open: true, needsPartner: true, registered: 5, waitlisted: 0, maxEntries: 8, spotsLeft: 3 }, ...over
 });
 const session = (over = {}) => ({
-  id: 's1', organizerRef: 'bd:branch:1', name: 'Giao lưu tối thứ tư', startsAt: new Date(2026, 9, 7, 18, 30).toISOString(), format: 'doubles', mode: 'balanced', rated: false,
+  id: 's1', organizerRef: 'bd:branch:1', name: 'Giao lưu tối thứ tư', startsAt: new Date(2026, 9, 7, 18, 30).toISOString(), format: 'doubles', mode: 'balanced', rated: false, entryFee: 200000,
   scoring: { bestOf: 1, points: 21 }, status: 'open', courtCount: 2, rounds: 0, closedAt: null, players: { present: 3 },
   signup: { open: true, maxPlayers: 12, registered: 7, waitlisted: 0, spotsLeft: 5 }, ...over
 });
@@ -53,7 +57,7 @@ describe('PlayerName / PlayersLine', () => {
 });
 
 describe('thẻ giải / buổi', () => {
-  test('giải đang mở: huy hiệu, ngày giờ, điều kiện trình, chỗ còn, lệ phí tạm 200.000đ, nút "Xem & đăng ký" và liên kết tới trang giải', () => {
+  test('giải đang mở: huy hiệu, ngày giờ, điều kiện trình, chỗ còn, lệ phí, nút "Xem & đăng ký" và liên kết tới trang giải', () => {
     const out = html(<TournamentCard t={tournament()} now={NOW} />);
     expect(out).toContain('href="/thi-dau/giai/t1"');
     expect(out).toContain('Đang mở đăng ký');
@@ -206,13 +210,14 @@ describe('khung đăng ký (RegistrationPanel / SessionSignupPanel)', () => {
     expect(done).not.toContain('Đăng nhập để đăng ký');
   });
   test('khách: chưa đăng ký → nút Đăng ký cả cặp (khi có hành động); đã đăng ký → trạng thái của mình + nút rút; chờ → thứ tự', () => {
-    const open = html(<RegistrationPanel t={tournament()} user={customer} onRegister={() => {}} />);
+    const open = html(<RegistrationPanel t={tournament({ entryFee: 0 })} user={customer} onRegister={() => {}} />);
     expect(open).toContain('Đăng ký cả cặp');
     const mine = html(<RegistrationPanel t={tournament({ me: { canWithdraw: true, entry: { id: 'e', status: 'registered', waitlistPosition: null, players: [person('An'), person('Bình')], mine: true } } })} user={customer} onWithdraw={() => {}} onRegister={() => {}} />);
     expect(mine).toContain('Bạn đã đăng ký');
     expect(mine).toContain('Cặp: An &amp; Bình');
     expect(mine).toContain('Rút khỏi giải');
     expect(mine).not.toContain('Đăng ký cả cặp');
+    expect(mine).not.toContain('Giữ chỗ &amp; thanh toán');
     const waiting = html(<RegistrationPanel t={tournament({ me: { canWithdraw: true, entry: { id: 'e', status: 'waitlisted', waitlistPosition: 2, players: [person('An')], mine: true } } })} user={customer} onWithdraw={() => {}} />);
     expect(waiting).toContain('danh sách chờ — thứ 2');
     const locked = html(<RegistrationPanel t={tournament({ me: { canWithdraw: false, entry: { id: 'e', status: 'registered', waitlistPosition: null, players: [person('An')], mine: true } } })} user={customer} onWithdraw={() => {}} />);
@@ -220,13 +225,13 @@ describe('khung đăng ký (RegistrationPanel / SessionSignupPanel)', () => {
     expect(locked).not.toContain('Rút khỏi giải');
   });
   test('hết chỗ → nút "Vào danh sách chờ"', () => {
-    const t = tournament({ registration: { open: true, needsPartner: false, registered: 8, waitlisted: 1, maxEntries: 8, spotsLeft: 0 } });
+    const t = tournament({ entryFee: 0, registration: { open: true, needsPartner: false, registered: 8, waitlisted: 1, maxEntries: 8, spotsLeft: 0 } });
     expect(html(<RegistrationPanel t={t} user={customer} onRegister={() => {}} />)).toContain('Vào danh sách chờ');
   });
   test('buổi giao lưu: đăng nhập / tham gia / giữ chỗ + huỷ / đã đến / đã đóng', () => {
     expect(html(<SessionSignupPanel s={session()} user={null} />)).toContain('Đăng nhập để tham gia');
-    expect(html(<SessionSignupPanel s={session()} user={customer} onSignUp={() => {}} />)).toContain('Tham gia buổi này');
-    expect(html(<SessionSignupPanel s={session({ signup: { open: true, maxPlayers: 4, registered: 4, waitlisted: 0, spotsLeft: 0 } })} user={customer} onSignUp={() => {}} />)).toContain('Vào danh sách chờ');
+    expect(html(<SessionSignupPanel s={session({ entryFee: 0 })} user={customer} onSignUp={() => {}} />)).toContain('Tham gia buổi này');
+    expect(html(<SessionSignupPanel s={session({ entryFee: 0, signup: { open: true, maxPlayers: 4, registered: 4, waitlisted: 0, spotsLeft: 0 } })} user={customer} onSignUp={() => {}} />)).toContain('Vào danh sách chờ');
     const mine = html(<SessionSignupPanel s={session({ me: { status: 'registered', waitlistPosition: null, canCancel: true } })} user={customer} onCancel={() => {}} onSignUp={() => {}} />);
     expect(mine).toContain('Bạn đã đăng ký giữ chỗ');
     expect(mine).toContain('Huỷ đăng ký');
@@ -237,6 +242,82 @@ describe('khung đăng ký (RegistrationPanel / SessionSignupPanel)', () => {
     const closed = html(<SessionSignupPanel s={session({ status: 'closed' })} user={customer} onSignUp={() => {}} />);
     expect(closed).toContain('đã kết thúc');
     expect(closed).not.toContain('Tham gia buổi này');
+  });
+});
+
+describe('lệ phí thi đấu online (kế hoạch 59, D3)', () => {
+  const customer = { id: 1, fullName: 'Khách', role: { name: 'customer' } };
+  const future = () => new Date(Date.now() + 10 * 60000).toISOString();
+  const past = () => new Date(Date.now() - 60000).toISOString();
+
+  test('thẻ và khung giải có phí: chip theo entryFee; miễn phí → "Miễn phí", không nhắc VNPay', () => {
+    expect(html(<TournamentCard t={tournament({ entryFee: 50000 })} now={NOW} />)).toContain('50.000đ/người');
+    expect(html(<TournamentCard t={tournament({ entryFee: 0 })} now={NOW} />)).toContain('Miễn phí');
+    const free = html(<RegistrationPanel t={tournament({ entryFee: 0 })} user={customer} onRegister={() => {}} />);
+    expect(free).not.toContain('VNPay');
+    expect(free).toContain('Đăng ký cả cặp');
+    const paid = html(<RegistrationPanel t={tournament({ entryFee: 50000 })} user={customer} onRegister={() => {}} />);
+    expect(paid).toContain('VNPay');
+    expect(paid).toContain('Giữ chỗ &amp; thanh toán');
+    expect(paid).toContain('không có danh sách chờ');
+    expect(paid).not.toContain('thanh toán tại quầy');
+  });
+
+  test('giải có phí mà hết chỗ: không có nút đăng ký / danh sách chờ, chỉ lời giải thích', () => {
+    const full = tournament({ entryFee: 50000, registration: { open: true, needsPartner: false, registered: 6, waitlisted: 0, maxEntries: 8, spotsLeft: 0 } });
+    const out = html(<RegistrationPanel t={full} user={customer} onRegister={() => {}} />);
+    expect(out).not.toContain('Vào danh sách chờ');
+    expect(out).not.toContain('Giữ chỗ &amp; thanh toán');
+    expect(out).toContain('hết chỗ');
+  });
+
+  test('đang giữ chỗ (chủ giữ chỗ, còn hạn) → khung thanh toán thay cho nút đăng ký; đồng đội được thêm vào thì không', () => {
+    const hold = { id: 'h1', seats: 2, amount: 100000, expiresAt: future(), isOwner: true };
+    const owner = html(<RegistrationPanel t={tournament({ entryFee: 50000, myHold: hold })} user={customer} onRegister={() => {}} />);
+    expect(owner).toContain('Đang kiểm tra khoản lệ phí');
+    expect(owner).not.toContain('Giữ chỗ &amp; thanh toán');
+    const partner = html(<RegistrationPanel t={tournament({ entryFee: 50000, myHold: { ...hold, isOwner: false } })} user={customer} onRegister={() => {}} />);
+    expect(partner).not.toContain('Đang kiểm tra khoản lệ phí');
+    const expired = html(<RegistrationPanel t={tournament({ entryFee: 50000, myHold: { ...hold, expiresAt: past() } })} user={customer} onRegister={() => {}} />);
+    expect(expired).toContain('Giữ chỗ &amp; thanh toán');
+  });
+
+  test('buổi giao lưu có phí: nút "Giữ chỗ & thanh toán"; hết chỗ thì không có danh sách chờ', () => {
+    expect(html(<SessionSignupPanel s={session({ entryFee: 30000 })} user={customer} onSignUp={() => {}} />)).toContain('Giữ chỗ &amp; thanh toán');
+    const full = html(<SessionSignupPanel s={session({ entryFee: 30000, signup: { open: true, maxPlayers: 4, registered: 4, waitlisted: 0, spotsLeft: 0 } })} user={customer} onSignUp={() => {}} />);
+    expect(full).not.toContain('Vào danh sách chờ');
+    expect(full).toContain('hết chỗ');
+  });
+
+  test('HoldPayCard: số tiền, đếm ngược, nút VNPay; hết hạn thì không còn nút thanh toán', () => {
+    const live = html(<HoldPayCard fee={{ id: 3, amount: 100000, seats: 2, expiresAt: future() }} onCancel={() => {}} />);
+    expect(live).toContain('100.000đ');
+    expect(live).toContain('(2 người)');
+    expect(live).toContain('Thanh toán qua VNPay');
+    expect(live).toContain('Bỏ giữ chỗ');
+    expect(live).toMatch(/data-testid="hold-countdown">\d\d:\d\d</);
+    const dead = html(<HoldPayCard fee={{ id: 3, amount: 100000, seats: 1, expiresAt: past() }} />);
+    expect(dead).toContain('đã hết hạn');
+    expect(dead).not.toContain('Thanh toán qua VNPay');
+  });
+
+  test('Giải của tôi — khoản lệ phí: thẻ chờ trả có đếm ngược, khoản cần hoàn tiền nói rõ, không có khoản thì không vẽ gì', () => {
+    const fee = (id, status, over = {}) => ({ id, status, kind: 'tournament', targetId: 't1', targetName: 'Giải mùa thu', seats: 1, amount: 200000, expiresAt: future(), ...over });
+    const out = html(<FeeNotices notices={myFeeNotices([fee(1, 'pending'), fee(2, 'paid', { targetName: 'Giải B' }), fee(3, 'paid_unconfirmed', { kind: 'session', targetId: 's1', targetName: 'Giao lưu C' })])} onExpired={() => {}} />);
+    expect(out).toContain('Chờ thanh toán');
+    expect(out).toContain('Giải: Giải mùa thu');
+    expect(out).toMatch(/data-testid="hold-countdown">\d\d:\d\d</);
+    expect(out).toContain('Thanh toán qua VNPay');
+    expect(out).toContain('href="/thi-dau/giai/t1"');
+    expect(out).toContain('Đang xác nhận');
+    expect(out).toContain('Buổi giao lưu: Giao lưu C');
+    expect(out).toContain('Cần hoàn tiền');
+    expect(html(<FeeNotices notices={myFeeNotices([fee(4, 'pending', { expiresAt: past() }), fee(5, 'confirmed')])} onExpired={() => {}} />)).toBe('');
+  });
+
+  test('hộp thoại đăng ký giải có phí nói rõ số tiền theo số người và 15 phút giữ chỗ', () => {
+    const out = html(<RegisterDialog t={tournament({ entryFee: 50000 })} onClose={() => {}} onDone={() => {}} />);
+    expect(out).toContain('Đăng ký: Giải mùa thu');
   });
 });
 
@@ -296,5 +377,29 @@ describe('đăng ký online (plan 27, p4)', () => {
     expect(unrated).toContain('chưa có điểm');
     expect(unrated).toContain('chưa xác nhận trình');
     expect(html(<SignupRow r={{ ...base, status: 'registered' }} open operate={false} />)).not.toContain('Điểm danh');
+  });
+});
+
+describe('cổng thanh toán tắt (kế hoạch 63): hiện luồng, khoá nút trả', () => {
+  const customer = { id: 1, fullName: 'Khách', role: { name: 'customer' } };
+  const off = (node) => html(<CompetitionContext.Provider value={{ enabled: true, available: true, paymentsEnabled: false, refresh() {}, toast() {} }}>{node}</CompetitionContext.Provider>);
+
+  test('buổi có phí: nút VNPay bị khoá kèm giải thích, không còn nút "Giữ chỗ & thanh toán"', () => {
+    const out = off(<SessionSignupPanel s={session({ entryFee: 30000 })} user={customer} onSignUp={() => {}} />);
+    expect(out).toContain('data-testid="payment-locked"');
+    expect(out).toContain('Thanh toán VNPay (chưa khả dụng)');
+    expect(out).toContain('disabled');
+    expect(out).toContain('Thanh toán online chưa khả dụng');
+    expect(out).not.toContain('Giữ chỗ &amp; thanh toán');
+  });
+
+  test('buổi miễn phí không bị khoá dù cổng tắt', () => {
+    const out = off(<SessionSignupPanel s={session({ entryFee: 0 })} user={customer} onSignUp={() => {}} />);
+    expect(out).toContain('Tham gia buổi này');
+    expect(out).not.toContain('payment-locked');
+  });
+
+  test('cổng bật (mặc định) thì giữ nguyên nút giữ chỗ', () => {
+    expect(html(<SessionSignupPanel s={session({ entryFee: 30000 })} user={customer} onSignUp={() => {}} />)).not.toContain('payment-locked');
   });
 });

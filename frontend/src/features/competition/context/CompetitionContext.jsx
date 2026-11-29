@@ -8,6 +8,7 @@ import { fetchStatus } from '../api/competitionApi';
 const CompetitionContext = createContext({
   enabled: false,
   available: false,
+  paymentsEnabled: true,
   loading: true,
   refresh: () => {},
   toast: () => {}
@@ -21,7 +22,7 @@ const TOAST_STYLES = {
 };
 
 export function CompetitionProvider({ children }) {
-  const [status, setStatus] = useState({ enabled: false, available: false, loading: true });
+  const [status, setStatus] = useState({ enabled: false, available: false, paymentsEnabled: true, loading: true });
   const [toasts, setToasts] = useState([]);
   const seq = useRef(0);
 
@@ -67,4 +68,5 @@ export function CompetitionProvider({ children }) {
   );
 }
 
+export { CompetitionContext };
 export const useCompetition = () => useContext(CompetitionContext);

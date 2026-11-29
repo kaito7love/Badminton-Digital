@@ -12,7 +12,7 @@ const CLOSED_VISIBLE_DAYS = 30;
 
 const iso = (d) => (d ? new Date(d).toISOString() : null);
 
-const createSessionPublic = ({ models, players, queries, service }) => {
+const createSessionPublic = ({ models, players, queries, service, holds }) => {
   const { PlaySession, PlaySessionPlayer, SessionSignup } = models;
 
   const internal = (tenant) => ({ tenant, scopes: new Set(['session:read']), org: ['*'], allOrgs: true, sub: 'public', player: null });
@@ -56,6 +56,7 @@ const createSessionPublic = ({ models, players, queries, service }) => {
     startsAt: iso(s.startsAt),
     format: s.format,
     mode: s.mode,
+    entryFee: s.entryFee ?? 0,
     rated: Boolean(s.rated),
     scoring: s.scoring,
     status: s.status,
@@ -91,6 +92,7 @@ const createSessionPublic = ({ models, players, queries, service }) => {
     }
     const present = await PlaySessionPlayer.findAll({ attributes: ['sessionId', 'playerId'], where: { sessionId: ids, status: 'present' }, raw: true });
     for (const r of present) state.get(r.sessionId).occupied.add(r.playerId);
+    const held = await holds.seatsHeldMany('session', ids);
     for (const s of sessions) {
       const e = state.get(s.id);
       out.set(s.id, {
@@ -98,7 +100,8 @@ const createSessionPublic = ({ models, players, queries, service }) => {
         maxPlayers: s.maxPlayers ?? null,
         registered: e.registered,
         waitlisted: e.waitlisted,
-        spotsLeft: s.maxPlayers ? Math.max(0, s.maxPlayers - e.occupied.size) : null
+        held: held.get(s.id),
+        spotsLeft: s.maxPlayers ? Math.max(0, s.maxPlayers - e.occupied.size - held.get(s.id)) : null
       });
     }
     return out;
@@ -138,12 +141,25 @@ const createSessionPublic = ({ models, players, queries, service }) => {
     return { rows: rows.map((s) => ({ ...shapeSession(s), players: { present: present.get(s.id) }, signup: signup.get(s.id) })), count };
   };
 
+  // Chỗ đang giữ chờ thanh toán của chính người xem, null nếu không có.
+  const myHold = async (auth, s) => {
+    const me = await players.findByRef(auth.tenant, auth.player);
+    if (!me) return null;
+    const h = await holds.findLive('session', s.id, [me.id]);
+    if (!h) return null;
+    const v = holds.view(h);
+    return { id: v.id, seats: v.seats, amount: v.amount, expiresAt: v.expiresAt, isOwner: true };
+  };
+
   const detail = async ({ auth, id }) => {
     const s = await load(auth.tenant, id);
     const { players: counts, matches } = await queries.progress(s);
     const signup = (await signupSummaries([s])).get(s.id);
     const out = { ...shapeSession(s), players: { present: counts.present }, matches, signup };
-    if (auth.player) out.me = await meOf(auth, s); // chỉ khách đăng nhập có hồ sơ người chơi
+    if (auth.player) {
+      out.me = await meOf(auth, s); // chỉ khách đăng nhập có hồ sơ người chơi
+      out.myHold = await myHold(auth, s);
+    }
     return out;
   };
 

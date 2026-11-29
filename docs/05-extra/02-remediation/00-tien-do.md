@@ -899,6 +899,27 @@ rồi mới nhả số của hồ sơ đã xoá).
 - **Cần biết khi đưa lên máy/bản thật:** (1) có **một migration** `20261015100001-add-session-revocation-columns-to-users` (3 cột trên `users`) — DB dev của bạn chưa chạy, cần `npm run migrate`; Render tự migrate khi reset đêm; (2) chạy `npm ci` ở `backend/` và `frontend/` (đổi `bcrypt`, `nodemailer`, `axios`…); (3) phiên đang mở **không bị ảnh hưởng** khi deploy: refresh token cũ (chưa có `jti`) vẫn đổi được sang cặp xoay vòng ở lần refresh đầu, access token cũ không có `tv` vẫn dùng được tới lần thu hồi đầu tiên; (4) tên miền/CDN mới ở frontend phải thêm vào CSP.
 - **Kiểm chứng:** `npm test` 837 test (1 case `competitionGateway` về giới hạn tần suất `/public/*` là flake thời gian đã biết: pass khi chạy riêng, cũng đỏ trên bản chưa sửa dưới cùng tải), `npm run test:security` 86 test, Vitest 493; mỗi nhóm có kiểm thật bằng backend tạm + Chrome headless 2 cỡ màn hình.
 
+### 32. `chore/giai-doan-a-don-nen` — giai đoạn A: dọn nền sau review PM (kế hoạch 48, báo cáo review 47; **xong 18/11/2026, nằm trên nhánh, CHƯA merge vào `main`, chưa push**)
+
+- **Yêu cầu:** review dự án dưới góc nhìn PM (47), sau đó "bắt đầu giai đoạn A" — làm hết trên một nhánh rồi merge một lần. `main` được giữ nguyên ở nhánh `backup/main-truoc-giai-doan-a` và tag `backup-demo-2026-11-18` (đúng bản Render đang chạy).
+- **R1 — test chập chờn:** `competitionGateway.test.js` — test gửi 330 request tuần tự vượt 5 s của Jest khi cả bộ chạy song song, vòng lặp chạy ngầm làm 3 test SSE đọc nhầm request lạc. Sửa: cho test đó 30 s, test SSE tìm request theo đường dẫn. Chỉ sửa test.
+- **R2 — ESLint:** thêm cho `backend/` (flat config CommonJS) và `frontend/` (+ react-hooks, react-refresh), script `npm run lint`, hai bước lint trong `ci.yml`. Sửa mọi lỗi thật (biến/import không dùng); 21 cảnh báo `react-hooks/exhaustive-deps` ở frontend **cố ý giữ là cảnh báo** vì sửa là đổi hành vi. Không Prettier.
+- **I4:** `ProjectProgress.md` Phase 6 → DONE và trỏ về tài liệu này.
+- **Thêm sau khi chủ dự án duyệt:** dọn 67/69 nhánh local đã merge (2 nhánh còn lại đang bị worktree giữ, để nguyên); ESLint cho `services/competition-service` (0 lỗi; sửa 4 biến/import không dùng, `docs/` được bỏ qua vì là mẫu chạy trên trình duyệt) và bước lint trong job CI của service.
+- **Kế hoạch 46 (k6 lưới ngày + thông báo):** đã chạy lại 4 lượt, 0 lỗi, đạt mọi ngưỡng; xem `46-ket-qua-k6-trang-dat-san.md` mục 8. Đã merge vào nhánh backup.
+- **Vì sao không có 44 trong `main`:** kế hoạch 44 (thông báo cho nhân viên + nhật ký kiểm toán toàn hệ thống) **có tồn tại** nhưng chỉ nằm ở nhánh `feat/thong-bao-nhan-vien-va-audit` (commit `7a36f93`, 16/10/2026, trạng thái "chờ duyệt"); chưa được duyệt nên chưa làm và chưa merge. Số 45 trở đi đã được dùng cho việc khác.
+- **Quy tắc merge (18/11/2026):** các nhánh sửa chỉ merge vào `backup/main-truoc-giai-doan-a`, **không** vào `main` cho đến khi chủ dự án nói đã fix hết.
+
+### 33. Giai đoạn B — lõi kinh doanh (kế hoạch 50) + kế hoạch 44 (**xong 18/11/2026; mỗi mục một nhánh, CHƯA merge vào backup/`main`, chưa push**)
+
+- **Yêu cầu:** chủ dự án duyệt làm B1 → B2 → B3 và cả kế hoạch 44; trang Cài đặt admin bị loại khỏi B1. Mỗi mục có bằng chứng "trước/sau" trong `49-…`, `50-…`, `51-…`, `52-…`, `53-…`.
+- **B3 `feat/nhac-lich-email`** (báo cáo `51`): nhắc lịch trước giờ chơi (`notification_policy.reminderMinutes`, mặc định 120 phút), chuông trong app + email, chống nhắc đôi bằng `bookings.reminder_sent_at`.
+- **B1 `feat/bo-alert-giao-dien`** (báo cáo `50-ket-qua-b1-bo-alert.md`): 40 `alert()` ở 14 trang → toast; luật ESLint cấm `alert()` (miễn trang Cài đặt). `confirm()`/`prompt()` còn 15 chỗ.
+- **B2 `feat/phien-da-thiet-bi`** (báo cáo `52`): mỗi thiết bị một phiên (`user_sessions`), token mang `sid`, đăng xuất từng thiết bị; sửa lỗi R3 (đăng nhập thiết bị B làm A mất phiên).
+- **44 `feat/thong-bao-nhan-vien-va-audit-v2`** (báo cáo `53`): `/audit` cho admin (IP, thiết bị, kết quả, sự kiện auth + setting, xuất CSV) và chuông/`/inbox` cho nhân sự.
+- **Nhánh ghép thử `integ/giai-doan-b-tong-hop`**: gộp cả 4 (xung đột `server.js`, `authController.js` đã giải); backend 976/976, `test:security` 206/206 (DB thử), frontend 567/567, lint 0 lỗi, build OK.
+- **Quy tắc merge:** vẫn chỉ vào `backup/main-truoc-giai-doan-a`, không vào `main`, không push.
+
 ## Chưa làm — xem plan riêng từng phần
 
 | Việc | File plan | Ưu tiên gốc |

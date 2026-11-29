@@ -28,6 +28,12 @@ module.exports = (sequelize) => {
         allowNull: true,
         field: "sales_order_id",
       },
+      isCompetitionFee: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+        field: "is_competition_fee",
+      },
       sessionId: {
         type: DataTypes.INTEGER,
         allowNull: true,

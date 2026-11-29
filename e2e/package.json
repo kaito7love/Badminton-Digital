@@ -1,0 +1,13 @@
+{
+  "name": "badminton-digital-e2e",
+  "private": true,
+  "description": "Kiểm thử đầu-cuối (Playwright) cho 6 luồng chính — kế hoạch 70 P2",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1",
+    "gifenc": "1.0.3",
+    "pngjs": "7.0.0"
+  }
+}

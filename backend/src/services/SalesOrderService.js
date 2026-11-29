@@ -1,3 +1,4 @@
+const logger = require('../utils/logger');
 const { Op } = require('sequelize');
 const { SalesOrder, SalesOrderLine, ProductVariant, Product, Invoice, InvoiceLine, Payment, Customer, Employee, User, Branch, sequelize } = require('../models');
 const InventoryService = require('./InventoryService');
@@ -12,6 +13,10 @@ const AuditService = require('./AuditService');
 const SettingService = require('./SettingService');
 const VoucherService = require('./VoucherService');
 const OnlineOrderService = require('./OnlineOrderService');
+const NotificationService = require('./NotificationService');
+
+// Nhân viên huỷ được đơn tại quầy và đơn khách đặt online (chưa thanh toán); đơn gắn phiên sân đi đường khác.
+const CANCELLABLE_CHANNELS = ['pos', 'online'];
 
 // Đơn tại quầy không đổi gì quá khoảng này coi như bị bỏ dở (tab đóng, máy tắt)
 // — tự huỷ để hàng đã quét quay về kho. Một lượt bán tại quầy chỉ vài phút.
@@ -42,6 +47,8 @@ class SalesOrderService {
     const { page, limit, offset } = getPagination(query);
     const where = { branchId };
     if (query.status) where.status = query.status;
+    // Tab "Đơn online" ở /retail (kế hoạch 71 · E3) chỉ lấy channel=online.
+    if (query.channel) where.channel = query.channel;
     if (query.from || query.to) {
       const branch = await Branch.findByPk(branchId, { attributes: ['timezone'] });
       where.createdAt = {};
@@ -228,12 +235,17 @@ class SalesOrderService {
    * Huỷ đơn tại quầy chưa thanh toán: hoàn kho mọi dòng và đánh dấu `cancelled`
    * trong một transaction (FE-02). Trước đây "Huỷ giỏ" xoá từng dòng rồi bỏ lại
    * một đơn rỗng `open` mãi mãi — và không có đường nào huỷ một đơn còn hàng.
+   *
+   * Kế hoạch 71 · E3: nhân viên cũng huỷ được đơn ONLINE chưa thanh toán (khách không tới lấy — đơn tiền mặt
+   * không có hạn nên hàng bị giữ mãi). Bắt buộc lý do (ghi vào nhật ký, KHÔNG gửi cho khách); hoá đơn/giao dịch
+   * chuyển khoản đang chờ bị void như khi hết hạn; khách có tài khoản nhận thông báo (cùng transaction).
    */
   static async cancelOrder(orderId, context = {}) {
+    const reason = typeof context.reason === 'string' ? context.reason.trim() : '';
     const transaction = await sequelize.transaction();
     try {
       const order = await SalesOrder.findOne({
-        where: { id: orderId, channel: 'pos', ...(context.branchId ? { branchId: context.branchId } : {}) },
+        where: { id: orderId, channel: { [Op.in]: CANCELLABLE_CHANNELS }, ...(context.branchId ? { branchId: context.branchId } : {}) },
         include: [{ model: SalesOrderLine, as: 'lines' }],
         transaction,
         lock: transaction.LOCK.UPDATE
@@ -248,6 +260,12 @@ class SalesOrderService {
         error.statusCode = 400;
         throw error;
       }
+      const isOnline = order.channel === 'online';
+      if (isOnline && !reason) {
+        const error = new Error('Cần ghi lý do khi huỷ đơn online của khách');
+        error.statusCode = 400;
+        throw error;
+      }
 
       await OnlineOrderService._releaseOrder(order, transaction, context);
       await AuditService.record({
@@ -257,12 +275,16 @@ class SalesOrderService {
         targetType: 'sales_order',
         targetId: order.id,
         oldValues: { status: 'open', lines: order.lines.length },
-        newValues: { status: 'cancelled' },
+        newValues: isOnline ? { status: 'cancelled', channel: 'online', reason } : { status: 'cancelled' },
         requestId: context.requestId,
         transaction
       });
+      const notified = isOnline
+        ? await NotificationService.notifyOrder(NotificationService.TYPES.ORDER_CANCELLED_BY_STAFF, order, { transaction })
+        : null;
 
       await transaction.commit();
+      NotificationService.deliverEmail(notified);
       return SalesOrderService.getOrderById(order.id, order.branchId);
     } catch (error) {
       if (!transaction.finished) {
@@ -321,7 +343,7 @@ class SalesOrderService {
         if (!transaction.finished) {
           await transaction.rollback().catch(() => {});
         }
-        console.error(`[SalesOrderService] Lỗi khi huỷ đơn tại quầy bỏ dở #${id}:`, error.message);
+        logger.error({ orderId: id, errMessage: error.message }, 'Lỗi khi huỷ đơn tại quầy bỏ dở');
       }
     }
     return { released, checked: candidates.length };

@@ -5,6 +5,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { roleOf, canManageStaff } from '../../utils/roles';
 import { PASSWORD_MIN_LENGTH, PASSWORD_HINT } from '../../utils/passwordRules';
 import { serverMessage } from '../../utils/serverMessage';
+import { toast } from '../../utils/toast';
+import { confirmDialog } from '../../utils/confirmDialog';
+import { employeeName } from './employeeName';
 
 // Nhãn cho những tài khoản không phải nhân viên thường, để người xem hiểu vì
 // sao thẻ đó không có nút sửa/xoá.
@@ -101,17 +104,17 @@ export default function EmployeesPage() {
       setIsModalOpen(false);
       fetchEmployees();
     } catch (err) {
-      alert(serverMessage(err, 'Lỗi lưu thông tin nhân viên'));
+      toast.error(serverMessage(err, 'Lỗi lưu thông tin nhân viên'));
     }
   };
 
   const handleDelete = async (id, name) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa nhân viên "${name}"?`)) return;
+    if (!(await confirmDialog({ title: 'Xoá nhân viên', message: `Bạn có chắc muốn xóa nhân viên "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
     try {
       await employeeService.deleteEmployee(id);
       fetchEmployees();
     } catch (err) {
-      alert(err.response?.data?.message || 'Lỗi xóa nhân viên');
+      toast.error(err.response?.data?.message || 'Lỗi xóa nhân viên');
     }
   };
 
@@ -144,7 +147,7 @@ export default function EmployeesPage() {
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
             {employees.map((emp) => {
-              const name = emp.user?.fullName || emp.user?.full_name || emp.fullName || emp.full_name || emp.name || 'N/A';
+              const name = employeeName(emp);
               const email = emp.email || emp.user?.email || '';
               const phone = emp.phone || emp.user?.phone || '';
               const role = emp.position || emp.role || 'Nhân viên';
@@ -214,7 +217,7 @@ export default function EmployeesPage() {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={editingEmployee ? `Chỉnh Sửa Nhân Viên: ${editingEmployee.fullName || editingEmployee.name}` : 'Thêm Nhân Viên Mới'}
+        title={editingEmployee ? `Chỉnh Sửa Nhân Viên: ${employeeName(editingEmployee)}` : 'Thêm Nhân Viên Mới'}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {!editingEmployee && (

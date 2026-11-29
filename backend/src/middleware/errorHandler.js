@@ -1,4 +1,7 @@
 const { UniqueConstraintError, ValidationError, ForeignKeyConstraintError } = require('sequelize');
+const logger = require('../utils/logger');
+const { errorFields } = require('../utils/logger');
+const { captureServerError } = require('../utils/sentry');
 
 const GENERIC_MESSAGE = 'Lỗi máy chủ nội bộ.';
 
@@ -14,6 +17,14 @@ const toFieldErrors = (err) =>
   }));
 
 const classifyError = (err) => {
+  // Kế hoạch 68 (S5): lỗi của body-parser mang `status` nên sẽ rơi vào nhánh "trả nguyên văn" bên dưới — nhưng câu báo
+  // của trình phân tích JSON là chi tiết nội bộ (vị trí ký tự, đoạn đầu body). Trả câu chung, giữ mã.
+  if (err.type === 'entity.parse.failed') {
+    return { statusCode: 400, message: 'Dữ liệu gửi lên không đúng định dạng JSON.', errors: null };
+  }
+  if (err.type === 'entity.too.large') {
+    return { statusCode: 413, message: 'Dữ liệu gửi lên quá lớn.', errors: null };
+  }
   // Lỗi có statusCode/status là service tự throw có chủ đích (validation,
   // not found, forbidden...) — message của nó luôn an toàn để trả nguyên văn.
   if (err.statusCode || err.status) {
@@ -61,12 +72,18 @@ const classifyError = (err) => {
 // kết nối SSE truyền access token qua `?token=`.
 const logError = (err, req, statusCode) => {
   const path = String(req.originalUrl || req.url || '').split('?')[0];
-  const dbCode = err.parent?.code ? ` [${err.parent.code}]` : '';
-  console.error(`[Error Handler] ${statusCode} ${req.method} ${path} — ${err.name}${dbCode}: ${err.message}`);
-  if (statusCode >= 500 && err.stack) console.error(err.stack);
+  const context = { method: req.method, path, status: statusCode, userId: req.user?.id, branchId: req.branchId };
+  if (statusCode >= 500) {
+    // Sự cố thật: log đủ stack và báo ra ngoài (Sentry, nếu bật). Lỗi 4xx chỉ là người gọi sai — không phải sự cố.
+    logger.error({ ...context, ...errorFields(err) }, 'Lỗi máy chủ');
+    captureServerError(err, { ...context, requestId: req.requestId, kind: 'http' });
+  } else {
+    const { stack, ...withoutStack } = errorFields(err);
+    logger.warn({ ...context, ...withoutStack }, 'Yêu cầu bị từ chối');
+  }
 };
 
-const errorHandler = (err, req, res, next) => {
+const errorHandler = (err, req, res, _next) => {
   const { statusCode, message, errors, code } = classifyError(err);
   logError(err, req, statusCode);
 

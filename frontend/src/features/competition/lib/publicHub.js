@@ -4,10 +4,22 @@ import { rulesText } from './format';
 // Logic thuần của khu công khai "Thi đấu" (/thi-dau — plan 27): nhãn, ngày giờ, chỗ còn, nhóm lịch đấu. Không đụng React nên test được.
 // Dữ liệu vào là hình dạng của API công khai (docs/02 mục 2.10 / 2.11): giải `{ registration, me }`, buổi `{ signup, me, players }`.
 
-/** Lệ phí hiển thị TẠM CỐ ĐỊNH 200.000đ/người cho cả giải và buổi giao lưu (chủ dự án chốt; chưa thu / ghi nhận online — plan 27 mục 8.1). */
-export const FEE_PER_PERSON_VND = 200000;
 export const formatVnd = (amount) => `${Number(amount).toLocaleString('vi-VN')}đ`;
-export const feeText = () => `${formatVnd(FEE_PER_PERSON_VND)}/người`;
+/** Lệ phí mỗi người của giải / buổi (VND) — do ban tổ chức đặt, service trả trong `entryFee` (kế hoạch 59); 0 = miễn phí. */
+export const feeAmount = (item) => Math.max(0, Math.round(Number(item && item.entryFee) || 0));
+/** Ô "Lệ phí" của nhân viên: trống = 0 (miễn phí), số nguyên 0 – 50.000.000. Cho phép gõ 200.000 / 200,000 / 200 000. */
+export const parseEntryFee = (raw) => {
+  const text = String(raw ?? '').trim().replace(/[.,\s]/g, '');
+  if (text === '') return { value: 0 };
+  if (!/^\d+$/.test(text) || Number(text) > 50000000) return { error: 'Lệ phí là số tiền từ 0 đến 50.000.000đ mỗi người (để trống = miễn phí).' };
+  return { value: Number(text) };
+};
+export const feeText = (fee) => (fee > 0 ? `${formatVnd(fee)}/người` : 'Miễn phí');
+/** Dòng "Lệ phí" trong lưới thông tin: có phí → thanh toán online để giữ chỗ. */
+export const feeFact = (item) => {
+  const fee = feeAmount(item);
+  return fee > 0 ? `${feeText(fee)} — thanh toán online (VNPay) để giữ chỗ` : 'Miễn phí';
+};
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -111,7 +123,7 @@ export const tournamentFacts = (t) => {
   ];
   if (t.discipline === 'doubles') rows.splice(2, 0, ['Cách ghép cặp', PAIRING[t.pairingMode] || t.pairingMode]);
   rows.push(['Số sân', `${t.courtCount} sân`]);
-  rows.push(['Lệ phí dự kiến', `${feeText()} — thanh toán tại quầy`]);
+  rows.push(['Lệ phí', feeFact(t)]);
   return rows;
 };
 
@@ -121,7 +133,7 @@ export const sessionFacts = (s) => [
   ['Số sân', `${s.courtCount} sân`],
   ['Luật điểm', rulesText(s.scoring)],
   ['Tính điểm trình', s.rated ? 'Có (hệ số 0.5)' : 'Không'],
-  ['Lệ phí dự kiến', `${feeText()} — thanh toán tại quầy`]
+  ['Lệ phí', feeFact(s)]
 ];
 
 // ---------- giao lưu ----------
@@ -250,6 +262,12 @@ export const tournamentTabs = (t) => {
 
 /** Đường dẫn đăng nhập rồi quay lại đúng trang này. */
 export const loginRedirect = (pathname) => ({ pathname: '/login', state: { from: { pathname } } });
+
+/**
+ * Hồ sơ người chơi công khai: thống kê + trận gần đây (`/players/:id/stats|matches`) chỉ mở cho người đã đăng nhập —
+ * khách vãng lai gọi sẽ nhận 401 (báo cáo 64, T3), nên chỉ tải khi có tài khoản.
+ */
+export const canLoadPlayerActivity = (user) => Boolean(user);
 
 export const hubPaths = {
   home: '/thi-dau',
