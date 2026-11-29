@@ -1,7 +1,7 @@
 # Kế hoạch 74: đưa backup lên `main` và bản live (P0 của kế hoạch 70)
 
 Nhánh `docs/ke-hoach-74-dua-len-main`, cắt từ backup @ `b07a422`.
-Trạng thái: **kế hoạch, chờ bạn duyệt.** Chưa đụng `main`, chưa push.
+Trạng thái: **đã duyệt (29/11/2026), xem §8.** Chưa push.
 
 ## 1. Hiện trạng (đo ngày 29/11/2026)
 
@@ -105,3 +105,13 @@ Lỗi nào thì chụp màn hình gửi tôi. Tôi đối chiếu với log Rend
 3. **Ai push?** Bạn tự push, hay tôi push sau khi bạn trả lời "push" ngay trước bước 4? Và push lúc nào?
 4. **Có giả lập trước** đường quay về (code `3b136ca` chạy trên DB đã nâng cấp) không? Thêm khoảng 30 phút. Đề xuất: **có**, vì bản live là thứ người tuyển dụng thấy.
 5. Sau P0, có cho cập nhật `00-tien-do.md` (đang dừng ở giai đoạn B) không?
+
+## 8. Câu trả lời của bạn (29/11/2026)
+
+1. **DB Aiven: chưa làm gì.** P0 làm độc lập. Rủi ro vẫn còn: từ 21/12/2026 bản live chết nếu chưa có hướng xử lý (kế hoạch 73).
+2. **Commit merge** vào `main`.
+3. **Tôi push**, nhưng chỉ khi bạn nói "push".
+4. **Giả lập đường quay về trước**: code `3b136ca` chạy trên DB đã nâng cấp.
+5. **Cho cập nhật `00-tien-do.md`** sau P0.
+
+Bạn đã bảo bắt đầu: giả lập quay về → kiểm lần cuối → tạo commit merge vào `main` cục bộ, rồi dừng chờ lệnh push.
