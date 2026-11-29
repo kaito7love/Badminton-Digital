@@ -1,7 +1,7 @@
 # Kế hoạch 75: làm mới trang portfolio theo `main` mới (P6 của kế hoạch 70)
 
 Nhánh `docs/ke-hoach-75-portfolio`, cắt từ `main` @ `6822c7c`.
-Trạng thái: **kế hoạch, chờ bạn duyệt.** Chưa sửa file portfolio nào.
+Trạng thái: **đã duyệt theo đề xuất cả 6 câu (30/11/2026).**
 
 ## 1. Hiện trạng (đo ngày 30/11/2026)
 
@@ -151,3 +151,13 @@ Cập nhật ở cả VI và EN:
 6. **Đo lại test** trong ngày sửa, gồm service khoảng 17 phút và E2E: đồng ý?
 
    Đề xuất: **có**, theo quy tắc số liệu đo trong ngày.
+
+## 6. Câu trả lời (30/11/2026)
+
+Bạn duyệt theo đề xuất:
+1. Sửa cả thẻ ở `index.html`, kèm danh sách chỗ cần sửa trong CV.
+2. Chụp lại 8 ảnh, thêm ảnh lưới `/dat-san`.
+3. Một khối "MỚI".
+4. Viết đúng hiện trạng Render + Aiven, ghi rủi ro trong "Chưa làm".
+5. Bỏ Artifact cũ, không cập nhật.
+6. Đo lại test trong ngày.
