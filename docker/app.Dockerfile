@@ -31,6 +31,11 @@ COPY services/competition-service/package*.json ./competition-service/
 RUN cd competition-service && npm ci --omit=dev && npm cache clean --force
 COPY --chown=node:node services/competition-service/ ./competition-service/
 
+# assistant-service (kế hoạch 77): chỉ chạy khi đặt ASSISTANT_DB_NAME + AI_API_KEY (xem docker/demo-entrypoint.sh).
+COPY services/assistant-service/package*.json ./assistant-service/
+RUN cd assistant-service && npm ci --omit=dev && npm cache clean --force
+COPY --chown=node:node services/assistant-service/ ./assistant-service/
+
 COPY --chown=node:node docker/demo-entrypoint.sh ./demo-entrypoint.sh
 RUN sed -i 's/\r$//' docker-entrypoint.sh demo-entrypoint.sh \
  && chmod +x docker-entrypoint.sh demo-entrypoint.sh \

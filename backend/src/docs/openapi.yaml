@@ -75,6 +75,8 @@ tags:
     name: '27 · Inbox (thông báo của nhân sự — admin / quản lý / nhân viên)'
   -
     name: '28 · Competition fees (lệ phí thi đấu online)'
+  -
+    name: '29 · Assistant (trợ lý ảo — kế hoạch 77)'
 security:
   -
     bearerAuth: []
@@ -4691,6 +4693,59 @@ paths:
           schema:
             type: string
           description: 'Mã định danh bản ghi'
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/assistant/status:
+    get:
+      tags:
+        - '29 · Assistant (trợ lý ảo — kế hoạch 77)'
+      summary: 'Trạng thái trợ lý'
+      operationId: get_assistant_status
+      description: 'Công khai, không gọi service. `enabled` = đã cấu hình; `available` = ngắt mạch đang đóng. Giao diện dùng để quyết định có hiện nút trợ lý.'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/assistant/chat:
+    post:
+      tags:
+        - '29 · Assistant (trợ lý ảo — kế hoạch 77)'
+      summary: 'Hỏi trợ lý vận hành'
+      operationId: post_assistant_chat
+      description: 'Chỉ nhân viên (admin / branch_manager / employee) — khách 403 ASSISTANT_FORBIDDEN. Body: `message` (1–1.000 ký tự) + `history` (tuỳ chọn, các lượt trước `{ role: user|assistant, text }`). Trả `{ reply, sources: [{ path, label }], toolsUsed }`. Giới hạn: 20 tin / 10 phút / tài khoản (429 ASSISTANT_RATE_LIMITED), trần ngày của người dùng (429 ASSISTANT_USER_LIMIT) và của cả trợ lý (429 ASSISTANT_BUDGET), nhà cung cấp AI hết lượt (429 ASSISTANT_QUOTA). Tắt → 503 ASSISTANT_DISABLED.'
+      parameters:
+        -
+          name: X-Branch-Id
+          in: header
+          required: false
+          schema:
+            type: integer
+          description: 'Chi nhánh đang thao tác. `admin` có thể gửi bất kỳ chi nhánh nào; `employee`/`branch_manager` bị khoá vào chi nhánh của mình. Bỏ trống thì dùng chi nhánh của tài khoản. Chỉ tài khoản nhân viên được gửi header này — tài khoản `customer` gửi sẽ nhận 403.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+            example:
+              message: 'Hôm nay chi nhánh có bao nhiêu lịch đặt?'
+              history: []
       responses:
         '201':
           $ref: '#/components/responses/Success'

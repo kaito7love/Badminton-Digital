@@ -49,5 +49,39 @@ else
   echo "[entrypoint] COMPETITION_DB_NAME trống → tắt tích hợp thi đấu."
 fi
 
+# Trợ lý ảo (kế hoạch 77): chỉ chạy khi đặt ASSISTANT_DB_NAME + AI_API_KEY + AI_MODEL. Cùng khuôn với competition-service:
+# vòng lặp nền đợi backend → chờ DB → migrate → chạy service trên 127.0.0.1 → chết thì làm lại sau 5 giây.
+# Secret chung giữa backend và service sinh ngẫu nhiên mỗi lần khởi động (không cần secret trên Render). Thiếu một biến
+# → trợ lý tắt, backend vẫn chạy (Q1). Khoá AI chỉ còn trong tiến trình của service, bị xoá khỏi môi trường của backend.
+if [ -n "$ASSISTANT_DB_NAME" ] && [ -n "$AI_API_KEY" ] && [ -n "$AI_MODEL" ]; then
+  ASSISTANT_SHARED_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+  export ASSISTANT_SHARED_SECRET
+  export ASSISTANT_SERVICE_URL="http://127.0.0.1:${ASSISTANT_SERVICE_PORT:-5110}"
+  (
+    cd assistant-service
+    until wget -qO- "http://127.0.0.1:${PORT:-5000}/health" >/dev/null 2>&1; do sleep 2; done
+    while true; do
+      if DB_NAME="$ASSISTANT_DB_NAME" node scripts/wait-for-db.js \
+        && DB_NAME="$ASSISTANT_DB_NAME" node node_modules/sequelize-cli/lib/sequelize db:migrate; then
+        echo "[entrypoint] assistant-service: migration xong, khởi động (127.0.0.1:${ASSISTANT_SERVICE_PORT:-5110})."
+        # Heap nhỏ để ba tiến trình vừa 512 MB của Render free (đo trước khi bật — kế hoạch 77 Q5).
+        env -u JWT_ACCESS_SECRET -u JWT_REFRESH_SECRET -u COMPETITION_SIGNING_KEY -u COMPETITION_EVENT_SECRET -u COMPETITION_WEBHOOK_SECRET \
+          DB_NAME="$ASSISTANT_DB_NAME" HOST=127.0.0.1 PORT="${ASSISTANT_SERVICE_PORT:-5110}" \
+          APP_BASE_URL="http://127.0.0.1:${PORT:-5000}" AI_PROVIDER="${AI_PROVIDER:-gemini}" \
+          node --max-old-space-size="${ASSISTANT_HEAP_MB:-96}" src/main.js || true
+        echo "[entrypoint] assistant-service dừng, thử lại sau 5 giây."
+      else
+        echo "[entrypoint] assistant-service: DB / migration lỗi — thử lại sau 5 giây (app chính vẫn chạy)."
+      fi
+      sleep 5
+    done
+  ) &
+  unset AI_API_KEY
+  echo "[entrypoint] assistant-service chuẩn bị chạy nền."
+else
+  unset ASSISTANT_SERVICE_URL ASSISTANT_SHARED_SECRET AI_API_KEY
+  echo "[entrypoint] Thiếu ASSISTANT_DB_NAME / AI_API_KEY / AI_MODEL → tắt trợ lý ảo."
+fi
+
 echo "[entrypoint] Khởi động server."
 exec "$@"

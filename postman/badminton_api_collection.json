@@ -8433,6 +8433,85 @@
           ]
         }
       ]
+    },
+    {
+      "name": "29 · Assistant (trợ lý ảo — kế hoạch 77)",
+      "description": "Cổng nối tới assistant-service. Trợ lý CHỈ ĐỌC: service gọi lại API app chính bằng chính token của người đang chat, nên mọi luật vai trò / chi nhánh vẫn do app chính quyết. Tắt (chưa đặt ASSISTANT_SERVICE_URL + ASSISTANT_SHARED_SECRET) → /chat trả 503 ASSISTANT_DISABLED; service chết / chậm → 503 / 504 ASSISTANT_UNAVAILABLE; phần còn lại của app không bị ảnh hưởng.",
+      "item": [
+        {
+          "name": "Trạng thái trợ lý",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/assistant/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assistant",
+                "status"
+              ]
+            },
+            "description": "Công khai, không gọi service. `enabled` = đã cấu hình; `available` = ngắt mạch đang đóng. Giao diện dùng để quyết định có hiện nút trợ lý."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(pm.info.requestName + ' -> có envelope', function () { pm.expect(pm.response.json()).to.have.property('success'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hỏi trợ lý vận hành",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Branch-Id",
+                "value": "{{branchId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Hôm nay chi nhánh có bao nhiêu lịch đặt?\",\n  \"history\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/assistant/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assistant",
+                "chat"
+              ]
+            },
+            "description": "Chỉ nhân viên (admin / branch_manager / employee) — khách 403 ASSISTANT_FORBIDDEN. Body: `message` (1–1.000 ký tự) + `history` (tuỳ chọn, các lượt trước `{ role: user|assistant, text }`). Trả `{ reply, sources: [{ path, label }], toolsUsed }`. Giới hạn: 20 tin / 10 phút / tài khoản (429 ASSISTANT_RATE_LIMITED), trần ngày của người dùng (429 ASSISTANT_USER_LIMIT) và của cả trợ lý (429 ASSISTANT_BUDGET), nhà cung cấp AI hết lượt (429 ASSISTANT_QUOTA). Tắt → 503 ASSISTANT_DISABLED."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200/429/503', function () { pm.expect(pm.response.code).to.be.oneOf([200, 429, 503]); });",
+                  "pm.test(pm.info.requestName + ' -> có envelope', function () { pm.expect(pm.response.json()).to.have.property('success'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
