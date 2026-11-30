@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const FILE = path.join(__dirname, '..', '..', 'knowledge', 'nghiep-vu.md');
+const DIR = path.join(__dirname, '..', '..', 'knowledge');
 const MAX_SECTION_CHARS = 3500;
 
 const fold = (s) =>
@@ -64,13 +64,13 @@ const scoreSections = (sections, query) => {
     .sort((a, b) => b.score - a.score);
 };
 
-let cache = null;
-const loadSections = () => {
-  if (!cache) cache = parseSections(fs.readFileSync(FILE, 'utf8'));
-  return cache;
+const cache = new Map();
+const loadSections = (file) => {
+  if (!cache.has(file)) cache.set(file, parseSections(fs.readFileSync(path.join(DIR, file), 'utf8')));
+  return cache.get(file);
 };
 
-const lookupGuide = (query, sections = loadSections()) => {
+const lookupIn = (sections, query) => {
   const hits = scoreSections(sections, query).slice(0, 2);
   return {
     timThay: hits.length > 0,
@@ -80,4 +80,9 @@ const lookupGuide = (query, sections = loadSections()) => {
   };
 };
 
-module.exports = { lookupGuide, parseSections, scoreSections, fold, terms };
+/** Tài liệu nghiệp vụ cho nhân viên (đợt 1). */
+const lookupGuide = (query, sections = loadSections('nghiep-vu.md')) => lookupIn(sections, query);
+/** Luật thi đấu cho khách (đợt 2). */
+const lookupCompetitionRules = (query, sections = loadSections('thi-dau.md')) => lookupIn(sections, query);
+
+module.exports = { lookupGuide, lookupCompetitionRules, parseSections, scoreSections, fold, terms };

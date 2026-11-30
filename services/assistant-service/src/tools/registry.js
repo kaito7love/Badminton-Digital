@@ -2,10 +2,12 @@
 // model không thấy công cụ ngoài quyền nên không thể "thử". Lớp chặn thứ hai vẫn là app chính (route gác vai trò/chi nhánh).
 const Ajv = require('ajv');
 const S = require('./summaries');
-const { lookupGuide } = require('./knowledge');
+const C = require('./competitionSummaries');
+const { lookupGuide, lookupCompetitionRules } = require('./knowledge');
 
 const STAFF = ['admin', 'branch_manager', 'employee'];
 const MANAGERS = ['admin', 'branch_manager'];
+const CUSTOMER = ['customer'];
 const MAX_RANGE_DAYS = 366;
 
 const DATE = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Ngày dạng YYYY-MM-DD' };
@@ -161,6 +163,68 @@ const TOOLS = [
     async run({ args }) {
       return lookupGuide(args.chuDe);
     }
+  },
+
+  // ── Đợt 2: trợ lý thi đấu cho KHÁCH đã đăng nhập (qua cổng thi đấu sẵn có của app chính) ──
+  {
+    name: 'giai_dang_mo',
+    description:
+      'Danh sách giải đấu của sân (mặc định: chưa kết thúc), kèm nội dung đơn/đôi, ngày, lệ phí mỗi người, điều kiện điểm trình, đang nhận đăng ký không, số đã đăng ký, còn chỗ. Đặt chiDangMoDangKy=true để chỉ lấy giải đang nhận đăng ký.',
+    roles: CUSTOMER,
+    params: {
+      chiDangMoDangKy: { type: 'boolean', description: 'true = chỉ giải đang nhận đăng ký' },
+      gomGiaiDaXong: { type: 'boolean', description: 'true = lấy cả giải đã kết thúc / đã huỷ' }
+    },
+    link: '/thi-dau',
+    async run({ app, ctx, args }) {
+      const { data } = await app.get(ctx, '/competition/public/tournaments');
+      return C.tournaments(data, { onlyOpen: args.chiDangMoDangKy === true, includeFinished: args.gomGiaiDaXong === true });
+    }
+  },
+  {
+    name: 'giao_luu_sap_toi',
+    description: 'Các buổi giao lưu sắp tới / đang mở: giờ bắt đầu, đánh đơn hay đôi, lệ phí, đang nhận đăng ký không, số đã đăng ký, danh sách chờ, còn chỗ.',
+    roles: CUSTOMER,
+    params: {},
+    link: '/thi-dau',
+    async run({ app, ctx, timezone }) {
+      const { data } = await app.get(ctx, '/competition/public/sessions');
+      return C.sessions(data, timezone);
+    }
+  },
+  {
+    name: 'dang_ky_cua_toi',
+    description: 'Các giải và buổi giao lưu mà CHÍNH khách đang chat đã đăng ký: trạng thái đăng ký (đã đăng ký / chờ / giữ chỗ chờ trả tiền), trận sắp tới, thành tích.',
+    roles: CUSTOMER,
+    params: {},
+    link: '/my-tournaments',
+    async run({ app, ctx, timezone }) {
+      const [t, s] = await Promise.all([app.get(ctx, '/competition/me/tournaments'), app.get(ctx, '/competition/me/sessions')]);
+      return C.myEntries(t.data, s.data, timezone);
+    }
+  },
+  {
+    name: 'diem_trinh_cua_toi',
+    description: 'Điểm trình của CHÍNH khách (đơn và đôi): điểm, trình độ, số trận tính điểm, độ tin cậy, điểm tạm hay đã xác nhận; đã khai giới tính chưa. Dùng để giải thích vì sao không đăng ký được giải.',
+    roles: CUSTOMER,
+    params: {},
+    link: '/my-rating',
+    async run({ app, ctx }) {
+      const { data } = await app.get(ctx, '/competition/me');
+      return C.myRating(data);
+    }
+  },
+  {
+    name: 'luat_thi_dau',
+    description:
+      'Tra luật thi đấu: cách đăng ký giải, điều kiện (điểm trình, giới tính), đồng đội, lệ phí và giữ chỗ 15 phút, rút đăng ký, buổi giao lưu, điểm trình, bảng xếp hạng, quyền riêng tư hồ sơ. Trả các đoạn liên quan nhất.',
+    roles: CUSTOMER,
+    params: { chuDe: { type: 'string', minLength: 2, maxLength: 200, description: 'Điều cần hỏi, ví dụ "rút đăng ký sau khi bốc thăm"' } },
+    required: ['chuDe'],
+    link: null,
+    async run({ args }) {
+      return lookupCompetitionRules(args.chuDe);
+    }
   }
 ];
 
@@ -169,7 +233,7 @@ const ajv = new Ajv({ allErrors: false, strict: true });
 const schemaFor = (tool, role) => {
   const properties = { ...tool.params };
   // Chỉ admin được chọn chi nhánh; với vai trò khác tham số này không tồn tại (gửi lên = sai schema).
-  if (role === 'admin' && tool.name !== 'huong_dan_nghiep_vu') properties.chiNhanhId = BRANCH;
+  if (role === 'admin' && tool.roles.includes('admin') && tool.name !== 'huong_dan_nghiep_vu') properties.chiNhanhId = BRANCH;
   return { type: 'object', properties, required: tool.required || [], additionalProperties: false };
 };
 
@@ -216,4 +280,4 @@ const runTool = async ({ name, args, role, app, ctx, today, timezone }) => {
   }
 };
 
-module.exports = { TOOLS, toolsForRole, runTool, schemaFor, isRealDate, addDays, STAFF, MANAGERS };
+module.exports = { TOOLS, toolsForRole, runTool, schemaFor, isRealDate, addDays, STAFF, MANAGERS, CUSTOMER };

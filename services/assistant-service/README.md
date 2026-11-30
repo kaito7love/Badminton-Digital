@@ -1,6 +1,10 @@
-# assistant-service — trợ lý vận hành (kế hoạch 77)
+# assistant-service — trợ lý ảo (kế hoạch 77)
 
-Trợ lý ảo cho **nhân viên** của Badminton Digital: hỏi số liệu bằng câu thường ("doanh thu 7 ngày qua?", "món nào sắp hết?", "ngày mai có bao nhiêu lịch chờ xác nhận?") và tra cách làm nghiệp vụ ("chuyển sân giữa chừng thì tính tiền thế nào?").
+Trợ lý ảo của Badminton Digital, hai vai:
+- **Trợ lý vận hành** cho nhân viên (đợt 1): hỏi số liệu bằng câu thường ("doanh thu 7 ngày qua?", "món nào sắp hết?", "ngày mai có bao nhiêu lịch chờ xác nhận?") và tra cách làm nghiệp vụ ("chuyển sân giữa chừng thì tính tiền thế nào?").
+- **Trợ lý thi đấu** cho khách đã đăng nhập (đợt 2): "giải nào đang mở đăng ký?", "tôi đã đăng ký những gì?", "vì sao tôi không đăng ký được giải?".
+
+Mỗi vai có prompt riêng và bộ công cụ riêng; server chọn theo vai trò trong token.
 
 ## Thiết kế trong một đoạn
 
@@ -17,6 +21,15 @@ Trợ lý ảo cho **nhân viên** của Badminton Digital: hỏi số liệu b�
 | `tong_quan_hom_nay`, `doanh_thu`, `san_chay_nhieu`, `mon_ban_chay` | admin, branch_manager | `/reports/*` |
 | `ton_kho`, `lich_dat`, `tinh_trang_san`, `lich_su_phien` | cả ba vai trò nhân viên | `/inventory/*`, `/bookings`, `/courts`, `/sessions/history` |
 | `huong_dan_nghiep_vu` | cả ba | `knowledge/nghiep-vu.md` (tra theo mục, đối chiếu với code ngày 01/12/2026) |
+
+**Đợt 2, khách** (qua cổng thi đấu sẵn có `/api/v1/competition/*`, không bao giờ kèm chi nhánh):
+
+| Công cụ | Gọi |
+|---|---|
+| `giai_dang_mo`, `giao_luu_sap_toi` | `/competition/public/tournaments`, `/competition/public/sessions` |
+| `dang_ky_cua_toi` | `/competition/me/tournaments`, `/competition/me/sessions` (chỉ của chính khách — service thi đấu lấy người chơi từ token) |
+| `diem_trinh_cua_toi` | `/competition/me` (chỉ điểm, không tên / SĐT / năm sinh) |
+| `luat_thi_dau` | `knowledge/thi-dau.md` |
 
 Chỉ admin có thêm tham số `chiNhanhId`. Với các vai trò khác, gửi tham số đó là sai schema. Nếu ai đó qua mặt được lớp này, app chính vẫn trả 403.
 

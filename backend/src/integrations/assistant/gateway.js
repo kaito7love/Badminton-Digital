@@ -4,13 +4,15 @@ const { createAssistantClient } = require('./client');
 
 // Cổng nối /api/v1/assistant/* → assistant-service /v1/* (kế hoạch 77 §2).
 //  - GET  /status: công khai, không gọi service — `enabled` (có cấu hình) + `available` (ngắt mạch đang đóng).
-//  - POST /chat:   JWT của app chính → ngữ cảnh chi nhánh → chỉ nhân viên (đợt 1) → giới hạn theo tài khoản → chuyển sang service
+//  - POST /chat:   JWT của app chính → ngữ cảnh chi nhánh → nhân viên (đợt 1: trợ lý vận hành) hoặc khách (đợt 2: trợ lý thi đấu,
+//                  không có chi nhánh — khách gửi X-Branch-Id thì branchContextMiddleware đã trả 403) → giới hạn theo tài khoản → chuyển sang service
 //                  kèm CHÍNH header Authorization của người dùng (service dùng nó gọi lại API app chính, nên mọi luật vai trò /
 //                  chi nhánh vẫn do app chính quyết) + secret chung + id/vai trò/chi nhánh đã xác thực.
 // Service chết / chậm / cấu hình sai → 503/504; phần còn lại của app không bị ảnh hưởng.
 // 401 từ service (secret lệch) đổi thành 502: trả nguyên 401 thì apiClient ở trình duyệt tưởng phiên đăng nhập hết hạn.
 
 const STAFF_ROLES = ['admin', 'branch_manager', 'employee'];
+const ALLOWED_ROLES = [...STAFF_ROLES, 'customer'];
 const PASS_CODES = new Set([200, 400, 403, 429, 500, 503]);
 
 const fail = (res, status, message, code) =>
@@ -53,7 +55,7 @@ const createAssistantGatewayRouter = ({ config, client: givenClient = null, midd
     mw.branch,
     (req, res, next) => {
       const role = req.user && req.user.role && req.user.role.name;
-      if (!STAFF_ROLES.includes(role)) return fail(res, 403, 'Trợ lý hiện chỉ dành cho nhân viên.', 'ASSISTANT_FORBIDDEN');
+      if (!ALLOWED_ROLES.includes(role)) return fail(res, 403, 'Trợ lý không dành cho tài khoản này.', 'ASSISTANT_FORBIDDEN');
       return next();
     },
     limiter,

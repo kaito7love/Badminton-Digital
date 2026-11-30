@@ -131,9 +131,39 @@ test('nhân viên: model không được đưa công cụ doanh thu; cố gọi 
   expect((await H.api().get('/api/v1/reports/dashboard').set('Authorization', H.bearer('employeeCn1'))).status).toBe(403);
 });
 
-test('khách: 403 ở cổng; khách gửi X-Branch-Id cũng 403', async () => {
-  expect((await ask('customer', 'GỌI lich_dat')).status).toBe(403);
-  expect((await ask('customer', 'GỌI lich_dat', { 'X-Branch-Id': '1' })).status).toBe(403);
+// ── Đợt 2: trợ lý thi đấu cho khách ──
+test('khách: chỉ được đưa 5 công cụ thi đấu; cố gọi công cụ nhân viên → từ chối; gửi X-Branch-Id → 403 ở app', async () => {
+  const before = provider.calls.length;
+  const r = await ask('customer', 'GỌI lich_dat');
+  expect(r.status).toBe(200);
+  expect(toolOut(r).loi).toMatch(/không có cho vai trò/);
+  expect(provider.calls[before].tools.map((t) => t.name)).toEqual(['giai_dang_mo', 'giao_luu_sap_toi', 'dang_ky_cua_toi', 'diem_trinh_cua_toi', 'luat_thi_dau']);
+  expect(provider.calls[before].system).toMatch(/Trợ lý thi đấu/);
+  const withBranch = await ask('customer', 'GỌI giai_dang_mo', { 'X-Branch-Id': '1' });
+  expect(withBranch.status).toBe(403);
+});
+
+test('khách: dịch vụ thi đấu tắt (tầng này không cấu hình thi đấu) → công cụ báo lỗi rõ, không sập', async () => {
+  const out = toolOut(await ask('customer', 'GỌI giai_dang_mo'));
+  expect(out.maLoi).toBe(503);
+  expect(out.loi).toMatch(/^Không lấy được dữ liệu/);
+});
+
+test('LỚP HAI cho khách: gọi thẳng service khai vai trò nhân viên nhưng token là của khách → app chính trả 403 cho dữ liệu vận hành', async () => {
+  const res = await fetch(`${assistantUrl}/v1/chat`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-assistant-secret': SECRET,
+      authorization: H.bearer('customer'),
+      'x-user-id': String(H.DEMO.customer.id),
+      'x-user-role': 'employee'
+    },
+    body: JSON.stringify({ message: 'GỌI tinh_trang_san' })
+  }).then((x) => x.json());
+  const out = JSON.parse(res.data.reply)[0].result;
+  expect(out.maLoi).toBe(403);
+  expect(out.san).toBeUndefined();
 });
 
 // Ngày theo giờ chi nhánh (VN), không theo giờ máy.

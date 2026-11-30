@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   suggestionsFor,
+  panelCopyFor,
   toHistoryPayload,
   isInternalPath,
   safeSources,
@@ -16,6 +17,14 @@ describe('gợi ý theo vai trò', () => {
   test('nhân viên không có câu hỏi doanh thu', () => {
     expect(suggestionsFor('employee').join(' ')).not.toMatch(/doanh thu/i);
     expect(suggestionsFor('branch_manager')[0]).toMatch(/Doanh thu/);
+  });
+
+  test('đợt 2: khách chỉ có câu hỏi thi đấu, khung chat mang tên "Trợ lý thi đấu"', () => {
+    const s = suggestionsFor('customer').join(' ');
+    expect(s).toMatch(/giải/i);
+    expect(s).not.toMatch(/doanh thu|tồn kho|hết hàng|lịch đặt/i);
+    expect(panelCopyFor('customer').title).toBe('Trợ lý thi đấu');
+    expect(panelCopyFor('employee').title).toBe('Trợ lý vận hành');
   });
 });
 

@@ -62,8 +62,11 @@ describe('bộ công cụ theo vai trò', () => {
     expect(names('admin')).toHaveLength(9);
   });
 
-  test('khách không có công cụ nào (đợt 1)', () => {
-    expect(names('customer')).toEqual([]);
+  test('khách (đợt 2) chỉ có 5 công cụ thi đấu; nhân viên không có công cụ của khách và ngược lại', () => {
+    expect(names('customer')).toEqual(['giai_dang_mo', 'giao_luu_sap_toi', 'dang_ky_cua_toi', 'diem_trinh_cua_toi', 'luat_thi_dau']);
+    for (const r of ['admin', 'branch_manager', 'employee']) expect(names(r).filter((n) => names('customer').includes(n))).toEqual([]);
+    for (const t of toolsForRole('customer')) expect(t.parameters.properties.chiNhanhId).toBeUndefined();
+    expect(names('guest')).toEqual([]);
   });
 
   test('chỉ admin thấy tham số chiNhanhId', () => {

@@ -10,6 +10,7 @@ import {
   safeSources,
   saveMessages,
   suggestionsFor,
+  panelCopyFor,
   toHistoryPayload
 } from '../lib/chatModel';
 
@@ -107,20 +108,21 @@ export default function AssistantPanel({ user, role, available, onClose }) {
   };
 
   const remaining = MAX_MESSAGE_CHARS - draft.length;
+  const copy = panelCopyFor(role);
 
   return (
     <div
       ref={panelRef}
       role="dialog"
       aria-modal="true"
-      aria-label="Trợ lý vận hành"
+      aria-label={copy.title}
       onKeyDown={onKeyDown}
       className="fixed inset-0 z-50 flex flex-col bg-white text-slate-700 dark:bg-slate-950 dark:text-slate-300 md:inset-auto md:bottom-6 md:right-6 md:h-[min(640px,calc(100vh-3rem))] md:w-[400px] md:rounded-3xl md:border md:border-slate-200 md:shadow-2xl md:shadow-slate-900/20 dark:md:border-slate-800"
     >
       <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
         <div className="min-w-0">
-          <h2 className="text-sm font-black text-slate-900 dark:text-white">Trợ lý vận hành</h2>
-          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">Chỉ đọc số liệu — không thay đổi gì trong hệ thống</p>
+          <h2 className="text-sm font-black text-slate-900 dark:text-white">{copy.title}</h2>
+          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{copy.subtitle}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {messages.length > 0 && (
@@ -153,7 +155,7 @@ export default function AssistantPanel({ user, role, available, onClose }) {
         {messages.length === 0 && (
           <div className="space-y-3">
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Hỏi về số liệu hôm nay, tồn kho, lịch đặt, tình trạng sân hoặc cách làm một nghiệp vụ. Mỗi câu trả lời có số liệu kèm link tới trang gốc để bạn kiểm.
+              {copy.intro}
             </p>
             <div className="flex flex-wrap gap-2">
               {suggestionsFor(role).map((s) => (

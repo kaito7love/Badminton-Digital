@@ -97,13 +97,21 @@ test('tắt → /chat 503 ASSISTANT_DISABLED, /status báo tắt, không gọi s
   expect(seen).toHaveLength(0);
 });
 
-test('chưa đăng nhập → 401 của app; khách → 403; không gọi service', async () => {
+test('chưa đăng nhập → 401 của app; vai trò lạ → 403; không gọi service', async () => {
   const app = build();
   expect((await request(app).post('/api/v1/assistant/chat').send({ message: 'a' })).status).toBe(401);
-  const r = await post(app, CUSTOMER);
+  const r = await post(app, { id: 9, role: { name: 'guest' } });
   expect(r.status).toBe(403);
   expect(r.body.code).toBe('ASSISTANT_FORBIDDEN');
   expect(seen).toHaveLength(0);
+});
+
+test('đợt 2: khách được chuyển sang service, không kèm X-Branch-Id', async () => {
+  const r = await post(build(), CUSTOMER);
+  expect(r.status).toBe(200);
+  expect(seen[0].headers['x-user-role']).toBe('customer');
+  expect(seen[0].headers['x-user-id']).toBe('3');
+  expect(seen[0].headers['x-branch-id']).toBeUndefined();
 });
 
 test('chuyển tiếp: token của người dùng, secret, id/vai trò, chi nhánh ĐÃ XÁC THỰC; body chỉ message + history', async () => {
