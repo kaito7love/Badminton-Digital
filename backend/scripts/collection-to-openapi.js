@@ -29,6 +29,7 @@ const REPO = path.resolve(ROOT, '..');
 const COLLECTION = path.join(REPO, 'postman', 'badminton_api_collection.json');
 const SERVER_FILE = path.join(ROOT, 'src', 'server.js');
 const ROUTES_DIR = path.join(ROOT, 'src', 'routes');
+const INTEGRATION_ROUTERS = [{ prefix: '/assistant', file: path.join(ROOT, 'src', 'integrations', 'assistant', 'gateway.js') }];
 const OUT = path.join(ROOT, 'src', 'docs', 'openapi.yaml');
 
 const BASE_PATH = '/api/v1';
@@ -70,6 +71,16 @@ function readRoutes() {
         routePath: `${prefix}${sub}` || '/',
         file
       });
+    }
+  }
+  // Router của cổng trợ lý ảo (kế hoạch 77) nằm ở src/integrations/assistant/, không ở routes/ — nhưng vẫn là route của
+  // app chính (không chuyển nguyên đường như cổng thi đấu), nên khớp 1-1 với collection như mọi route khác.
+  for (const { prefix, file } of INTEGRATION_ROUTERS) {
+    const src = fs.readFileSync(file, 'utf8');
+    const re = /router\.(get|post|put|patch|delete)\(\s*'([^']*)'/g;
+    let m;
+    while ((m = re.exec(src))) {
+      routes.push({ method: m[1].toLowerCase(), routePath: `${prefix}${m[2] === '/' ? '' : m[2]}`, file: path.basename(file, '.js') });
     }
   }
   return routes;

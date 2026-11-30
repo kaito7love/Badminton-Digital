@@ -27,6 +27,8 @@ const { getFeeService } = require('./integrations/competition/feeInstance');
 const feeHooks = require('./integrations/competition/feeHooks');
 const { createDispatcher } = require('./integrations/competition/dispatcher');
 const { createCompetitionWebhookRouter } = require('./routes/competitionWebhookRoutes');
+const { getAssistantConfig } = require('./integrations/assistant/config');
+const { createAssistantGatewayRouter } = require('./integrations/assistant/gateway');
 const AuditService = require('./services/AuditService');
 
 // Tích hợp competition-service (plan 23): không đặt biến COMPETITION_* → tắt hẳn; đặt dở dang thì dừng ngay ở đây
@@ -150,6 +152,8 @@ app.use('/api/v1/reports', require('./routes/reportRoutes'));
 app.use('/api/v1/settings', require('./routes/settingRoutes'));
 // Cổng nối tới competition-service (tắt → 503 COMPETITION_DISABLED, phần còn lại của app không bị ảnh hưởng)
 app.use('/api/v1/competition', createGatewayRouter({ config: competition, feeService: competition.enabled ? getFeeService() : null }));
+// Cổng nối tới assistant-service — trợ lý ảo (kế hoạch 77). Tắt / sai cấu hình / service chết → chỉ trợ lý báo tạm ngưng.
+app.use('/api/v1/assistant', createAssistantGatewayRouter({ config: getAssistantConfig(), logger }));
 
 // Image 1 container (Render): backend phục vụ luôn bản build frontend, cùng
 // origin với API. Không đặt FRONTEND_DIST_DIR (dev, cụm compose) thì bỏ qua.

@@ -7,6 +7,7 @@ import { useCompetition } from '../features/competition/context/CompetitionConte
 import { MoonIcon, SunIcon, ChartBarIcon, HomeIcon, TicketIcon, ClipboardListIcon, UserGroupIcon, BuildingOfficeIcon, FileChartBarIcon, Cog6ToothIcon, HistoryIcon, ShoppingBagIcon, ClipboardCheckIcon, MapIcon, TrophyIcon, ShuttlecockIcon } from './icons';
 import { roleOf } from '../utils/roles';
 import ErrorBoundary from '../components/ErrorBoundary';
+import AssistantLauncher from '../features/assistant/components/AssistantLauncher';
 import { scheduleAdminPrefetch } from '../routes/adminPrefetch';
 import BrandMark from '../components/BrandMark';
 import { BranchSwitcherPill, MobileBranchBar } from '../components/BranchSelect';
@@ -351,6 +352,11 @@ export default function SidebarLayout() {
             </ErrorBoundary>
           </main>
         </div>
+        {/* Trợ lý vận hành (kế hoạch 77): nút nổi, chỉ hiện khi trợ lý đã bật; khung chat tải riêng khi mở.
+            Nút đặt TRONG khối z-10 này (cùng ngữ cảnh xếp lớp với các hộp thoại của trang) để hộp thoại z-50 của trang che
+            được nút — đặt ở body thì nút nổi đè lên nền tối của hộp thoại. Khung chat thì dựng ở body (Portal) để phủ cả thanh
+            điều hướng dưới trên điện thoại. */}
+        <AssistantLauncher user={user} role={role} />
       </div>
 
       {/* MOBILE BOTTOM NAV BAR — chỉ vài mục hay dùng nhất + nút "Thêm" mở

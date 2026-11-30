@@ -8,6 +8,8 @@
 !docker/demo-entrypoint.sh
 # competition-service (bản demo Render chạy nó cạnh backend — plan 24). Tests, docs, khoá và .env bị loại ở dưới.
 !services/competition-service
+# assistant-service (trợ lý ảo, kế hoạch 77) — cũng chạy cạnh backend trên bản demo khi được bật.
+!services/assistant-service
 
 # Trong các thư mục được cho vào, vẫn loại:
 **/node_modules
@@ -24,3 +26,6 @@ backend/docs
 services/competition-service/tests
 services/competition-service/docs
 services/competition-service/coverage
+services/assistant-service/tests
+services/assistant-service/coverage
+services/assistant-service/eval-results

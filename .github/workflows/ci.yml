@@ -64,6 +64,9 @@ jobs:
           echo "JWT_ACCESS_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
           echo "JWT_REFRESH_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
       - run: npm ci
+      # Kế hoạch 77: assistant.security.test.js chạy assistant-service THẬT trong tiến trình test (model giả) — cần thư viện của nó.
+      - run: npm ci --omit=dev
+        working-directory: services/assistant-service
       - run: npx sequelize-cli db:migrate
       - run: npx sequelize-cli db:seed:all
       - run: npm run test:security -- --coverage
@@ -103,6 +106,38 @@ jobs:
       - run: npm run check-boundaries
       - run: npm test
 
+  # Trợ lý ảo (kế hoạch 77) — service riêng, DB riêng; test dùng model giả, KHÔNG cần khoá AI.
+  assistant-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/assistant-service
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: root
+      TEST_DB_NAME: assistant_ci_test
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      # Giống Aiven: bảng nào cũng phải có khoá chính.
+      - run: mysql -h127.0.0.1 -uroot -proot -e "SET PERSIST sql_require_primary_key = ON"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
   # Build hai image + kiểm compose ngay trong PR (plan 24): bắt lỗi Dockerfile / .dockerignore / compose (vd quên cho
   # services/ vào image Render) thay vì lúc deploy.
   docker-build:
@@ -113,6 +148,8 @@ jobs:
         run: docker build -f docker/app.Dockerfile -t bd-app-demo .
       - name: Image competition-service
         run: docker build -t competition-service services/competition-service
+      - name: Image assistant-service
+        run: docker build -t assistant-service services/assistant-service
       - name: Image app chứa đủ competition-service và không lọt file bí mật
         run: |
           docker run --rm --entrypoint sh bd-app-demo -c '
@@ -123,7 +160,12 @@ jobs:
             test -x demo-entrypoint.sh &&
             ! test -e competition-service/.env &&
             ! test -e competition-service/.keys &&
-            ! test -e competition-service/tests'
+            ! test -e competition-service/tests &&
+            test -f assistant-service/src/main.js &&
+            test -f assistant-service/knowledge/nghiep-vu.md &&
+            test -f assistant-service/node_modules/@google/genai/package.json &&
+            ! test -e assistant-service/.env &&
+            ! test -e assistant-service/tests'
       - name: Cấu hình compose hợp lệ (có và không profile competition)
         working-directory: docker
         env:
@@ -133,6 +175,7 @@ jobs:
           touch ../backend/.env
           docker compose config -q
           docker compose --profile competition config -q
+          docker compose --profile assistant config -q
 
   # Kế hoạch 70 (P2): E2E Playwright cho 6 luồng chính, laptop + điện thoại, trên app giống bản Render (backend phục vụ
   # luôn bản build frontend, một origin, MySQL vừa migrate + seed). CHỈ CẢNH BÁO trong giai đoạn đầu (chủ dự án chọn):

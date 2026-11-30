@@ -95,6 +95,33 @@ services:
       mysql:
         condition: service_healthy
 
+  # assistant-service (trợ lý ảo, kế hoạch 77) — mặc định KHÔNG chạy; bật bằng `docker compose --profile assistant up --build`.
+  # Cần services/assistant-service/.env có AI_API_KEY + AI_MODEL + ASSISTANT_SHARED_SECRET, và backend/.env có
+  # ASSISTANT_SERVICE_URL=http://assistant:5110 + ASSISTANT_SHARED_SECRET cùng giá trị. Không publish cổng.
+  # Trợ lý chết / thiếu cấu hình → backend vẫn chạy, chỉ trợ lý báo tạm ngưng.
+  assistant:
+    profiles: ["assistant"]
+    build:
+      context: ../services/assistant-service
+    restart: unless-stopped
+    env_file:
+      - path: ../services/assistant-service/.env
+        required: false
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 5110
+      APP_BASE_URL: http://backend:5000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: assistant_service
+      DB_USER: bp_user
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_SSL: "false"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
   frontend:
     build:
       context: ..
