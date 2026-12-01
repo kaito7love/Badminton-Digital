@@ -3,6 +3,7 @@
 //   - tối đa `maxToolSteps` vòng gọi công cụ, mỗi vòng tối đa 4 công cụ;
 //   - lỗi công cụ không làm sập lượt — trả về cho model dạng { loi } để nó nói lại cho người dùng.
 const { toolsForRole, runTool } = require('../tools/registry');
+const { presentToolResults } = require('../tools/present');
 
 class BudgetExceededError extends Error {
   constructor() {
@@ -49,7 +50,10 @@ const runChat = async ({ provider, usage, limits, system, role, ctx, app, today,
     await usage.addTokens(out.usage.input || 0, out.usage.output || 0);
 
     if (!out.toolCalls.length) {
-      return { reply: out.text || EMPTY_REPLY, links, toolsUsed, modelCalls, tokens };
+      // Model đã gọi công cụ nhưng trả câu rỗng (có gặp ở model thật): đưa dữ liệu đã lấy, trình bày sẵn, thay vì "chưa trả lời được".
+      const prev = messages[messages.length - 1];
+      const fallback = prev && prev.role === 'tool' ? presentToolResults(prev.results) : '';
+      return { reply: (out.text && out.text.trim()) || fallback || EMPTY_REPLY, links, toolsUsed, modelCalls, tokens };
     }
     if (step === limits.maxToolSteps) break;
 

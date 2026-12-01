@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const express = require('express');
 const { runChat, BudgetExceededError } = require('./core/loop');
 const { buildSystemPrompt } = require('./core/prompt');
-const { STAFF } = require('./tools/registry');
+const { STAFF, CUSTOMER } = require('./tools/registry');
 const { ProviderError, ProviderQuotaError } = require('./providers');
 
 const LINK_LABELS = {
@@ -17,7 +17,11 @@ const LINK_LABELS = {
   '/accessories': 'Dịch Vụ & Kho',
   '/bookings': 'Đặt Sân',
   '/courts': 'Quản Lý Sân',
-  '/history': 'Lịch Sử'
+  '/history': 'Lịch Sử',
+  // Đợt 2 (khách)
+  '/thi-dau': 'Thi đấu',
+  '/my-tournaments': 'Giải của tôi',
+  '/my-rating': 'Điểm trình của tôi'
 };
 
 const ok = (res, data, message = 'OK') => res.json({ success: true, data, message, errors: null });
@@ -82,8 +86,10 @@ const createApp = ({ config, provider, usage, appClient, logger, now = () => new
       return fail(res, 400, 'Thiếu thông tin người dùng.', 'ASSISTANT_BAD_REQUEST');
     }
     if (branchHeader && (!Number.isInteger(branchId) || branchId < 1)) return fail(res, 400, 'X-Branch-Id không hợp lệ.', 'ASSISTANT_BAD_REQUEST');
-    // Đợt 1: chỉ trợ lý vận hành cho nhân viên. Khách (mảng thi đấu) là đợt 2.
-    if (!STAFF.includes(role)) return fail(res, 403, 'Trợ lý hiện chỉ dành cho nhân viên.', 'ASSISTANT_FORBIDDEN');
+    // Đợt 1: trợ lý vận hành cho nhân viên. Đợt 2: trợ lý thi đấu cho khách (bộ công cụ và prompt riêng theo vai trò).
+    if (!STAFF.includes(role) && !CUSTOMER.includes(role)) return fail(res, 403, 'Trợ lý không dành cho tài khoản này.', 'ASSISTANT_FORBIDDEN');
+    // Khách không có ngữ cảnh chi nhánh (luật của app chính): không bao giờ nhận X-Branch-Id cho khách.
+    if (CUSTOMER.includes(role) && branchHeader) return fail(res, 400, 'Khách không chọn chi nhánh.', 'ASSISTANT_BAD_REQUEST');
     const errors = validateChatBody(req.body, config.limits);
     if (errors.length) return fail(res, 400, 'Dữ liệu gửi lên không hợp lệ.', 'ASSISTANT_BAD_REQUEST', errors);
 

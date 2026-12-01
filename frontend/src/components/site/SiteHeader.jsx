@@ -6,6 +6,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useCompetition } from '../../features/competition/context/CompetitionContext';
 import SiteHeaderView from './SiteHeaderView';
 import ScrollToTop from './ScrollToTop';
+import AssistantLauncher from '../../features/assistant/components/AssistantLauncher';
 import { buildSiteNav } from './siteNav';
 import useNotifications from './useNotifications';
 import { scheduleCustomerPrefetch } from '../../routes/customerPrefetch';
@@ -75,6 +76,11 @@ export default function SiteHeader({ tone = 'auto', overlay = false }) {
       notifications={notifications}
     />
     <ScrollToTop tone={tone} />
+    {/* Trợ lý thi đấu cho khách đã đăng nhập (kế hoạch 77, đợt 2). Ẩn khi dịch vụ thi đấu tắt, và ở /dat-san — trang đó có thanh
+        tóm tắt cố định ở đáy màn hình trên điện thoại, nút nổi sẽ đè lên nút Đặt sân. */}
+    {isCustomer && competitionOn && !location.pathname.startsWith('/dat-san') && (
+      <AssistantLauncher user={user} role="customer" variant="customer" />
+    )}
     </>
   );
 }

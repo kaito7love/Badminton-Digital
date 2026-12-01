@@ -39,7 +39,8 @@ afterAll(() => new Promise((r) => server.close(r)));
 beforeEach(() => {
   logs.length = 0;
   appCalls.length = 0;
-  script = (_, n) => (n % 2 === 1 ? { toolCalls: [{ id: 'a', name: 'lich_dat', args: {} }] } : { text: 'Hôm nay có **2** lịch.' });
+  // Theo tin cuối (không theo số lần gọi) để thứ tự các test không ảnh hưởng nhau.
+  script = ({ messages }) => (messages[messages.length - 1].role === 'user' ? { toolCalls: [{ id: 'a', name: 'lich_dat', args: {} }] } : { text: 'Hôm nay có **2** lịch.' });
 });
 
 const headers = (over = {}) => ({
@@ -58,8 +59,13 @@ test('thiếu / sai secret → 401, không chạy gì', async () => {
   expect(r.body.code).toBe('ASSISTANT_UNAUTHORIZED');
 });
 
-test('khách (đợt 1 chưa có) → 403', async () => {
-  const r = await chat({ message: 'x' }, { 'x-user-role': 'customer' });
+test('khách (đợt 2) được hỏi nhưng không được kèm X-Branch-Id; vai trò lạ → 403', async () => {
+  script = () => ({ text: 'Chào bạn' });
+  const ok = await chat({ message: 'x' }, { 'x-user-role': 'customer', 'x-user-id': '30' });
+  expect(ok.status).toBe(200);
+  const withBranch = await chat({ message: 'x' }, { 'x-user-role': 'customer', 'x-user-id': '30', 'x-branch-id': '1' });
+  expect(withBranch.status).toBe(400);
+  const r = await chat({ message: 'x' }, { 'x-user-role': 'guest', 'x-user-id': '31' });
   expect(r.status).toBe(403);
 });
 

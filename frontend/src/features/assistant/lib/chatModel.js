@@ -6,10 +6,28 @@ const STORAGE_PREFIX = 'assistant_chat_v1:';
 
 /** Câu hỏi gợi ý theo vai trò — nhân viên không có báo cáo doanh thu. */
 export const suggestionsFor = (role) => {
+  // Đợt 2: trợ lý thi đấu của khách.
+  if (role === 'customer') {
+    return ['Giải nào đang mở đăng ký?', 'Cuối tuần này có buổi giao lưu nào?', 'Tôi đã đăng ký những giải nào?', 'Vì sao tôi không đăng ký được giải?'];
+  }
   const common = ['Hôm nay có bao nhiêu lịch đặt?', 'Món nào sắp hết hàng?', 'Sân nào đang có người chơi?', 'Chuyển sân giữa chừng thì tính tiền thế nào?'];
   if (role === 'admin' || role === 'branch_manager') return ['Doanh thu 7 ngày qua thế nào?', 'Sân nào chạy nhiều nhất?', ...common.slice(0, 2)];
   return common;
 };
+
+/** Tên và lời giới thiệu của khung chat theo vai trò. */
+export const panelCopyFor = (role) =>
+  role === 'customer'
+    ? {
+        title: 'Trợ lý thi đấu',
+        subtitle: 'Chỉ đọc — không tự đăng ký hay rút giúp bạn',
+        intro: 'Hỏi về giải đấu, buổi giao lưu, đăng ký và điểm trình của bạn, hoặc vì sao chưa đăng ký được. Câu trả lời kèm link tới trang để bạn tự làm.'
+      }
+    : {
+        title: 'Trợ lý vận hành',
+        subtitle: 'Chỉ đọc số liệu — không thay đổi gì trong hệ thống',
+        intro: 'Hỏi về số liệu hôm nay, tồn kho, lịch đặt, tình trạng sân hoặc cách làm một nghiệp vụ. Mỗi câu trả lời có số liệu kèm link tới trang gốc để bạn kiểm.'
+      };
 
 /** Lịch sử gửi lên server: chỉ các lượt hỏi–đáp đã xong (bỏ lỗi, bỏ tin đang chờ), tối đa N lượt cuối. */
 export const toHistoryPayload = (messages, turns = HISTORY_TURNS) =>

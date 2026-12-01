@@ -4728,7 +4728,7 @@ paths:
         - '29 · Assistant (trợ lý ảo — kế hoạch 77)'
       summary: 'Hỏi trợ lý vận hành'
       operationId: post_assistant_chat
-      description: 'Chỉ nhân viên (admin / branch_manager / employee) — khách 403 ASSISTANT_FORBIDDEN. Body: `message` (1–1.000 ký tự) + `history` (tuỳ chọn, các lượt trước `{ role: user|assistant, text }`). Trả `{ reply, sources: [{ path, label }], toolsUsed }`. Giới hạn: 20 tin / 10 phút / tài khoản (429 ASSISTANT_RATE_LIMITED), trần ngày của người dùng (429 ASSISTANT_USER_LIMIT) và của cả trợ lý (429 ASSISTANT_BUDGET), nhà cung cấp AI hết lượt (429 ASSISTANT_QUOTA). Tắt → 503 ASSISTANT_DISABLED.'
+      description: 'Nhân viên (admin / branch_manager / employee): trợ lý vận hành. Khách đã đăng nhập: trợ lý thi đấu (đợt 2, không gửi X-Branch-Id — khách gửi thì 403). Vai trò khác 403 ASSISTANT_FORBIDDEN. Body: `message` (1–1.000 ký tự) + `history` (tuỳ chọn, các lượt trước `{ role: user|assistant, text }`). Trả `{ reply, sources: [{ path, label }], toolsUsed }`. Giới hạn: 20 tin / 10 phút / tài khoản (429 ASSISTANT_RATE_LIMITED), trần ngày của người dùng (429 ASSISTANT_USER_LIMIT) và của cả trợ lý (429 ASSISTANT_BUDGET), nhà cung cấp AI hết lượt (429 ASSISTANT_QUOTA). Tắt → 503 ASSISTANT_DISABLED.'
       parameters:
         -
           name: X-Branch-Id
