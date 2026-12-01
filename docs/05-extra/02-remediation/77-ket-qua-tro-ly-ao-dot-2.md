@@ -82,11 +82,12 @@ Bạn góp ý: câu trả lời đang là dữ liệu API thô, người dùng k
 - **Bấm thật (02/12):**
   - Khách trên laptop và điện thoại 375 px hỏi 5 câu: giải đang mở, điểm trình, giao lưu, đăng ký của tôi, rút đăng ký. Câu nào cũng ra danh sách đọc được.
   - Nhân viên hỏi qua API 4 câu: tình trạng sân, lịch đặt hôm nay, món sắp hết, chuyển sân.
-- **Phát hiện, CHƯA sửa (chờ bạn):**
-  - Lockfile của assistant-service kéo về `mysql2` 3.26.0, trong khi competition-service dùng 3.24.4. Bản 3.26 từ chối lần xác thực mật khẩu đầu tiên với MySQL 8 nếu kết nối không có TLS.
-  - Trên máy mình, lỗi này làm trợ lý không khởi động được ngay sau khi MySQL vừa bật lại. Trên Render không bị, vì Aiven có TLS.
-  - Với docker compose, trợ lý có thể hỏng lần khởi động đầu, nếu nó kết nối trước backend.
-  - Đề xuất: ghim `mysql2` 3.24.4 giống competition-service.
+- **Ghim `mysql2` 3.24.4 (bạn đồng ý "Ghim 3.24.4", 02/12):**
+  - Lockfile của assistant-service từng kéo về `mysql2` 3.26.0, trong khi competition-service dùng 3.24.4. Bản 3.26 từ chối lần xác thực mật khẩu đầu tiên với MySQL 8 nếu kết nối không có TLS. Hậu quả: trợ lý không khởi động được ngay sau khi MySQL vừa bật lại; với docker compose thì hỏng nếu trợ lý kết nối trước backend. Trên Render không bị, vì Aiven có TLS.
+  - Đã ghim đúng `3.24.4` (không dấu `^`) trong `package.json` và lockfile.
+  - Đã kiểm: xoá cache xác thực của MySQL (`FLUSH PRIVILEGES`) thì bản 3.26.0 **hỏng** khi kết nối lần đầu, bản 3.24.4 **kết nối được**. Xoá cache xong rồi khởi động lại cả môi trường :5196: trợ lý lên bình thường.
+  - `npm audit` trước và sau khi ghim giống hệt nhau (7 mục mức trung bình ở các gói khác, không có mục nào của `mysql2`).
+  - Test: unit 113/113, integration trên MySQL thật 5/5.
 
 ## 5. Môi trường để bạn test (đang chạy)
 
