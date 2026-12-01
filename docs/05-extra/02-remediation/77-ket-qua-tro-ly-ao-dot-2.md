@@ -61,6 +61,33 @@ Test bảo mật mới:
 - Link nguồn trỏ tới trang chung (`/thi-dau`, `/my-rating`, `/my-tournaments`). Link tới từng giải (`/thi-dau/giai/<id>`) chỉ có trong dữ liệu gửi cho model, chưa thành chip.
 - `CLAUDE.md` chưa thêm mục trợ lý: cần bạn cho phép.
 
+## 4b. Sửa sau góp ý của bạn (02/12/2026): câu trả lời đọc được
+
+Bạn góp ý: câu trả lời đang là dữ liệu API thô, người dùng không đọc được.
+
+- **Mới: `src/tools/present.js`.**
+  - Mỗi công cụ (8 của nhân viên, 5 của khách) có một hàm trình bày riêng, biến kết quả thành câu tiếng Việt.
+  - Chỉ dùng cú pháp mà khung chat hiển thị được: đoạn văn, gạch đầu dòng, **đậm**.
+  - Ngày viết dd/mm/yyyy, tiền viết `200.000 đ`, danh sách dài bị cắt và báo còn bao nhiêu mục.
+  - Lỗi công cụ được đổi thành câu dễ hiểu.
+- **Dùng ở hai chỗ:**
+  - **Model giả:** trước đây in JSON, giờ in câu trả lời đã trình bày, kèm dòng "(Chế độ chạy thử…)".
+  - **Model thật (Gemini):** bình thường tự viết câu trả lời. Nếu model gọi công cụ xong mà trả câu rỗng, lõi dùng phần trình bày này thay cho "chưa trả lời được".
+- **"Món nào sắp hết hàng?"** chỉ liệt kê món sắp hết; các món còn đủ chỉ được đếm.
+- **Lỗi tìm được khi đọc code, đã sửa:** công cụ `lich_su_phien` đọc múi giờ từ chỗ không có giá trị, nên dùng giờ của máy chủ. Trên Render (UTC), giờ phiên chơi sẽ lệch 7 tiếng. Đã có test.
+- **Test:**
+  - assistant-service unit: **113 / 113** (+29, `tests/unit/present.test.js`). Mọi công cụ chạy thật qua `runTool`, rồi kiểm chữ trả ra: không JSON, không dữ liệu cá nhân, không dấu `, đúng con số.
+  - Bảo mật trợ lý (`assistant.security.test.js`, MySQL thật): **12 / 12**.
+  - Lint sạch.
+- **Bấm thật (02/12):**
+  - Khách trên laptop và điện thoại 375 px hỏi 5 câu: giải đang mở, điểm trình, giao lưu, đăng ký của tôi, rút đăng ký. Câu nào cũng ra danh sách đọc được.
+  - Nhân viên hỏi qua API 4 câu: tình trạng sân, lịch đặt hôm nay, món sắp hết, chuyển sân.
+- **Phát hiện, CHƯA sửa (chờ bạn):**
+  - Lockfile của assistant-service kéo về `mysql2` 3.26.0, trong khi competition-service dùng 3.24.4. Bản 3.26 từ chối lần xác thực mật khẩu đầu tiên với MySQL 8 nếu kết nối không có TLS.
+  - Trên máy mình, lỗi này làm trợ lý không khởi động được ngay sau khi MySQL vừa bật lại. Trên Render không bị, vì Aiven có TLS.
+  - Với docker compose, trợ lý có thể hỏng lần khởi động đầu, nếu nó kết nối trước backend.
+  - Đề xuất: ghim `mysql2` 3.24.4 giống competition-service.
+
 ## 5. Môi trường để bạn test (đang chạy)
 
 - **Địa chỉ:** http://127.0.0.1:5196 (backend nhánh này + bản build giao diện). Bên dưới có competition-service `:5114` và assistant-service `:5113`.
@@ -70,7 +97,7 @@ Test bảo mật mới:
   - nhân viên: `employee@badminton.com` / `Employee@123`;
   - quản lý: `manager.q3@badminton.com` / `Manager@123`;
   - admin: `admin@badminton.com` / `Admin@123`.
-- **Model hiện là giả:** câu trả lời là dữ liệu công cụ dạng JSON, đủ để thấy bot lấy đúng dữ liệu, chưa phải câu văn tự nhiên.
+- **Model hiện là giả:** từ 02/12, câu trả lời là dữ liệu công cụ đã trình bày thành danh sách đọc được (§4b), chưa phải câu văn do AI viết.
 - **Muốn dùng Gemini thật:**
   1. Điền `AI_API_KEY` và `AI_MODEL` vào `services/assistant-service/.env` trong worktree đợt 2.
   2. Khởi động lại bằng `k77b-env.sh`: script tự dùng Gemini khi thấy khoá.

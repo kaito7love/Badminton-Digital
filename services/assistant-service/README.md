@@ -12,6 +12,7 @@ Mỗi vai có prompt riêng và bộ công cụ riêng; server chọn theo vai t
 - **Chỉ đọc, không biết nhiều hơn người dùng.** Service **không có DB nghiệp vụ**. Model muốn dữ liệu thì gọi công cụ, và công cụ gọi lại API app chính bằng **chính token của người đang chat**. Vì vậy vai trò, chi nhánh và validator vẫn do app chính quyết. Thêm vào đó, server chỉ đưa cho model những công cụ mà vai trò đó được dùng (`src/tools/registry.js`).
 - **Không lưu hội thoại.** Trình duyệt giữ lịch sử trong `sessionStorage` và gửi kèm vài lượt gần nhất. DB riêng chỉ có hai bảng đếm lượt (`usage_daily`, `usage_user`).
 - **Đổi nhà cung cấp AI bằng biến.** Lõi (`src/core/loop.js`) chỉ biết giao diện chung, mỗi nhà cung cấp là một adapter trong `src/providers/`: `gemini` (mặc định, gói free) và `fake` (test / thử giao diện, cấm ở production).
+- **Câu trả lời luôn đọc được** (`src/tools/present.js`): mỗi công cụ có một hàm trình bày kết quả thành câu tiếng Việt, gồm danh sách, chữ đậm, ngày dd/mm/yyyy và tiền `200.000 đ`. Model giả dùng nó thay cho JSON. Model thật tự viết câu trả lời; nếu nó gọi công cụ xong mà trả câu rỗng, lõi dùng phần trình bày này.
 - **Dữ liệu ra ngoài đã rút gọn** (`src/tools/summaries.js`): chỉ tên sân, giờ, trạng thái, số tiền, tên món. Không có tên, số điện thoại hay email khách, cũng không có tên nhân viên.
 
 ## Công cụ (đợt 1)

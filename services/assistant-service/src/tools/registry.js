@@ -145,11 +145,11 @@ const TOOLS = [
     roles: STAFF,
     params: { ngay: DATE },
     link: '/history',
-    async run({ app, ctx, args, today, branchId }) {
+    async run({ app, ctx, args, today, timezone, branchId }) {
       checkDates(args, today);
       const date = args.ngay || today;
       const { data, meta } = await app.get(ctx, '/sessions/history', { date, limit: 50 }, { branchId });
-      return { ngay: date, ...S.sessionHistory(data, meta, ctx.timezone) };
+      return { ngay: date, ...S.sessionHistory(data, meta, timezone) };
     }
   },
   {
