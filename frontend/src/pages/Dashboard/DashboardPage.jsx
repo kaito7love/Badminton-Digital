@@ -1,17 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { reportService, courtService, inventoryService } from '../../services/apiServices';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useBranch } from '../../contexts/BranchContext';
 import { getChartColors } from '../../utils/chartColors';
-
-const formatMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')} đ`;
-
-// Backend trả về [{ date, totalRevenue, totalTransactions }] theo thứ tự mới nhất trước
-const toChartData = (rows) =>
-  [...rows]
-    .slice(0, 7)
-    .reverse()
-    .map((row) => ({ date: row.date, revenue: Number(row.totalRevenue || 0) }));
+import { formatMoney } from '../../utils/displayLabels';
+import { todayInZone, DEFAULT_TIMEZONE } from '../../utils/datetime';
+import { compactMoney, lastNDays, revenueSeries, seriesPeriodLabel, shortDayLabel } from '../../utils/revenueSeries';
 
 const COURT_STATE_META = {
   PLAYING: { label: 'Đang chơi', badge: 'Đang chơi', cls: 'text-sky-600 dark:text-sky-400', badgeCls: 'bg-sky-500/10 border-sky-500/30 text-sky-600 dark:text-sky-400' },
@@ -23,6 +18,9 @@ const COURT_STATE_META = {
 export default function DashboardPage() {
   const { theme } = useTheme();
   const chartColors = getChartColors(theme);
+  const { activeTimezone } = useBranch() || {};
+  // "Hôm nay" theo giờ chi nhánh, không theo đồng hồ máy (kế hoạch 80: biểu đồ đủ 7 ngày tới hôm nay).
+  const today = todayInZone(activeTimezone || DEFAULT_TIMEZONE);
   const [summary, setSummary] = useState(null);
   const [chartData, setChartData] = useState([]);
   const [courts, setCourts] = useState([]);
@@ -36,14 +34,15 @@ export default function DashboardPage() {
         setLoading(true);
         const [dashboardRes, revenueRes, courtsRes, extraStockRes, productStockRes] = await Promise.all([
           reportService.getDashboard(),
-          reportService.getRevenueReport({ period: 'daily' }),
+          // Chỉ xin đúng 7 ngày cần vẽ (tham số from/to API đã có).
+          reportService.getRevenueReport({ period: 'daily', from: lastNDays(today, 7)[0], to: today }),
           courtService.getAllCourts(),
           inventoryService.getStockLevels({ limit: 100 }),
           inventoryService.getProductStockLevels({ limit: 100 })
         ]);
 
         setSummary(dashboardRes.data?.data || null);
-        setChartData(toChartData(revenueRes.data?.data || []));
+        setChartData(revenueSeries(revenueRes.data?.data || [], 'daily', today));
         setCourts(courtsRes.data?.data || []);
 
         // Bỏ qua dòng tồn kho của sản phẩm/phụ kiện đã bị xoá (extra/variant
@@ -63,6 +62,7 @@ export default function DashboardPage() {
       }
     };
     fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tải một lần khi mở trang, như trước
   }, []);
 
   if (loading) return <div className="p-8 text-slate-500 dark:text-slate-400 font-semibold animate-pulse">⚡ Đang kết nối dữ liệu vận hành...</div>;
@@ -70,10 +70,16 @@ export default function DashboardPage() {
 
   const stats = summary
     ? [
-        { label: 'Doanh thu hôm nay', value: formatMoney(summary.todayRevenue) },
-        { label: 'Tỷ lệ lấp đầy sân', value: `${Number(summary.occupancyRate || 0)}%`, sub: `${summary.activeCourts}/${summary.operatingCourts} sân đang khai thác` },
-        { label: 'Tổng số sân', value: summary.totalCourts },
-        { label: 'Cảnh báo tồn kho thấp', value: summary.lowStockCount }
+        { label: `Doanh thu hôm nay (${shortDayLabel(today)})`, value: formatMoney(summary.todayRevenue), sub: 'Hoá đơn đã thu tiền trong ngày' },
+        // Số này chỉ đếm sân đang có phiên tính giờ (court_sessions), không đếm sân đang dùng cho giải/giao lưu — ghi đúng
+        // nghĩa thay vì gọi là "tỷ lệ lấp đầy" (kế hoạch 80, quyết định: chỉ đổi nhãn, không sửa backend).
+        {
+          label: 'Sân đang tính giờ',
+          value: `${Number(summary.activeCourts || 0)}/${Number(summary.operatingCourts || 0)}`,
+          sub: `${Number(summary.occupancyRate || 0)}% sân đang khai thác · chưa gồm sân dùng cho giải/giao lưu`
+        },
+        { label: 'Tổng số sân', value: summary.totalCourts, sub: 'Gồm cả sân bảo trì, ngưng khai thác' },
+        { label: 'Mặt hàng sắp hết', value: summary.lowStockCount, sub: 'Dưới ngưỡng cảnh báo, tính tới bây giờ' }
       ]
     : [];
 
@@ -88,12 +94,12 @@ export default function DashboardPage() {
       </div>
 
       {/* Metric Cards Grid */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
         {stats.map((item) => (
-          <div key={item.label} className="rounded-3xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/80 p-6 shadow-2xl backdrop-blur-xl hover:border-emerald-500/40 transition">
-            <p className="text-xs uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400 font-medium">{item.label}</p>
-            <p className="mt-4 text-3xl font-bold text-slate-900 dark:text-slate-100">{item.value}</p>
-            {item.sub && <p className="mt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">{item.sub}</p>}
+          <div key={item.label} className="rounded-2xl sm:rounded-3xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/80 p-4 sm:p-6 shadow-2xl backdrop-blur-xl hover:border-emerald-500/40 transition">
+            <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">{item.label}</p>
+            <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100 sm:mt-3 sm:text-3xl">{item.value}</p>
+            {item.sub && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{item.sub}</p>}
           </div>
         ))}
       </div>
@@ -101,28 +107,35 @@ export default function DashboardPage() {
       {/* Main Charts & Side Cards */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.8fr_1fr]">
 
-        {/* Revenue Line Chart */}
+        {/* Doanh thu theo ngày: biểu đồ CỘT, đủ 7 ngày (kế hoạch 80). Đường cong trơn trước đây gợi ý số liệu không có thật. */}
         <div className="rounded-3xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/80 p-6 md:p-8 shadow-2xl backdrop-blur-xl">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400 font-medium">Biểu Đồ Doanh Thu</p>
-              <h2 className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">Doanh Thu Theo Ngày</h2>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Doanh thu theo ngày</h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Tổng {formatMoney(chartData.reduce((sum, p) => sum + p.revenue, 0))}
+              </p>
             </div>
-            <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-3.5 py-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">7 Kỳ Gần Nhất</span>
+            <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-3.5 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">{seriesPeriodLabel(chartData, 'daily')}</span>
           </div>
 
           <div className="h-[320px] w-full">
-            {chartData.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-sm text-slate-500">Chưa có dữ liệu doanh thu để hiển thị.</div>
+            {chartData.every((p) => p.revenue === 0) ? (
+              <div className="flex h-full items-center justify-center text-sm text-slate-500 dark:text-slate-400">Chưa có doanh thu trong 7 ngày gần nhất.</div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid stroke={chartColors.grid} strokeDasharray="4 4" />
-                  <XAxis dataKey="date" tick={{ fill: chartColors.axisTick, fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: chartColors.axisTick, fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => (v >= 1000000 ? `${v / 1000000}M` : `${v / 1000}K`)} />
-                  <Tooltip formatter={(v) => [formatMoney(v), 'Doanh thu']} contentStyle={{ backgroundColor: chartColors.tooltipBg, borderRadius: 16, border: `1px solid ${chartColors.tooltipBorder}`, color: chartColors.tooltipText }} />
-                  <Line type="monotone" dataKey="revenue" stroke={chartColors.line} strokeWidth={4} dot={{ r: 5, fill: chartColors.line }} activeDot={{ r: 8 }} />
-                </LineChart>
+                <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                  <CartesianGrid stroke={chartColors.grid} strokeDasharray="4 4" vertical={false} />
+                  <XAxis dataKey="label" tick={{ fill: chartColors.axisTick, fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis width={56} tick={{ fill: chartColors.axisTick, fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={compactMoney} allowDecimals={false} />
+                  <Tooltip
+                    cursor={{ fill: chartColors.grid, opacity: 0.4 }}
+                    formatter={(v) => [formatMoney(v), 'Doanh thu']}
+                    labelFormatter={(label) => label}
+                    contentStyle={{ backgroundColor: chartColors.tooltipBg, borderRadius: 16, border: `1px solid ${chartColors.tooltipBorder}`, color: chartColors.tooltipText }}
+                  />
+                  <Bar dataKey="revenue" fill={chartColors.line} radius={[6, 6, 0, 0]} maxBarSize={48} />
+                </BarChart>
               </ResponsiveContainer>
             )}
           </div>

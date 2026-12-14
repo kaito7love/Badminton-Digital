@@ -6,7 +6,8 @@ import { roleOf } from '../../utils/roles';
 import { formatDateTime } from '../../utils/datetime';
 import { useBranch } from '../../contexts/BranchContext';
 
-const formatMoney = (n) => `${Number(n || 0).toLocaleString('vi-VN')} đ`;
+// Tiền dùng chung một kiểu `60.000đ` (kế hoạch 80).
+import { formatMoney } from '../../utils/displayLabels';
 
 
 const SOURCE_LABELS = {
