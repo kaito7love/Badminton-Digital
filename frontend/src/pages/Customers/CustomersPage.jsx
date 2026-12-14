@@ -6,15 +6,10 @@ import { PASSWORD_MIN_LENGTH, PASSWORD_HINT } from '../../utils/passwordRules';
 import { serverMessage } from '../../utils/serverMessage';
 import CustomerRatingButton from '../../features/competition/components/CustomerRatingButton';
 import { toast } from '../../utils/toast';
+import { formatMoney, loyaltyTierLabel } from '../../utils/displayLabels';
 import { confirmDialog } from '../../utils/confirmDialog';
 
-const formatMoney = (n) => {
-  if (n == null) return '₫0';
-  const num = Number(n);
-  if (num >= 1000000) return `₫${(num / 1000000).toFixed(1)}M`;
-  if (num >= 1000) return `₫${(num / 1000).toFixed(0)}K`;
-  return `₫${num}`;
-};
+// Tiền và hạng lấy từ bộ nhãn dùng chung (kế hoạch 79): trước đây `₫0`, `₫60K`, `NORMAL`.
 
 export default function CustomersPage() {
   const [customers, setCustomers] = useState([]);
@@ -209,7 +204,7 @@ export default function CustomersPage() {
                         customer.loyaltyTier === 'gold' ? 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-300' :
                         'bg-slate-200 text-slate-700 dark:bg-slate-700/50 dark:text-slate-300'
                       }`}>
-                        {(customer.loyaltyTier || 'normal').toUpperCase()}
+                        {loyaltyTierLabel(customer.loyaltyTier)}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right space-x-2">

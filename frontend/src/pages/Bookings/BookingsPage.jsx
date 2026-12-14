@@ -8,6 +8,7 @@ import { isValidPhone, normalizePhone, sameName } from '../../utils/phone';
 import InlineNotice from '../../components/InlineNotice';
 import { serverMessage } from '../../utils/serverMessage';
 import { confirmDialog } from '../../utils/confirmDialog';
+import { bookingStatusLabel, formatBookingDate, formatTimeRange } from '../../utils/displayLabels';
 
 export default function BookingsPage() {
   const [bookings, setBookings] = useState([]);
@@ -271,22 +272,23 @@ export default function BookingsPage() {
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
               {bookings.map((b) => {
                 const status = (b.status || '').toUpperCase();
+                const statusText = bookingStatusLabel(b.status);
                 const courtName = b.court?.name || b.courtName || `Sân #${b.courtId}`;
                 const customerName = b.customer?.fullName || 'Khách vãng lai';
                 const phone = b.customer?.phone || '';
-                const date = b.bookingDate || b.date || '';
-                const time = b.startTime && b.endTime ? `${b.startTime} - ${b.endTime}` : '';
+                const date = formatBookingDate(b.bookingDate || b.date);
+                const time = b.startTime && b.endTime ? formatTimeRange(b.startTime, b.endTime) : '';
 
                 return (
                   <div key={b.id} className="rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800/80 dark:bg-slate-950/80 p-6 flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition">
                     <div className="flex items-start justify-between">
                       <div>
-                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400 font-mono">📅 {date} • ⏱ {time}</span>
+                        <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{date} · {time}</span>
                         <h3 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">{customerName}</h3>
                         {phone && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">📞 {phone}</p>}
                       </div>
                       <Badge variant={status === 'CONFIRMED' || status === 'COMPLETED' ? 'emerald' : status === 'PENDING' ? 'amber' : 'rose'}>
-                        {status}
+                        {statusText}
                       </Badge>
                     </div>
                     <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 pt-4 border-t border-slate-200 dark:border-slate-800/80">

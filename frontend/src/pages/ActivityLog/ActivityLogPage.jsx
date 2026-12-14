@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { auditActionLabel, targetLabel } from '../../utils/displayLabels';
 import { createPortal } from 'react-dom';
 import { activityLogService } from '../../services/apiServices';
 import { formatDateTime } from '../../utils/datetime';
@@ -39,9 +40,9 @@ function LogDetailModal({ log, onClose }) {
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-lg font-black text-slate-900 dark:text-white">{log.action}</h3>
+            <h3 className="text-lg font-black text-slate-900 dark:text-white">{auditActionLabel(log.action)}</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {log.targetType ? `${log.targetType}${log.targetId ? ` #${log.targetId}` : ''}` : '—'}
+              {targetLabel(log.targetType, log.targetId)} · <span className="font-mono">{log.action}</span>
             </p>
           </div>
           <button
@@ -208,9 +209,9 @@ export default function ActivityLogPage() {
                           <p className="font-semibold text-slate-900 dark:text-white">{log.user?.fullName || 'Hệ thống'}</p>
                           {log.employee?.position && <p className="text-xs text-slate-400 dark:text-slate-500">{log.employee.position}</p>}
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-xs text-violet-700 dark:text-violet-300">{log.action}</td>
+                        <td className="px-4 py-3.5 text-xs font-semibold text-violet-700 dark:text-violet-300" title={log.action}>{auditActionLabel(log.action)}</td>
                         <td className="px-4 py-3.5 text-slate-600 dark:text-slate-300 text-xs">
-                          {log.targetType ? `${log.targetType}${log.targetId ? ` #${log.targetId}` : ''}` : '—'}
+                          {targetLabel(log.targetType, log.targetId)}
                         </td>
                         <td className="px-4 py-3.5">
                           <button
