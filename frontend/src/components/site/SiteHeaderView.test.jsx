@@ -86,7 +86,7 @@ describe('SiteHeaderView — kiểu và thanh tab', () => {
     for (const path of ['/', '/thi-dau', '/shop']) {
       const html = render(path);
       const tabs = /aria-label="Điều hướng nhanh"[\s\S]*<\/nav>/.exec(html)[0];
-      expect(text(tabs)).toMatch(/Trang chủ\|.*Cửa hàng\|.*Đặt sân\|.*Thi đấu\|.*Profile/);
+      expect(text(tabs)).toMatch(/Trang chủ\|.*Đặt sân\|.*Cửa hàng\|.*Thi đấu\|.*Tài khoản/);
     }
   });
 

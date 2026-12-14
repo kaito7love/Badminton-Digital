@@ -147,14 +147,15 @@ export function buildSiteNav({ user = null, competitionOn = true } = {}) {
 
   // Thanh tab dưới trên điện thoại: mỗi mục chính một ô + Profile (khách chưa đăng nhập đi tới đăng nhập).
   const tabs = [
+    // Cùng thứ tự với menu trên laptop (kế hoạch 79).
     { key: NAV_KEYS.home, label: 'Trang chủ', icon: '🏠', to: '/' },
-    { key: NAV_KEYS.shop, label: 'Cửa hàng', icon: '🛍️', to: '/shop' },
-    { key: NAV_KEYS.book, label: 'Đặt sân', icon: '🎟️', to: '/dat-san' }
+    { key: NAV_KEYS.book, label: 'Đặt sân', icon: '🎟️', to: '/dat-san' },
+    { key: NAV_KEYS.shop, label: 'Cửa hàng', icon: '🛍️', to: '/shop' }
   ];
   if (competitionOn) tabs.push({ key: NAV_KEYS.comp, label: 'Thi đấu', icon: '🏆', to: '/thi-dau' });
   tabs.push({
     key: NAV_KEYS.profile,
-    label: 'Profile',
+    label: 'Tài khoản',
     icon: '👤',
     to: !user ? '/login' : isStaff(user) ? homePathForRole(user) : '/account'
   });

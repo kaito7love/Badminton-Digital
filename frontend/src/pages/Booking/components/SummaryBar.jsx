@@ -8,7 +8,8 @@ import Portal from './Portal';
  * Thanh tóm tắt dính đáy: sân, khung giờ, tạm tính và nút đặt.
  *
  * Dưới 1024 px (có thanh tab dưới của header, cao 64 px) thanh nằm cố định ngay
- * trên thanh tab; từ 1024 px trở lên nó dính đáy khung nhìn trong cột nội dung.
+ * trên thanh tab; từ 1024 px trở lên nó nằm trong luồng, ngay TRÊN lưới, không dính
+ * (kế hoạch 79: dính đáy thì đè lên hàng sân khách vừa chọn ở màn 1366×768).
  */
 export default function SummaryBar({ summary, date, role, onBook, portal = false }) {
   // Dưới lg thanh `fixed` phải ra khỏi <main> (xem Portal); từ lg nó dính trong luồng nên ở lại.
@@ -18,7 +19,7 @@ export default function SummaryBar({ summary, date, role, onBook, portal = false
     'fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto grid max-w-4xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 ' +
     'rounded-2xl border border-slate-300 bg-white/95 py-3 pl-4 pr-[4.5rem] shadow-xl backdrop-blur ' +
     'dark:border-white/15 dark:bg-slate-900/95 sm:pr-4 ' +
-    'lg:sticky lg:inset-x-auto lg:bottom-4 lg:mt-5 lg:flex lg:max-w-none lg:flex-wrap lg:justify-between lg:gap-x-6 lg:p-4';
+    'lg:static lg:inset-x-auto lg:mb-4 lg:flex lg:max-w-none lg:flex-wrap lg:justify-between lg:gap-x-6 lg:p-4';
 
   if (!summary) {
     return wrap(

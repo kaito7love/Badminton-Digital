@@ -17,6 +17,54 @@ const FALLBACK_HOURS = { open: "05:00", close: "23:00" };
 
 const formatVnd = (value) => `${Number(value || 0).toLocaleString("vi-VN")}đ`;
 
+// Nội dung trang chủ (kế hoạch 79): chỉ nói điều hệ thống làm thật, mỗi thẻ một câu riêng.
+export const FACILITIES = [
+  ["Đặt sân trực tuyến", "Xem giờ trống của từng sân và giữ chỗ trước tối đa 14 ngày, mỗi lượt tối đa 3 giờ."],
+  ["Nhắc lịch đặt", "Lịch được xác nhận, đổi giờ hay huỷ đều có thông báo trong tài khoản của bạn."],
+  ["Thuê đồ tại quầy", "Quên vợt cũng không sao: thuê vợt, mua cầu và nước uống ngay tại quầy."],
+  ["Giải đấu & giao lưu", "Theo dõi giải, đăng ký thi đấu và các buổi giao lưu của sân ở mục Thi đấu."],
+];
+
+export const SERVICES = [
+  ["Thuê vợt", "Vợt cho thuê theo buổi, nhận và trả tại quầy."],
+  ["Cầu lông", "Mua cầu theo quả, tính chung vào hoá đơn sân."],
+  ["Nước uống", "Nước suối gọi tại quầy trong lúc chơi, tính chung vào hoá đơn sân."],
+];
+
+/** Dòng thông tin đầu trang: số sân nhận đặt + giờ mở cửa, từ dữ liệu thật. Chưa có sân thì không hiện. */
+export function heroFacts(courts, hours) {
+  const open = (courts || []).filter((c) => c.bookable).length;
+  if (!open) return null;
+  return `${open} sân nhận đặt · mở cửa ${hours.open}–${hours.close} hằng ngày`;
+}
+
+const pad2 = (h) => `${String(h).padStart(2, "0")}:00`;
+
+/** Các ô bảng giá: giờ thường, giờ cao điểm, và sân VIP nếu chi nhánh có. Không có số thì ghi "—", không bịa. */
+export function pricingRows(courts, peakHours) {
+  const list = courts || [];
+  const standard = list.find((c) => !/vip/i.test(c.name)) || list[0];
+  const vip = list.find((c) => /vip/i.test(c.name));
+  const window = `${pad2(peakHours.peakStartHour)}–${pad2(peakHours.peakEndHour)}`;
+  const rows = [
+    ["Giờ thường", standard ? formatVnd(standard.offpeakPricePerHour) : "—", `Ngoài khung ${window}`],
+    ["Giờ cao điểm", standard ? formatVnd(standard.peakPricePerHour) : "—", `${window} hằng ngày`],
+  ];
+  if (vip) rows.push([vip.name, formatVnd(vip.peakPricePerHour), `Giờ cao điểm · giờ thường ${formatVnd(vip.offpeakPricePerHour)}`]);
+  return rows;
+}
+
+/** Hỏi đáp: chỉ những gì hệ thống làm thật (giới hạn đặt khớp backend: 14 ngày, 3 giờ, huỷ khi còn chờ/đã xác nhận). */
+export function faq(hours) {
+  return [
+    ["Đặt trước được bao lâu?", `Bạn đặt được từ hôm nay tới 13 ngày sau, mỗi lượt tối đa 3 giờ, trong giờ mở cửa ${hours.open}–${hours.close}.`],
+    ["Có phải trả tiền khi đặt không?", "Không. Đặt sân trên web chỉ giữ chỗ; bạn thanh toán tại quầy sau khi chơi."],
+    ["Huỷ lịch thế nào?", "Vào \"Lịch đặt của tôi\" và bấm huỷ khi lịch còn ở trạng thái chờ xác nhận hoặc đã xác nhận."],
+    ["Vì sao phải đăng nhập?", "Để sân biết ai đã giữ chỗ, gửi thông báo khi lịch được xác nhận hay thay đổi, và để bạn tự xem hoặc huỷ lịch của mình."],
+    ["Có thuê vợt, mua cầu không?", "Có, tại quầy. Tiền thuê và tiền cầu được cộng vào hoá đơn sân khi bạn thanh toán."],
+  ];
+}
+
 /**
  * Trang chủ chỉ GIỚI THIỆU: mọi nút "đặt sân" đều dẫn tới /dat-san (kế hoạch 30).
  * Việc chọn ngày/giờ/sân, hỏi chỗ trống và tạo booking nằm ở một nơi duy nhất là
@@ -35,6 +83,8 @@ export default function HomePage() {
   const [operatingHours, setOperatingHours] = useState(FALLBACK_HOURS);
   const [catalogError, setCatalogError] = useState(null);
   const currentBranch = branches.find((b) => String(b.id) === String(selectedBranchId));
+  const facts = heroFacts(courts, operatingHours);
+  const pricing = pricingRows(courts, peakHours);
 
   // Danh sách chi nhánh cho bộ chọn — chỉ tải 1 lần, độc lập với chi nhánh
   // đang xem.
@@ -139,7 +189,7 @@ export default function HomePage() {
         <div className="absolute inset-0 z-0 opacity-40">
           <img
             src="/assets/images/hero_bg.jpg"
-            alt="Stadium BG"
+            alt=""
             className="w-full h-full object-cover scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-[#030508]/40 via-[#030508]/80 to-[#030508]"></div>
@@ -148,39 +198,41 @@ export default function HomePage() {
         {/* 3D Visual Graphic */}
         <img
           src="/assets/images/shuttlecock_3d.jpg"
-          alt="3D Shuttlecock Visual"
+          alt=""
           className="absolute right-6 top-1/4 w-80 h-80 object-contain pointer-events-none z-10 hidden lg:block floating-hero-visual filter drop-shadow-[0_25px_60px_rgba(0,255,102,0.4)]"
         />
 
         <div className="max-w-7xl mx-auto px-6 relative z-20 w-full">
           <div className="grid lg:grid-cols-12 gap-12 items-center">
-            {/* Left Content */}
+            {/* Bên trái: lời giới thiệu. Chỉ nói điều hệ thống làm thật (kế hoạch 79): số sân, giờ mở cửa lấy từ /public/courts. */}
             <div className="lg:col-span-7">
-              <div className="live-ticker mb-6">
-                <span className="live-ticker-dot"></span>
-                LIVE STADIUM SYNC: 8 COURTS OPEN RIGHT NOW
-              </div>
+              {facts && (
+                <div className="live-ticker mb-6">
+                  <span className="live-ticker-dot"></span>
+                  {facts}
+                </div>
+              )}
 
-              <h1 className="font-kinetic text-6xl sm:text-8xl font-black text-white leading-none mb-6 uppercase tracking-tighter">
-                PLAY AT THE <br />
-                <span className="text-gradient-nike">SPEED OF LIGHT</span>
+              <h1 className="font-kinetic text-5xl sm:text-8xl font-black text-white leading-none mb-6 uppercase tracking-tighter">
+                CHƠI CẦU LÔNG <br />
+                <span className="text-gradient-nike">ĐẶT SÂN TRONG MỘT PHÚT</span>
               </h1>
 
-              <p className="text-xl text-slate-300 mb-10 max-w-2xl font-medium leading-relaxed">
-                Reserve BWF-certified synthetic courts with sub-second instant
-                booking. Engineered with shock-absorbing subflooring and
-                glare-free vertical LED lighting arrays.
+              <p className="text-lg sm:text-xl text-slate-300 mb-10 max-w-2xl font-medium leading-relaxed">
+                Xem sân nào còn trống theo từng giờ, chọn khung giờ và giữ chỗ ngay trên điện thoại.
+                Thuê vợt, mua cầu và thanh toán tại quầy khi tới chơi.
               </p>
 
               <div className="flex flex-wrap items-center gap-5">
                 <Link to="/dat-san" className="btn-nike-bolt border-0 cursor-pointer">
-                  RESERVE COURT NOW
+                  ĐẶT SÂN NGAY
                   <svg
                     className="w-5 h-5"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="3"
                     viewBox="0 0 24 24"
+                    aria-hidden="true"
                   >
                     <path d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
                   </svg>
@@ -190,7 +242,7 @@ export default function HomePage() {
                   onClick={() => scrollToSection("courts")}
                   className="btn-nike-dark border-0 cursor-pointer"
                 >
-                  EXPLORE ARENAS
+                  XEM CÁC SÂN
                 </button>
               </div>
             </div>
@@ -207,18 +259,17 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* FEATURED COURTS SECTION */}
+      {/* SÂN CỦA CHI NHÁNH */}
       <section className="py-32 relative z-10" id="courts">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center max-w-3xl mx-auto mb-20">
-            <div className="live-ticker mb-4">ENGINEERED FOR PEAK SPEED</div>
+            <div className="live-ticker mb-4">SÂN</div>
             <h2 className="font-kinetic text-5xl sm:text-6xl font-black text-white uppercase tracking-tighter">
-              WORLD-CLASS{" "}
-              <span className="text-gradient-nike">ARENA COURTS</span>
+              CÁC SÂN{" "}
+              <span className="text-gradient-nike">ĐANG NHẬN ĐẶT</span>
             </h2>
             <p className="text-slate-400 text-lg mt-4 font-medium">
-              Multi-layered rubber cushion base paired with high-contrast BWF
-              synthetic floor mats and 1200 Lux glare-free vertical arrays.
+              Giá dưới đây là giá đang áp dụng của từng sân. Bấm vào một sân để xem giờ còn trống.
             </p>
           </div>
 
@@ -237,7 +288,7 @@ export default function HomePage() {
                 <div className="flex items-center gap-3">
                   <label
                     htmlFor="branch-select"
-                    className="font-kinetic text-[10px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap"
+                    className="font-kinetic text-xs font-black text-slate-400 uppercase tracking-widest whitespace-nowrap"
                   >
                     Đổi chi nhánh
                   </label>
@@ -261,134 +312,44 @@ export default function HomePage() {
 
           {layout ? (
             <CourtFloorPlan layout={layout} courts={courts} onSelectCourt={() => navigate("/dat-san")} />
+          ) : courts.length > 0 ? (
+            // Không có sơ đồ mặt bằng: một thẻ cho mỗi sân THẬT của chi nhánh (trước đây là 3 thẻ dựng sẵn với mô tả bịa).
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              {courts.map((court, i) => (
+                <div key={court.id ?? court.name} className="nike-card group">
+                  <div className="relative h-56 overflow-hidden">
+                    <img
+                      src={i % 2 ? "/assets/images/court_2.jpg" : "/assets/images/court_1.jpg"}
+                      alt=""
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                    />
+                    <span
+                      className={`absolute top-4 left-4 font-kinetic font-black text-xs px-3.5 py-1.5 rounded-full uppercase tracking-widest ${
+                        court.bookable ? "bg-emerald-400 text-slate-950" : "bg-amber-400 text-slate-950"
+                      }`}
+                    >
+                      {court.bookable ? "Nhận đặt" : "Bảo trì"}
+                    </span>
+                  </div>
+                  <div className="p-8">
+                    <h3 className="font-kinetic text-2xl font-black text-white uppercase mb-3">{court.name}</h3>
+                    <p className="text-slate-300 text-sm font-medium">
+                      Giờ thường <strong className="text-white">{formatVnd(court.offpeakPricePerHour)}/giờ</strong>
+                      {" · "}
+                      Cao điểm <strong className="text-white">{formatVnd(court.peakPricePerHour)}/giờ</strong>
+                    </p>
+                    {court.note && <p className="text-amber-300 text-sm mt-2">{court.note}</p>}
+                    {court.bookable && (
+                      <Link to="/dat-san" className="w-full btn-nike-dark justify-center text-xs py-4 mt-6">
+                        XEM GIỜ TRỐNG
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : (
-          <div className="grid md:grid-cols-3 gap-8">
-            {/* Court 1 */}
-            <div className="nike-card group">
-              <div className="relative h-64 overflow-hidden">
-                <img
-                  src="/assets/images/court_1.jpg"
-                  alt="BWF Court"
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                />
-                <span className="absolute top-4 left-4 bg-emerald-400 text-slate-950 font-kinetic font-black text-[10px] px-3.5 py-1.5 rounded-full uppercase tracking-widest">
-                  LIVE OPEN
-                </span>
-                <span className="absolute top-4 right-4 bg-slate-950/80 text-white font-kinetic font-black text-sm px-4 py-1.5 rounded-full border border-white/10">
-                  {courts[0] ? `${formatVnd(courts[0].offpeakPricePerHour)} / giờ` : "—"}
-                </span>
-              </div>
-              <div className="p-8">
-                <div className="flex justify-between items-center mb-3">
-                  <h3 className="font-kinetic text-2xl font-black text-white uppercase">
-                    {courts[0]?.name || "Đang tải..."}
-                  </h3>
-                  <span className="text-amber-400 font-black text-sm">
-                    ★ 4.9
-                  </span>
-                </div>
-                <p className="text-slate-400 text-sm mb-6 font-medium">
-                  Official tournament court with broadcast LED lights and
-                  spectator gallery.
-                </p>
-                <div className="flex flex-wrap gap-2 mb-8">
-                  <span className="bg-slate-950/80 text-slate-300 font-kinetic text-xs px-3 py-1.5 rounded-lg border border-white/10">
-                    BWF 5.0mm Mat
-                  </span>
-                  <span className="bg-slate-950/80 text-slate-300 font-kinetic text-xs px-3 py-1.5 rounded-lg border border-white/10">
-                    1200 LUX LED
-                  </span>
-                </div>
-                <Link to="/dat-san" className="w-full btn-nike-dark justify-center text-xs py-4">
-                  BOOK COURT 01
-                </Link>
-              </div>
-            </div>
-
-            {/* Court 2 (VIP) */}
-            <div className="nike-card group border-amber-400/40">
-              <div className="relative h-64 overflow-hidden">
-                <img
-                  src="/assets/images/court_2.jpg"
-                  alt="VIP Suite"
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                />
-                <span className="absolute top-4 left-4 bg-amber-400 text-slate-950 font-kinetic font-black text-[10px] px-3.5 py-1.5 rounded-full uppercase tracking-widest">
-                  VIP SUITE
-                </span>
-                <span className="absolute top-4 right-4 bg-slate-950/80 text-white font-kinetic font-black text-sm px-4 py-1.5 rounded-full border border-white/10">
-                  {courts[1] ? `${formatVnd(courts[1].offpeakPricePerHour)} / giờ` : "—"}
-                </span>
-              </div>
-              <div className="p-8">
-                <div className="flex justify-between items-center mb-3">
-                  <h3 className="font-kinetic text-2xl font-black text-white uppercase">
-                    {courts[1]?.name || "Đang tải..."}
-                  </h3>
-                  <span className="text-amber-400 font-black text-sm">
-                    ★ 5.0
-                  </span>
-                </div>
-                <p className="text-slate-400 text-sm mb-6 font-medium">
-                  Enclosed private suite with leather lounge, mini bar &
-                  surround sound.
-                </p>
-                <div className="flex flex-wrap gap-2 mb-8">
-                  <span className="bg-slate-950/80 text-slate-300 font-kinetic text-xs px-3 py-1.5 rounded-lg border border-white/10">
-                    Private Suite
-                  </span>
-                  <span className="bg-slate-950/80 text-slate-300 font-kinetic text-xs px-3 py-1.5 rounded-lg border border-white/10">
-                    Maple Subfloor
-                  </span>
-                </div>
-                <Link to="/dat-san" className="w-full btn-nike-bolt justify-center text-xs py-4">
-                  RESERVE VIP SUITE
-                </Link>
-              </div>
-            </div>
-
-            {/* Court 3 */}
-            <div className="nike-card group">
-              <div className="relative h-64 overflow-hidden">
-                <img
-                  src="/assets/images/court_1.jpg"
-                  alt="Pro Studio"
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                />
-                <span className="absolute top-4 left-4 bg-emerald-400 text-slate-950 font-kinetic font-black text-[10px] px-3.5 py-1.5 rounded-full uppercase tracking-widest">
-                  LIVE OPEN
-                </span>
-                <span className="absolute top-4 right-4 bg-slate-950/80 text-white font-kinetic font-black text-sm px-4 py-1.5 rounded-full border border-white/10">
-                  {courts[2] ? `${formatVnd(courts[2].offpeakPricePerHour)} / giờ` : "—"}
-                </span>
-              </div>
-              <div className="p-8">
-                <div className="flex justify-between items-center mb-3">
-                  <h3 className="font-kinetic text-2xl font-black text-white uppercase">
-                    {courts[2]?.name || "Đang tải..."}
-                  </h3>
-                  <span className="text-amber-400 font-black text-sm">
-                    ★ 4.8
-                  </span>
-                </div>
-                <p className="text-slate-400 text-sm mb-6 font-medium">
-                  High-speed camera tracking studio for smash velocity and
-                  footwork analysis.
-                </p>
-                <div className="flex flex-wrap gap-2 mb-8">
-                  <span className="bg-slate-950/80 text-slate-300 font-kinetic text-xs px-3 py-1.5 rounded-lg border border-white/10">
-                    Smash Analytics
-                  </span>
-                  <span className="bg-slate-950/80 text-slate-300 font-kinetic text-xs px-3 py-1.5 rounded-lg border border-white/10">
-                    Cushioned Base
-                  </span>
-                </div>
-                <Link to="/dat-san" className="w-full btn-nike-dark justify-center text-xs py-4">
-                  BOOK COURT 03
-                </Link>
-              </div>
-            </div>
-          </div>
+            <p className="text-center text-slate-400">{catalogError || "Đang tải danh sách sân…"}</p>
           )}
         </div>
       </section>
@@ -396,27 +357,17 @@ export default function HomePage() {
       <section className="py-32 relative z-10" id="facilities">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center max-w-3xl mx-auto mb-12">
-            <div className="live-ticker mb-4">PREMIUM AMENITIES</div>
+            <div className="live-ticker mb-4">TIỆN ÍCH</div>
             <h2 className="font-kinetic text-5xl font-black text-white uppercase">
-              EVERYTHING FOR{" "}
-              <span className="text-gradient-nike">BETTER PLAY</span>
+              MỌI THỨ CHO{" "}
+              <span className="text-gradient-nike">MỘT BUỔI CHƠI</span>
             </h2>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[
-              "BWF shock-absorbing mats",
-              "Anti-glare LED lighting",
-              "Changing rooms & lockers",
-              "Convenient parking",
-            ].map((item) => (
-              <div key={item} className="nike-card p-6">
-                <h3 className="font-kinetic text-xl font-black text-white uppercase">
-                  {item}
-                </h3>
-                <p className="text-slate-400 text-sm mt-3">
-                  A clean, comfortable environment designed for every training
-                  session.
-                </p>
+            {FACILITIES.map(([title, text]) => (
+              <div key={title} className="nike-card p-6">
+                <h3 className="font-kinetic text-xl font-black text-white uppercase">{title}</h3>
+                <p className="text-slate-400 text-sm mt-3">{text}</p>
               </div>
             ))}
           </div>
@@ -426,36 +377,15 @@ export default function HomePage() {
       <section className="py-32 bg-slate-950/80 relative z-10" id="pricing">
         <div className="max-w-5xl mx-auto px-6">
           <div className="text-center mb-12">
-            <div className="live-ticker mb-4">CLEAR PRICING</div>
+            <div className="live-ticker mb-4">BẢNG GIÁ</div>
             <h2 className="font-kinetic text-5xl font-black text-white uppercase">
-              CHOOSE YOUR <span className="text-gradient-nike">COURT TIME</span>
+              GIÁ SÂN <span className="text-gradient-nike">THEO GIỜ</span>
             </h2>
           </div>
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className={`grid gap-6 ${pricing.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
             {/* Bảng giá phải là giá đang áp dụng thật. Đây là chỗ khách nhìn để
                 quyết định, treo nhầm một con số là mất lòng tin ngay ở bước đầu. */}
-            {(() => {
-              const standard = courts.find((c) => !/vip/i.test(c.name)) || courts[0];
-              const vip = courts.find((c) => /vip/i.test(c.name));
-              const pad = (h) => `${String(h).padStart(2, "0")}:00`;
-              return [
-                [
-                  "Giờ thường",
-                  standard ? formatVnd(standard.offpeakPricePerHour) : "—",
-                  `Ngoài khung ${pad(peakHours.peakStartHour)}–${pad(peakHours.peakEndHour)}`,
-                ],
-                [
-                  "Giờ cao điểm",
-                  standard ? formatVnd(standard.peakPricePerHour) : "—",
-                  `${pad(peakHours.peakStartHour)}–${pad(peakHours.peakEndHour)} hằng ngày`,
-                ],
-                [
-                  vip ? vip.name : "Sân VIP",
-                  vip ? formatVnd(vip.peakPricePerHour) : "—",
-                  "Mặt thảm cao cấp, giá giờ cao điểm",
-                ],
-              ];
-            })().map(([title, price, detail]) => (
+            {pricing.map(([title, price, detail]) => (
               <div key={title} className="nike-card p-8 text-center">
                 <h3 className="font-kinetic text-2xl font-black text-white uppercase">
                   {title}
@@ -466,7 +396,7 @@ export default function HomePage() {
                 </p>
                 <p className="text-slate-400">{detail}</p>
                 <Link to="/dat-san" className="btn-nike-dark justify-center text-xs py-3 mt-7 border-0 cursor-pointer w-full">
-                  BOOK NOW
+                  ĐẶT SÂN
                 </Link>
               </div>
             ))}
@@ -477,17 +407,13 @@ export default function HomePage() {
       <section className="py-32 relative z-10" id="services">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-12">
-            <div className="live-ticker mb-4">ON-COURT SUPPORT</div>
+            <div className="live-ticker mb-4">TẠI QUẦY</div>
             <h2 className="font-kinetic text-5xl font-black text-white uppercase">
-              GEAR & <span className="text-gradient-nike">COACHING</span>
+              VỢT, CẦU <span className="text-gradient-nike">& NƯỚC UỐNG</span>
             </h2>
           </div>
           <div className="grid md:grid-cols-3 gap-6">
-            {[
-              ["Racket rental", "Quality rackets ready at the counter."],
-              ["Feather shuttles", "Add a tube of match-ready shuttles."],
-              ["Personal coaching", "Book a focused session with a coach."],
-            ].map(([title, description]) => (
+            {SERVICES.map(([title, description]) => (
               <div key={title} className="nike-card p-7">
                 <h3 className="font-kinetic text-2xl font-black text-white uppercase">
                   {title}
@@ -503,11 +429,11 @@ export default function HomePage() {
                 Cửa hàng phụ kiện & trang phục
               </h3>
               <p className="text-slate-400 mt-2">
-                Vợt, áo, quần, túi và phụ kiện chính hãng bán tại quầy — xem giá và size màu còn hàng trước khi tới.
+                Vợt, áo, quần, túi và phụ kiện bán tại quầy — xem giá và size, màu còn hàng trước khi tới.
               </p>
             </div>
             <Link to="/shop" className="btn-nike-bolt text-xs shrink-0">
-              Xem cửa hàng 🛍️
+              Xem cửa hàng
             </Link>
           </div>
         </div>
@@ -516,26 +442,13 @@ export default function HomePage() {
       <section className="py-32 bg-slate-950/80 relative z-10" id="faq">
         <div className="max-w-3xl mx-auto px-6">
           <div className="text-center mb-12">
-            <div className="live-ticker mb-4">HELP CENTER</div>
+            <div className="live-ticker mb-4">HỎI ĐÁP</div>
             <h2 className="font-kinetic text-5xl font-black text-white uppercase">
-              FREQUENTLY ASKED{" "}
-              <span className="text-gradient-nike">QUESTIONS</span>
+              CÂU HỎI{" "}
+              <span className="text-gradient-nike">THƯỜNG GẶP</span>
             </h2>
           </div>
-          {[
-            [
-              "Can I cancel a booking?",
-              "Manage or cancel your booking from your signed-in account, subject to the venue policy.",
-            ],
-            [
-              "Why do I need to sign in?",
-              "Signing in confirms your booking details and protects your payment.",
-            ],
-            [
-              "Can I rent equipment?",
-              "Yes. Rackets, shuttles and coaching are available at checkout.",
-            ],
-          ].map(([question, answer]) => (
+          {faq(operatingHours).map(([question, answer]) => (
             <details key={question} className="nike-card p-6 mb-4">
               <summary className="font-kinetic font-black text-white cursor-pointer">
                 {question}
