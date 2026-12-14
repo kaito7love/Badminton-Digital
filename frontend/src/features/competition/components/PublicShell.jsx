@@ -14,7 +14,7 @@ export default function PublicShell({ children, title, subtitle }) {
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <SiteHeader />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 lg:pb-16">
+      <main id="noi-dung" tabIndex={-1} className="outline-none mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 lg:pb-16">
         {(title || subtitle) && (
           <div className="mb-5">
             {title && <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">{title}</h1>}

@@ -43,6 +43,9 @@ export default function SiteHeaderView({
 
   return (
     <>
+      {/* Kế hoạch 80: Tab đầu tiên nhảy thẳng tới nội dung, khỏi đi qua ~12 mục của header. Mọi khung dùng header này
+          (CustomerLayout, PublicShell, Trang chủ) đều có <main id="noi-dung">. */}
+      <a href="#noi-dung" className="skip-link">Bỏ qua tới nội dung</a>
       <header
         ref={rootRef}
         data-site-header

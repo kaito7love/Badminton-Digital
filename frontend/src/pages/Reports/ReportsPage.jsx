@@ -15,8 +15,7 @@ export default function ReportsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-sm uppercase tracking-[0.24em] text-emerald-600 dark:text-emerald-400 font-medium">Reports &amp; Analytics</p>
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Báo cáo &amp; Thống kê doanh thu</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Báo cáo &amp; thống kê doanh thu</h1>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">Phân tích doanh thu sân, phụ kiện, bán lẻ và đối chiếu kho, kèm xuất dữ liệu Excel/PDF.</p>
       </div>
 

@@ -597,7 +597,7 @@ export default function HistoryPage() {
             🕐
           </div>
           <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Lịch Sử Hoạt Động</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Lịch sử hoạt động</h1>
             <p className="text-sm text-slate-500 dark:text-slate-500 font-medium">Tra cứu phiên chơi và đặt sân trong quá khứ</p>
           </div>
         </div>

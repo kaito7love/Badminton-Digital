@@ -126,8 +126,7 @@ export default function EmployeesPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-sm uppercase tracking-[0.24em] text-emerald-600 dark:text-emerald-400 font-medium">Employees</p>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Quản lý nhân viên</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Quản lý nhân viên</h1>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
             Quản lý danh sách nhân viên, ca làm việc và quyền truy cập hệ thống.
           </p>

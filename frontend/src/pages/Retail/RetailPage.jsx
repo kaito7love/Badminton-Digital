@@ -34,8 +34,7 @@ export default function RetailPage() {
     <div className="space-y-8">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-sm uppercase tracking-[0.24em] text-emerald-600 dark:text-emerald-400 font-medium">Retail</p>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Bán Lẻ Dụng Cụ</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Bán lẻ dụng cụ</h1>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
             Vợt, áo, quần, phụ kiện — bán tại quầy độc lập với luồng thuê sân. Tồn kho theo từng chi nhánh, danh mục dùng chung toàn chuỗi.
           </p>

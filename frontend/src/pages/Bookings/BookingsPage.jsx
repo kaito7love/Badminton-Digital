@@ -266,7 +266,7 @@ export default function BookingsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Quản lý đặt sân</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Quản lý đặt sân</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">Lịch khách đặt online và tại quầy: duyệt, đổi giờ hoặc huỷ.</p>
         </div>
 

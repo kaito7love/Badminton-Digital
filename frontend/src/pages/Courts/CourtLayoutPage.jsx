@@ -325,10 +325,7 @@ export default function CourtLayoutPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-sm uppercase tracking-[0.24em] text-emerald-600 dark:text-emerald-400 font-medium">
-            Court Floor Plan Editor
-          </p>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             Sơ đồ mặt bằng — {branchName || '…'}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

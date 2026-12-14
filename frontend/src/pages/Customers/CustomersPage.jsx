@@ -137,8 +137,7 @@ export default function CustomersPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-sm uppercase tracking-[0.24em] text-emerald-600 dark:text-emerald-400 font-medium">Customers</p>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Danh sách khách hàng</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Danh sách khách hàng</h1>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">Tra cứu nhanh khách hàng, cập nhật SĐT, thông tin cá nhân và lịch sử tiêu dùng.</p>
         </div>
         <div className="flex flex-wrap gap-3">

@@ -122,7 +122,7 @@ export default function ActivityLogPage() {
           📋
         </div>
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Nhật Ký Hoạt Động</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Nhật ký hoạt động</h1>
           <p className="text-sm text-slate-500 dark:text-slate-500 font-medium">Ai đã làm gì, lúc nào, trong chi nhánh đang xem</p>
         </div>
       </div>

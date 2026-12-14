@@ -28,7 +28,7 @@ export default function CustomerLayout({ eyebrow, title, subtitle, action, clear
     <div className={`kinetic-surface nike-grid-bg flex flex-col${light ? ' kinetic-light' : ''}`}>
       <SiteHeader />
 
-      <main className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-5 pb-28 pt-10 sm:px-6 lg:pb-20">
+      <main id="noi-dung" tabIndex={-1} className="outline-none relative z-10 mx-auto w-full max-w-7xl flex-1 px-5 pb-28 pt-10 sm:px-6 lg:pb-20">
         {(title || eyebrow) && (
           <div className="mb-10 flex flex-wrap items-end justify-between gap-5">
             <div>

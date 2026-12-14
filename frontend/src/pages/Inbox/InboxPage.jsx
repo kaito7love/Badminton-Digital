@@ -51,7 +51,7 @@ export default function InboxPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Thông Báo</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Thông báo</h1>
           <p className="text-sm font-medium text-slate-500">Những việc cần chú ý trong 14 ngày gần đây theo vai trò của bạn.</p>
         </div>
         <button

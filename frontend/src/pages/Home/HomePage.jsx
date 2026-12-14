@@ -184,6 +184,8 @@ export default function HomePage() {
       {/* Header chung (kế hoạch 28): trong suốt đè lên ảnh, thành kính mờ khi cuộn; Trang chủ luôn tối nên tone="dark". */}
       <SiteHeader tone="dark" overlay />
 
+      <main id="noi-dung" tabIndex={-1} className="outline-none">
+
       {/* HERO SECTION (~100vh) */}
       <section className="relative min-h-screen pt-36 pb-24 flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0 opacity-40">
@@ -460,6 +462,8 @@ export default function HomePage() {
       </section>
 
       {/* Chân trang chung (kế hoạch 31); Trang chủ luôn tối nên tone="dark". */}
+      </main>
+
       <SiteFooter tone="dark" />
     </div>
   );

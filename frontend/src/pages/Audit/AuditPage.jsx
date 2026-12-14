@@ -178,7 +178,7 @@ export default function AuditPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">Nhật Ký Hệ Thống</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Nhật ký hệ thống</h1>
           <p className="text-sm font-medium text-slate-500">Ai làm gì, ở đâu, lúc nào, từ máy nào — mọi chi nhánh (chỉ admin).</p>
         </div>
         <button
