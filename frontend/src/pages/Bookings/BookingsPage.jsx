@@ -254,9 +254,9 @@ export default function BookingsPage() {
 
   // Tìm theo SĐT/tên chỉ trong ngày đang xem (đã tải cả ngày); API chưa có tham số tìm.
   const shown = filters.date && filters.q ? bookings.filter((b) => matchesSearch(b, filters.q)) : bookings;
-  const filterInput = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-400 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white';
-  const filterBtn = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800';
-  const cardBtn = (tone) => `min-h-[36px] rounded-lg px-3 hover:bg-slate-200/70 dark:hover:bg-slate-800 ${tone}`;
+  const filterInput = 'min-h-[44px] lg:min-h-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-400 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white';
+  const filterBtn = 'min-h-[44px] lg:min-h-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800';
+  const cardBtn = (tone) => `min-h-[44px] lg:min-h-[36px] rounded-lg px-3 hover:bg-slate-200/70 dark:hover:bg-slate-800 ${tone}`;
 
   if (loading) return <div className="p-8 text-slate-500 dark:text-slate-400 font-semibold animate-pulse">⚡ Đang tải lịch đặt sân...</div>;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400 font-semibold">❌ Lỗi: {error}</div>;
@@ -277,7 +277,7 @@ export default function BookingsPage() {
               role="tab"
               aria-selected={viewMode === 'list'}
               onClick={() => setViewMode('list')}
-              className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${viewMode === 'list' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
+              className={`min-h-[44px] lg:min-h-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${viewMode === 'list' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
             >
               Danh sách
             </button>
@@ -286,7 +286,7 @@ export default function BookingsPage() {
               role="tab"
               aria-selected={viewMode === 'calendar'}
               onClick={() => { setDayDate(filters.date || today); setViewMode('calendar'); }}
-              className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${viewMode === 'calendar' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
+              className={`min-h-[44px] lg:min-h-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${viewMode === 'calendar' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'}`}
             >
               Lịch ngày
             </button>
@@ -294,7 +294,7 @@ export default function BookingsPage() {
           <button
             type="button"
             onClick={() => handleOpenAddModal()}
-            className="shrink-0 whitespace-nowrap rounded-2xl bg-gradient-to-r from-emerald-500 to-lime-400 px-5 py-3 text-xs font-black uppercase tracking-wider text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 transition"
+            className="min-h-[44px] shrink-0 whitespace-nowrap rounded-2xl bg-gradient-to-r from-emerald-500 to-lime-400 px-5 py-3 text-xs font-black uppercase tracking-wider text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 transition"
           >
             + Tạo lịch đặt
           </button>
