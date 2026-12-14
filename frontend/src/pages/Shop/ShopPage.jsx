@@ -36,6 +36,8 @@ export default function ShopPage() {
   const [categoryId, setCategoryId] = useState('all');
   const [sort, setSort] = useState('newest');
   const [inStockOnly, setInStockOnly] = useState(false);
+  // Bấm "Thử lại" ở khung lỗi (kế hoạch 80) → tăng số này để tải lại.
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,7 +53,7 @@ export default function ShopPage() {
         setError(null);
       })
       .catch((err) => {
-        if (!cancelled) setError(err.response?.data?.message || 'Chưa tải được danh mục sản phẩm. Vui lòng thử lại sau.');
+        if (!cancelled) setError(err.response?.data?.message || 'Chưa tải được danh mục sản phẩm. Kiểm tra kết nối mạng rồi thử lại.');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -59,7 +61,7 @@ export default function ShopPage() {
     return () => {
       cancelled = true;
     };
-  }, [branchId]);
+  }, [branchId, reloadKey]);
 
   // Chỉ hiện danh mục thật sự có hàng trên kệ — chip lọc mà bấm vào ra trang
   // trống thì thà đừng bày.
@@ -178,7 +180,12 @@ export default function ShopPage() {
       {loading ? (
         <p className="py-16 text-center text-slate-600 dark:text-slate-400">⏳ Đang tải kệ hàng...</p>
       ) : error ? (
-        <p className="py-16 text-center font-bold text-rose-600 dark:text-rose-400">{error}</p>
+        <div role="alert" className="py-16 text-center">
+          <p className="font-bold text-rose-600 dark:text-rose-400">{error}</p>
+          <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="btn-nike-bolt mt-5 min-h-[44px] px-6">
+            Thử lại
+          </button>
+        </div>
       ) : visibleProducts.length === 0 ? (
         <div className="nike-card-static p-12 text-center">
           <p className="font-kinetic text-xl font-black uppercase text-slate-900 dark:text-white">Không có sản phẩm nào khớp</p>

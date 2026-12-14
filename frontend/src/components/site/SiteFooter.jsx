@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useCompetition } from '../../features/competition/context/CompetitionContext';
+import { showCompetitionMenu } from '../../features/competition/lib/featureStatus';
 import { buildSiteNav } from './siteNav';
 import { TONES } from './siteTone';
 
@@ -43,7 +44,7 @@ export function SiteFooterView({ links, tone = 'auto', clearBottomBar = false })
 
 /** Nối context vào SiteFooterView: mục Thi đấu biến mất khi dịch vụ thi đấu tắt, cùng quy tắc với menu header. */
 export default function SiteFooter({ tone = 'auto', clearBottomBar = false }) {
-  const { enabled: competitionOn } = useCompetition();
+  const competitionOn = showCompetitionMenu(useCompetition());
   const links = useMemo(() => buildSiteNav({ competitionOn }).footerLinks, [competitionOn]);
   return <SiteFooterView links={links} tone={tone} clearBottomBar={clearBottomBar} />;
 }

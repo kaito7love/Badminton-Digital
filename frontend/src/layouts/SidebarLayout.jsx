@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useBranch } from '../contexts/BranchContext';
 import { useCompetition } from '../features/competition/context/CompetitionContext';
+import { showCompetitionMenu } from '../features/competition/lib/featureStatus';
 import { MoonIcon, SunIcon, ChartBarIcon, HomeIcon, TicketIcon, ClipboardListIcon, UserGroupIcon, BuildingOfficeIcon, FileChartBarIcon, Cog6ToothIcon, HistoryIcon, ShoppingBagIcon, ClipboardCheckIcon, MapIcon, TrophyIcon, ShuttlecockIcon } from './icons';
 import { roleOf } from '../utils/roles';
 import ErrorBoundary from '../components/ErrorBoundary';
@@ -131,14 +132,15 @@ function NavLink({ item, active, variant = 'full', onNavigate }) {
   );
 }
 
-export default function SidebarLayout() {
+// `children`: trang 404 trong khu quản trị vẽ thẳng vào khung (không qua route con) — xem routes/NotFoundRoute.jsx.
+export default function SidebarLayout({ children }) {
   const location = useLocation();
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { isAdmin: canSwitchBranch, branches, selectedBranchId, selectBranch } = useBranch() || {};
   const role = roleOf(user);
   // Thi đấu là service riêng, tắt được: tắt thì ẩn mục menu (không bày ra đường dẫn chắc chắn trả 503).
-  const { enabled: competitionEnabled } = useCompetition();
+  const competitionEnabled = showCompetitionMenu(useCompetition());
 
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -347,7 +349,7 @@ export default function SidebarLayout() {
             </div>
             <ErrorBoundary fullScreen={false}>
               <Suspense fallback={<RouteLoadingFallback />}>
-                <Outlet />
+                {children ?? <Outlet />}
               </Suspense>
             </ErrorBoundary>
           </main>

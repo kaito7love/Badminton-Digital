@@ -1,6 +1,5 @@
 import React from 'react';
-import { useCompetition } from '../context/CompetitionContext';
-import { EmptyState, Spinner } from './ui';
+import FeatureStatusGate from './FeatureStatusGate';
 import SiteHeader from '../../../components/site/SiteHeader';
 import SiteFooter from '../../../components/site/SiteFooter';
 
@@ -11,8 +10,6 @@ import SiteFooter from '../../../components/site/SiteFooter';
 // header riêng, tên thương hiệu không bị chữ "Thi đấu" thay chỗ, và "Trang chủ" luôn dẫn về trang chủ của cả site ("/") và không
 // bao giờ sáng ở đây — các quy tắc đó nay nằm trong components/site/siteNav.js và có test ở đó.
 export default function PublicShell({ children, title, subtitle }) {
-  const { enabled, loading } = useCompetition();
-
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <SiteHeader />
@@ -24,13 +21,7 @@ export default function PublicShell({ children, title, subtitle }) {
             {subtitle && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
           </div>
         )}
-        {loading && <Spinner label="Đang kiểm tra tính năng thi đấu…" />}
-        {!loading && !enabled && (
-          <EmptyState title="Tính năng thi đấu chưa được bật">
-            Hệ thống chưa cấu hình dịch vụ thi đấu. Các phần khác của app vẫn dùng bình thường.
-          </EmptyState>
-        )}
-        {!loading && enabled && children}
+        <FeatureStatusGate>{children}</FeatureStatusGate>
       </main>
 
       <SiteFooter />

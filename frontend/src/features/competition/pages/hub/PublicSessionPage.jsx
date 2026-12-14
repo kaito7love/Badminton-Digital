@@ -15,6 +15,7 @@ import { useCompetition } from '../../context/CompetitionContext';
 import { orgName } from '../../lib/format';
 import { hubPaths, liveMapReducer, SESSION_PHASE, sessionFacts, sessionPhase, sessionWhen, withLiveBoard } from '../../lib/publicHub';
 import { signupToast } from '../../lib/registerFlow';
+import { usePageTitle } from '../../../../routes/DocumentTitle';
 
 // Trang một buổi giao lưu công khai (plan 27): bảng sân trực tiếp + ai đã đăng ký + khung tham gia. Tự cập nhật qua luồng SSE công khai của buổi.
 
@@ -63,6 +64,7 @@ export default function PublicSessionPage() {
     reload({ silent: true });
   };
 
+  usePageTitle(data?.s?.name);
   if (loading && !data) return <PublicShell><Spinner label="Đang tải buổi giao lưu…" /></PublicShell>;
   if (error && !data) {
     return (

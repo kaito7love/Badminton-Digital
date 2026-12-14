@@ -66,3 +66,13 @@ describe.each(PAGES)('%s', (_name, Page, url, expectedLabels) => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 });
+
+// Kế hoạch 80: lỗi trong các trang đăng nhập / đăng ký / quên & đặt lại mật khẩu phải được trình đọc màn hình đọc lên.
+import fsAlert from 'node:fs';
+import pathAlert from 'node:path';
+describe('lỗi biểu mẫu đăng nhập có role="alert"', () => {
+  test.each(['LoginPage', 'RegisterPage', 'ForgotPasswordPage', 'ResetPasswordPage'])('%s', (name) => {
+    const src = fsAlert.readFileSync(pathAlert.resolve(__dirname, `${name}.jsx`), 'utf8');
+    expect(src).toMatch(/\{error && \(?\s*<p role="alert"/);
+  });
+});

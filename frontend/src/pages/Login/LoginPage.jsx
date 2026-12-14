@@ -131,7 +131,7 @@ export default function LoginPage() {
             />
           </div>
 
-          {error && <p className="text-xs font-semibold text-rose-400 bg-rose-500/10 border border-rose-500/20 p-3 rounded-xl">{error}</p>}
+          {error && <p role="alert" className="text-sm font-semibold text-rose-400 bg-rose-500/10 border border-rose-500/20 p-3 rounded-xl">{error}</p>}
 
           <button
             type="submit"

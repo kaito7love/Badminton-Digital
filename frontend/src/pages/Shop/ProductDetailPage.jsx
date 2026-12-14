@@ -5,6 +5,7 @@ import ProductCard from './ProductCard';
 import StockBadge from './StockBadge';
 import QuantityStepper from '../../components/QuantityStepper';
 import { publicService } from '../../services/apiServices';
+import { usePageTitle } from '../../routes/DocumentTitle';
 import { useCart } from '../../contexts/CartContext';
 import { formatVnd, lookFor, priceLabel, uniqueValues, variantLabel } from '../../utils/shop';
 
@@ -64,6 +65,7 @@ export default function ProductDetailPage() {
   }, [id, viewBranchId]);
 
   const product = data?.product || null;
+  usePageTitle(product?.name);
   const variants = useMemo(() => product?.variants || [], [product]);
   const colors = useMemo(() => uniqueValues(variants, 'color'), [variants]);
   const sizes = useMemo(() => uniqueValues(variants, 'size'), [variants]);

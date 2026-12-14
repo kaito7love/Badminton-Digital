@@ -246,3 +246,11 @@ Sau 5 đợt, ước tính điểm tổng **6,5–7/10** (đang 5,5). Các khu t
 4. **Thứ tự**: làm theo 2 → 1 → 3 → 4 → 5 như đề xuất, hay theo thứ tự khác?
 
 Không có câu trả lời thì mình **không** coi là đồng ý: chưa sửa mã cho tới khi kế hoạch được duyệt.
+
+## Quyết định (2026-12-15)
+
+Chủ dự án duyệt kế hoạch và chọn **(a) cho cả 4 câu**:
+1. Kinetic cho khách, đăng nhập và thi đấu công khai; quản trị giữ giao diện riêng, dùng bộ thành phần chung.
+2. Tự vẽ icon SVG trong repo, không thêm thư viện.
+3. Tỷ lệ lấp đầy chỉ đổi nhãn, không sửa backend.
+4. Thứ tự 2 → 1 → 3 → 4 → 5.

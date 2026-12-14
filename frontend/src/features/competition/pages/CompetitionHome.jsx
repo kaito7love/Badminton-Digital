@@ -2,6 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useCompetition } from '../context/CompetitionContext';
+import { gateView } from '../lib/featureStatus';
+import { FeatureStatusView } from '../components/FeatureStatusGate';
 import { permissionsFor } from '../lib/permissions';
 import { Card, EmptyState, Notice, PageHeader } from '../components/ui';
 
@@ -17,7 +19,9 @@ const AREAS = [
 
 export default function CompetitionHome() {
   const { user } = useAuth();
-  const { enabled, available, loading } = useCompetition();
+  const competition = useCompetition();
+  const { enabled, available, loading } = competition;
+  const view = gateView(competition);
   const perms = permissionsFor(user);
   const areas = AREAS.filter((a) => !a.managerOnly || perms.isManager);
 
@@ -25,7 +29,8 @@ export default function CompetitionHome() {
     <div className="mx-auto max-w-6xl p-4 sm:p-8">
       <PageHeader title="Thi đấu" subtitle="Giải đấu, giao lưu, điểm trình và xếp hạng của chuỗi sân." />
 
-      {!loading && !enabled && (
+      {view === 'unreachable' && <FeatureStatusView view="unreachable" onRetry={competition.refresh} />}
+      {view === 'disabled' && (
         <Notice kind="warn">
           Tính năng thi đấu chưa được bật trên hệ thống này (chưa cấu hình dịch vụ thi đấu). Liên hệ quản trị viên — các phần khác của app không bị ảnh hưởng.
         </Notice>
@@ -56,7 +61,7 @@ export default function CompetitionHome() {
         </div>
       )}
 
-      {!loading && !enabled && <div className="mt-5"><EmptyState title="Chưa có gì để hiển thị">Bật dịch vụ thi đấu rồi quay lại trang này.</EmptyState></div>}
+      {view === 'disabled' && <div className="mt-5"><EmptyState title="Chưa có gì để hiển thị">Bật dịch vụ thi đấu rồi quay lại trang này.</EmptyState></div>}
     </div>
   );
 }
