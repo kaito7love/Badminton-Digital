@@ -1,12 +1,20 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { productCategoryService, productService, publicService, salesOrderService } from '../../services/apiServices';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { inventoryService, productCategoryService, productService, publicService, salesOrderService } from '../../services/apiServices';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBranch } from '../../contexts/BranchContext';
 import { roleOf } from '../../utils/roles';
 import { toast } from '../../utils/toast';
 import { confirmDialog } from '../../utils/confirmDialog';
+import { formatMoney } from '../../utils/displayLabels';
+import { CloseIcon, SearchIcon, TrashIcon } from '../../components/icons';
+import { filterProducts, stockBadge, stockMapFrom } from './posView';
 
-const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + 'đ';
+const BADGE_CLASS = {
+  ok: 'text-slate-500 dark:text-slate-400',
+  low: 'font-semibold text-amber-700 dark:text-amber-300',
+  out: 'font-semibold text-rose-700 dark:text-rose-300',
+  unknown: '',
+};
 
 const errorMessageOf = (err, fallback) =>
   err.response?.data?.errors?.[0]?.message || err.response?.data?.message || fallback;
@@ -20,6 +28,10 @@ export default function PosTab() {
   const [products, setProducts] = useState([]);
   const [filterCategoryId, setFilterCategoryId] = useState('all');
   const [loading, setLoading] = useState(true);
+  // Kế hoạch 80: tìm sản phẩm + tồn kho của chi nhánh trên từng nút. `stockMap` null = chưa đọc được (không khoá nút).
+  const [query, setQuery] = useState('');
+  const [stockMap, setStockMap] = useState(null);
+  const searchRef = useRef(null);
 
   const [order, setOrder] = useState(null);
   const [busyVariantId, setBusyVariantId] = useState(null);
@@ -92,6 +104,39 @@ export default function PosTab() {
     init();
   }, []);
 
+  // Tồn kho bán lẻ của chi nhánh (API có sẵn, nhân viên được đọc), đọc theo trang 100 dòng. Thêm vào giỏ là trừ kho ngay
+  // ở server, nên đọc lại sau mỗi lần thêm / bỏ / huỷ giỏ / thanh toán.
+  const loadStock = useCallback(async () => {
+    try {
+      const rows = [];
+      for (let page = 1; page <= 20; page += 1) {
+        const res = await inventoryService.getProductStockLevels({ page, limit: 100 });
+        rows.push(...(res.data?.data || []));
+        const totalPages = res.data?.meta?.totalPages || 1;
+        if (page >= totalPages) break;
+      }
+      setStockMap(stockMapFrom(rows));
+    } catch {
+      setStockMap(null);
+    }
+  }, []);
+  useEffect(() => {
+    loadStock();
+  }, [loadStock, selectedBranchId]);
+
+  // Phím "/" đưa con trỏ vào ô tìm (trừ khi đang gõ ở ô khác).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
+      e.preventDefault();
+      searchRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
   useEffect(() => {
     const branchId = Number(selectedBranchId || user?.employee?.branchId);
     publicService.getBranches()
@@ -132,6 +177,7 @@ export default function PosTab() {
       toast.error(err.response?.data?.message || 'Không thêm được sản phẩm vào giỏ');
     } finally {
       setBusyVariantId(null);
+      loadStock();
     }
   };
 
@@ -139,6 +185,7 @@ export default function PosTab() {
     try {
       const res = await salesOrderService.removeLine(order.id, lineId);
       applyOrder(res.data.data);
+      loadStock();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Lỗi xoá dòng sản phẩm');
     }
@@ -152,6 +199,7 @@ export default function PosTab() {
     try {
       await salesOrderService.cancel(order.id);
       applyOrder(null);
+      loadStock();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Lỗi huỷ giỏ hàng');
     }
@@ -209,6 +257,7 @@ export default function PosTab() {
       });
       setCheckoutResult(res.data.data);
       applyOrder(null);
+      loadStock();
       setDiscountAmount(0);
       setDiscountReason('');
       setPaymentMethod('cash');
@@ -242,9 +291,7 @@ export default function PosTab() {
     }
   };
 
-  const visibleProducts = filterCategoryId === 'all'
-    ? products
-    : products.filter((p) => String(p.categoryId) === String(filterCategoryId));
+  const visibleProducts = useMemo(() => filterProducts(products, query, filterCategoryId), [products, query, filterCategoryId]);
 
   if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải quầy bán hàng...</div>;
 
@@ -252,43 +299,93 @@ export default function PosTab() {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       {/* Product picker */}
       <div className="lg:col-span-2 space-y-4">
+        <div className="relative">
+          <label htmlFor="pos-search" className="sr-only">Tìm sản phẩm</label>
+          <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+          <input
+            id="pos-search"
+            ref={searchRef}
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') setQuery(''); }}
+            placeholder="Tìm tên, mã SKU, cỡ, màu…  (phím /)"
+            autoComplete="off"
+            className="min-h-[44px] w-full rounded-2xl border border-slate-200 bg-white pl-11 pr-12 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => { setQuery(''); searchRef.current?.focus(); }}
+              aria-label="Xoá ô tìm"
+              className="absolute right-1 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <CloseIcon className="h-4 w-4" />
+            </button>
+          )}
+        </div>
         <div className="hide-scrollbar flex gap-2 overflow-x-auto pb-1">
           <button onClick={() => setFilterCategoryId('all')}
-            className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition ${filterCategoryId === 'all' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300'}`}>
+            aria-pressed={filterCategoryId === 'all'} className={`min-h-[40px] whitespace-nowrap rounded-full px-4 text-sm font-semibold transition ${filterCategoryId === 'all' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300'}`}>
             Tất cả
           </button>
           {categories.map((c) => (
             <button key={c.id} onClick={() => setFilterCategoryId(c.id)}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition ${String(filterCategoryId) === String(c.id) ? 'bg-emerald-500 text-slate-950' : 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300'}`}>
+              aria-pressed={String(filterCategoryId) === String(c.id)} className={`min-h-[40px] whitespace-nowrap rounded-full px-4 text-sm font-semibold transition ${String(filterCategoryId) === String(c.id) ? 'bg-emerald-500 text-slate-950' : 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300'}`}>
               {c.name}
             </button>
           ))}
         </div>
 
         {visibleProducts.length === 0 ? (
-          <p className="text-center text-slate-500 dark:text-slate-400 py-8 rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/90">Chưa có sản phẩm nào — thêm ở tab "Danh mục".</p>
+          <div className="text-center text-slate-500 dark:text-slate-400 py-8 rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/90">
+            {query.trim() ? (
+              <>
+                <p>Không có sản phẩm nào khớp “{query.trim()}”.</p>
+                <button type="button" onClick={() => setQuery('')} className="mt-3 min-h-[44px] rounded-xl px-4 text-sm font-semibold text-emerald-700 underline underline-offset-2 dark:text-emerald-400">
+                  Xoá ô tìm
+                </button>
+              </>
+            ) : (
+              <p>Chưa có sản phẩm nào — thêm ở tab "Danh mục".</p>
+            )}
+          </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {visibleProducts.map((p) => (
               <div key={p.id} className="rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/90 p-4 space-y-2">
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{p.name}</p>
                 <div className="space-y-1.5">
-                  {(p.variants || []).map((v) => (
-                    <button
-                      key={v.id}
-                      onClick={() => addToCart(v.id)}
-                      disabled={busyVariantId === v.id}
-                      className="w-full flex items-center justify-between rounded-xl bg-slate-50 hover:bg-emerald-500/10 dark:bg-slate-950/60 dark:hover:bg-emerald-500/10 px-3 py-2 text-xs transition disabled:opacity-50"
-                    >
-                      <span className="text-left">
-                        <span className="font-mono text-slate-600 dark:text-slate-300">{v.sku}</span>
-                        {(v.size || v.color) && <span className="ml-2 text-slate-400 dark:text-slate-500">{[v.size, v.color].filter(Boolean).join(' / ')}</span>}
-                      </span>
-                      <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                        {busyVariantId === v.id ? '...' : `+ ${formatMoney(v.listPrice)}`}
-                      </span>
-                    </button>
-                  ))}
+                  {(p.variants || []).map((v) => {
+                    const badge = stockBadge(stockMap, v);
+                    const busy = busyVariantId === v.id;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => addToCart(v.id)}
+                        disabled={busy || badge.disabled}
+                        aria-label={`Thêm ${p.name}${v.size || v.color ? ` (${[v.size, v.color].filter(Boolean).join(' / ')})` : ''}, ${formatMoney(v.listPrice)}${badge.label ? `, ${badge.label.toLowerCase()}` : ''}`}
+                        className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-1.5 text-left text-sm transition hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-slate-50 dark:bg-slate-950/60 dark:hover:bg-emerald-500/10 dark:disabled:hover:bg-slate-950/60"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate text-slate-800 dark:text-slate-200">
+                            {[v.size, v.color].filter(Boolean).join(' / ') || 'Mặc định'}
+                          </span>
+                          <span className="block truncate font-mono text-xs text-slate-500 dark:text-slate-400">
+                            {v.sku}
+                            {badge.label && <span className={`ml-2 font-sans ${BADGE_CLASS[badge.tone]}`}>· {badge.label}</span>}
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                          <span className="font-semibold text-slate-900 dark:text-slate-100">{formatMoney(v.listPrice)}</span>
+                          {!badge.disabled && (
+                            <span className="rounded-lg bg-emerald-500 px-2 py-1 text-xs font-bold text-slate-950">{busy ? '…' : 'Thêm'}</span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             ))}
@@ -299,7 +396,7 @@ export default function PosTab() {
       {/* Cart */}
       <div className="rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/90 p-6 shadow-xl shadow-slate-200/40 dark:shadow-slate-950/20 space-y-4 h-fit sticky top-6">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">🛒 Giỏ hàng</h3>
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Giỏ hàng</h3>
           {order && order.lines.length > 0 && (
             <button onClick={clearCart} className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">Huỷ giỏ</button>
           )}
@@ -317,7 +414,7 @@ export default function PosTab() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-slate-700 dark:text-slate-300">{formatMoney(line.lineTotal)}</span>
-                  <button onClick={() => removeLine(line.id)} className="text-rose-600 dark:text-rose-400 hover:text-rose-800">✕</button>
+                  <button type="button" onClick={() => removeLine(line.id)} aria-label={`Bỏ ${line.variant?.product?.name || line.variant?.sku || 'dòng này'} khỏi giỏ`} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"><TrashIcon className="h-4 w-4" /></button>
                 </div>
               </div>
             ))}
@@ -385,7 +482,7 @@ export default function PosTab() {
             disabled={!order || !order.lines.length || checkingOut}
             className="w-full rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 transition"
           >
-            {checkingOut ? 'Đang thanh toán...' : '💳 Thanh toán'}
+            {checkingOut ? 'Đang thanh toán…' : `Thanh toán ${formatMoney(grandTotal)}`}
           </button>
         </div>
       </div>
