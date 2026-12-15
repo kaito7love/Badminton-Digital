@@ -105,13 +105,42 @@ export function Modal({ isOpen, onClose, title, children, busy = false, size = '
               title="Đóng (Esc)"
               className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
             >
-              <span aria-hidden="true">✕</span>
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
             </button>
           </div>
           <div className="space-y-4">{children}</div>
         </div>
       </div>
     </Portal>
+  );
+}
+
+// Bộ thành phần chung của khu quản trị (kế hoạch 80 đợt 5, hướng a): mọi nút chính cùng màu, cùng cỡ (≥ 44 px), mọi đầu trang
+// cùng kiểu. Trước đây mỗi trang tự viết lớp nút riêng (rounded-2xl/3xl, py-2.5/3, font-semibold/bold).
+export const BUTTON_CLASS = {
+  primary:
+    'inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-500 px-5 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50',
+  secondary:
+    'inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
+  danger:
+    'inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-300',
+};
+
+export function Button({ variant = 'primary', className = '', type = 'button', ...rest }) {
+  return <button type={type} className={`${BUTTON_CLASS[variant] || BUTTON_CLASS.primary} ${className}`.trim()} {...rest} />;
+}
+
+/** Đầu trang quản trị: một <h1>, một dòng mô tả, hành động bên phải; `children` (cảnh báo nhỏ) nằm dưới mô tả. */
+export function PageHeader({ title, description, actions, children }) {
+  return (
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{title}</h1>
+        {description && <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">{description}</p>}
+        {children}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
+    </div>
   );
 }
 

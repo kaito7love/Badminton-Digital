@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { GHOST_BTN_BASE, PRIMARY_BTN, TONES } from './siteTone';
 import NotificationBell from './NotificationBell';
 
+import { CartIcon, MoonIcon, SunIcon } from '../icons';
 const ICON_BTN = 'relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base transition';
 
 /** Giỏ hàng: biểu tượng + số lượng, có mặt ở cả ba khu (trước đây Trang chủ là biểu tượng, Cửa hàng là mục menu, Thi đấu không có). */
@@ -15,7 +16,7 @@ export function CartLink({ count, tone, onClick }) {
       aria-label={count > 0 ? `Giỏ hàng, ${count} sản phẩm` : 'Giỏ hàng'}
       className={`${ICON_BTN} ${t.iconBtn}`}
     >
-      🛒
+      <CartIcon className="h-5 w-5" />
       {count > 0 && (
         <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-emerald-400 px-1 font-kinetic text-[10px] font-black text-slate-950">
           {count}
@@ -35,7 +36,7 @@ export function ThemeToggle({ theme, onToggle, tone }) {
       aria-label={light ? 'Chuyển sang giao diện tối' : 'Chuyển sang giao diện sáng'}
       title={light ? 'Giao diện tối' : 'Giao diện sáng'}
     >
-      {light ? '🌙' : '☀️'}
+      {light ? <MoonIcon className="h-5 w-5" /> : <SunIcon className="h-5 w-5" />}
     </button>
   );
 }

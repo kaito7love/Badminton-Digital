@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Pagination } from '../../components/UIComponents';
+import { Modal, Pagination, BUTTON_CLASS } from '../../components/UIComponents';
 import { customerService } from '../../services/apiServices';
 import { formatDate } from '../../utils/datetime';
 import { PASSWORD_MIN_LENGTH, PASSWORD_HINT } from '../../utils/passwordRules';
@@ -120,12 +120,12 @@ export default function CustomersPage() {
   };
 
   const handleDelete = async (id, name) => {
-    if (!(await confirmDialog({ title: 'Xoá khách hàng', message: `Bạn có chắc muốn xóa khách hàng "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
+    if (!(await confirmDialog({ title: 'Xoá khách hàng', message: `Bạn có chắc muốn xoá khách hàng "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
     try {
       await customerService.deleteCustomer(id);
       fetchCustomers(search, page);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Lỗi xóa khách hàng');
+      toast.error(err.response?.data?.message || 'Lỗi xoá khách hàng');
     }
   };
 
@@ -153,12 +153,12 @@ export default function CustomersPage() {
               type="submit"
               className="shrink-0 whitespace-nowrap rounded-3xl border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 px-4 py-2.5 text-sm font-semibold transition"
             >
-              🔍 Tìm
+              Tìm
             </button>
           </form>
           <button
             onClick={handleOpenAddModal}
-            className="shrink-0 whitespace-nowrap rounded-3xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+            className={BUTTON_CLASS.primary}
           >
             + Thêm khách hàng
           </button>
@@ -212,7 +212,7 @@ export default function CustomersPage() {
                           onClick={() => handleMerge(customer)}
                           className="text-sky-600 dark:text-sky-400 hover:underline text-xs font-medium"
                         >
-                          🔗 Gộp vào tài khoản
+                          Gộp vào tài khoản
                         </button>
                       )}
                       <CustomerRatingButton customer={customer} />
@@ -220,13 +220,13 @@ export default function CustomersPage() {
                         onClick={() => handleOpenEditModal(customer)}
                         className="text-emerald-600 dark:text-emerald-400 hover:underline text-xs font-medium"
                       >
-                        ✏️ Sửa
+                        Sửa
                       </button>
                       <button
                         onClick={() => handleDelete(customer.id, name)}
                         className="text-rose-600 dark:text-rose-400 hover:underline text-xs font-medium"
                       >
-                        🗑️ Xóa
+                        Xoá
                       </button>
                     </td>
                   </tr>
@@ -308,7 +308,7 @@ export default function CustomersPage() {
               onClick={() => setIsModalOpen(false)}
               className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm"
             >
-              Hủy
+              Huỷ
             </button>
             <button
               type="submit"

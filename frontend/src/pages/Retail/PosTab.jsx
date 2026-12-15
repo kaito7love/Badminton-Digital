@@ -510,7 +510,7 @@ export default function PosTab() {
                 disabled={checkingStatus}
                 className="self-start rounded-xl bg-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-60"
               >
-                {checkingStatus ? 'Đang kiểm tra...' : '🔄 Kiểm tra đã thanh toán chưa'}
+                {checkingStatus ? 'Đang kiểm tra...' : 'Kiểm tra đã thanh toán chưa'}
               </button>
             </div>
           </div>

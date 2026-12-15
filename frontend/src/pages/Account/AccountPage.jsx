@@ -10,6 +10,8 @@ import { storeSessionTokens } from '../../utils/sessionTokens';
 import DevicesCard from './DevicesCard';
 import MyRatingCard from '../../features/competition/components/MyRatingCard';
 
+import { formatMoney as formatVnd } from '../../utils/displayLabels';
+import { initials } from '../../utils/initials';
 /**
  * Hồ sơ khách hàng — nơi khách tự xem được những gì hệ thống đang lưu về mình:
  * thông tin liên hệ, hạng thành viên, tiền đã chi, các buổi đã chơi và hoá đơn
@@ -21,25 +23,17 @@ import MyRatingCard from '../../features/competition/components/MyRatingCard';
  */
 
 const TIERS = [
-  { key: 'normal', label: 'Thành viên', icon: '🏸', from: 0, cls: 'border-slate-300 dark:border-slate-600 bg-slate-200/70 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300' },
-  { key: 'gold', label: 'Hạng Vàng', icon: '🥇', from: 5000000, cls: 'border-amber-400/40 bg-amber-400/15 text-amber-700 dark:text-amber-300' },
-  { key: 'vip', label: 'Hạng VIP', icon: '💎', from: 15000000, cls: 'border-emerald-400/40 bg-emerald-400/15 text-emerald-700 dark:text-emerald-300' }
+  { key: 'normal', label: 'Thành viên', from: 0, cls: 'border-slate-300 dark:border-slate-600 bg-slate-200/70 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300' },
+  { key: 'gold', label: 'Hạng Vàng', from: 5000000, cls: 'border-amber-400/40 bg-amber-400/15 text-amber-700 dark:text-amber-300' },
+  { key: 'vip', label: 'Hạng VIP', from: 15000000, cls: 'border-emerald-400/40 bg-emerald-400/15 text-emerald-700 dark:text-emerald-300' }
 ];
 
 const tierOf = (key) => TIERS.find((t) => t.key === key) || TIERS[0];
 
-const formatVnd = (value) => `${Number(value || 0).toLocaleString('vi-VN')}đ`;
+// Tiền một kiểu `60.000đ` dùng chung (kế hoạch 80).
 
 
 
-const initialsOf = (name) =>
-  (name || '?')
-    .trim()
-    .split(/\s+/)
-    .slice(-2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase();
 
 function InfoRow({ label, value }) {
   return (
@@ -234,7 +228,7 @@ export default function AccountPage() {
         <section className="nike-card-static min-w-0 p-7 lg:col-span-1">
           <div className="flex items-center gap-4">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-emerald-500 to-lime-400 font-kinetic text-xl font-black text-slate-950">
-              {initialsOf(customer?.fullName || user?.fullName)}
+              {initials(customer?.fullName || user?.fullName)}
             </div>
             <div className="min-w-0">
               <h2 className="break-words font-kinetic text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white lg:truncate">
@@ -243,7 +237,7 @@ export default function AccountPage() {
               <span
                 className={`mt-2 inline-block rounded-full border px-3 py-1 font-kinetic text-[10px] font-black uppercase tracking-widest ${tier.cls}`}
               >
-                {tier.icon} {tier.label}
+                {tier.label}
               </span>
             </div>
           </div>

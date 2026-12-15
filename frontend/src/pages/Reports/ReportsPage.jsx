@@ -3,6 +3,7 @@ import OverviewTab from './OverviewTab';
 import RevenueBreakdownTab from './RevenueBreakdownTab';
 import InventoryReconciliationTab from './InventoryReconciliationTab';
 
+import { PageHeader } from '../../components/UIComponents';
 const TABS = [
   { key: 'overview', label: 'Tổng quan' },
   { key: 'revenue', label: 'Doanh thu chi tiết' },
@@ -14,10 +15,7 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Báo cáo &amp; thống kê doanh thu</h1>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">Phân tích doanh thu sân, phụ kiện, bán lẻ và đối chiếu kho, kèm xuất dữ liệu Excel/PDF.</p>
-      </div>
+      <PageHeader title="Báo cáo doanh thu" description="Doanh thu sân, phụ kiện, bán lẻ và đối chiếu kho, kèm xuất Excel/PDF." />
 
       <div className="hide-scrollbar flex gap-2 border-b border-slate-200 dark:border-slate-800 overflow-x-auto">
         {TABS.map((tab) => (

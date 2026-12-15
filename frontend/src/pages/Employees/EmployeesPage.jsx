@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Badge, Pagination } from '../../components/UIComponents';
+import { Modal, Badge, Pagination, PageHeader, Button } from '../../components/UIComponents';
 import { employeeService } from '../../services/apiServices';
 import { useAuth } from '../../contexts/AuthContext';
 import { roleOf, canManageStaff } from '../../utils/roles';
@@ -109,12 +109,12 @@ export default function EmployeesPage() {
   };
 
   const handleDelete = async (id, name) => {
-    if (!(await confirmDialog({ title: 'Xoá nhân viên', message: `Bạn có chắc muốn xóa nhân viên "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
+    if (!(await confirmDialog({ title: 'Xoá nhân viên', message: `Bạn có chắc muốn xoá nhân viên "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
     try {
       await employeeService.deleteEmployee(id);
       fetchEmployees();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Lỗi xóa nhân viên');
+      toast.error(err.response?.data?.message || 'Lỗi xoá nhân viên');
     }
   };
 
@@ -124,20 +124,11 @@ export default function EmployeesPage() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Quản lý nhân viên</h1>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
-            Quản lý danh sách nhân viên, ca làm việc và quyền truy cập hệ thống.
-          </p>
-        </div>
-        <button
-          onClick={handleOpenAddModal}
-          className="shrink-0 whitespace-nowrap rounded-3xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
-        >
-          + Thêm nhân viên
-        </button>
-      </div>
+      <PageHeader
+        title="Quản lý nhân viên"
+        description="Danh sách nhân viên, chi nhánh và quyền truy cập hệ thống."
+        actions={<Button onClick={handleOpenAddModal}>+ Thêm nhân viên</Button>}
+      />
 
       {/* Grid Nhân Viên */}
       <div className="rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/90 p-6 shadow-xl shadow-slate-200/40 dark:shadow-slate-950/20">
@@ -184,7 +175,7 @@ export default function EmployeesPage() {
                           onClick={() => handleOpenEditModal(emp)}
                           className="flex-1 rounded-xl border border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100 py-2 font-medium transition"
                         >
-                          ✏️ Chỉnh sửa
+                          Sửa
                         </button>
                       )}
                       {canDelete && (
@@ -192,7 +183,7 @@ export default function EmployeesPage() {
                           onClick={() => handleDelete(emp.id, name)}
                           className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition"
                         >
-                          🗑️ Xóa
+                          Xoá
                         </button>
                       )}
                     </div>
@@ -305,7 +296,7 @@ export default function EmployeesPage() {
               onClick={() => setIsModalOpen(false)}
               className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm"
             >
-              Hủy
+              Huỷ
             </button>
             <button
               type="submit"

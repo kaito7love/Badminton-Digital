@@ -7,6 +7,8 @@ import { StaticRouter } from 'react-router-dom/server';
 // (htmlFor ↔ id), để trình đọc màn hình đọc được tên ô và Playwright tìm được bằng getByLabel.
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ login: vi.fn(), register: vi.fn(), user: null }) }));
 vi.mock('../../services/apiServices', () => ({ authService: {} }));
+// Kế hoạch 80: các trang nằm trong CustomerLayout (header dùng giỏ hàng, chuông…) — ở đây chỉ kiểm phần biểu mẫu.
+vi.mock('../../layouts/CustomerLayout', () => ({ default: ({ children }) => <main>{children}</main> }));
 
 const { default: LoginPage } = await import('./LoginPage');
 const { default: RegisterPage } = await import('./RegisterPage');
@@ -31,7 +33,7 @@ function labelsOf(html) {
 }
 
 const PAGES = [
-  ['LoginPage', LoginPage, '/login', ['Số điện thoại hoặc Email', 'Mật Khẩu']],
+  ['LoginPage', LoginPage, '/login', ['Số điện thoại hoặc email', 'Mật khẩu']],
   ['RegisterPage', RegisterPage, '/register', null],
   ['ForgotPasswordPage', ForgotPasswordPage, '/forgot-password', ['Email tài khoản']],
   ['ResetPasswordPage', ResetPasswordPage, '/reset-password?token=abc', ['Mật khẩu mới', 'Xác nhận mật khẩu']],

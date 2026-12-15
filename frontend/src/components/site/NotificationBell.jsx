@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { TONES } from './siteTone';
 import { badgeText, bellLabel, notificationTarget, relativeTime, typeIcon } from './notificationView';
 
+import { BellIcon } from '../icons';
 const ICON_BTN = 'relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base transition';
 
 function Badge({ count }) {
@@ -32,7 +33,7 @@ export default function NotificationBell({
   if (variant === 'link') {
     return (
       <Link to="/notifications" onClick={onNavigate} aria-label={bellLabel(unreadCount)} className={`${ICON_BTN} ${t.iconBtn}`}>
-        🔔
+        <BellIcon className="h-5 w-5" />
         <Badge count={unreadCount} />
       </Link>
     );
@@ -49,7 +50,7 @@ export default function NotificationBell({
         onClick={onToggle}
         className={`${ICON_BTN} ${t.iconBtn}`}
       >
-        🔔
+        <BellIcon className="h-5 w-5" />
         <Badge count={unreadCount} />
       </button>
       {open && (

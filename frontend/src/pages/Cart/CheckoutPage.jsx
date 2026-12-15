@@ -437,7 +437,7 @@ export default function CheckoutPage() {
             disabled={submitting}
             className="btn-nike-bolt mt-5 w-full justify-center text-xs disabled:opacity-60"
           >
-            {submitting ? 'Đang đặt hàng...' : 'Đặt hàng ⚡'}
+            {submitting ? 'Đang đặt hàng...' : 'Đặt hàng'}
           </button>
           <Link
             to="/cart"

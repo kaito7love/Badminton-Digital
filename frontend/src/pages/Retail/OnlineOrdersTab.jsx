@@ -4,6 +4,7 @@ import { useBranch } from '../../contexts/BranchContext';
 import { formatDateTime, formatTime } from '../../utils/datetime';
 import { toast } from '../../utils/toast';
 import { confirmDialog } from '../../utils/confirmDialog';
+import { formatMoney } from '../../utils/displayLabels';
 import {
   CANCEL_REASON_MAX, canCancel, canCollectCash, checkCancelReason, isGatewayOrder, orderAmounts, orderSummary, paymentLabel, sortForCounter,
   variantLabel
@@ -17,7 +18,6 @@ import {
  */
 const REFRESH_MS = 30000;
 
-const formatMoney = (n) => `${new Intl.NumberFormat('vi-VN').format(Math.round(n || 0))}đ`;
 const errorMessageOf = (err, fallback) =>
   err?.response?.data?.errors?.[0]?.message || err?.response?.data?.message || fallback;
 

@@ -277,7 +277,7 @@ export default function ProductDetailPage() {
               disabled={!selectedVariant?.inStock}
               className="btn-nike-dark w-full justify-center whitespace-nowrap text-xs disabled:cursor-not-allowed disabled:opacity-40"
             >
-              🛒 Thêm vào giỏ
+              Thêm vào giỏ
             </button>
             <button
               type="button"
@@ -285,7 +285,7 @@ export default function ProductDetailPage() {
               disabled={!selectedVariant?.inStock}
               className="btn-nike-bolt w-full justify-center whitespace-nowrap text-xs disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Mua ngay ⚡
+              Mua ngay
             </button>
           </div>
 

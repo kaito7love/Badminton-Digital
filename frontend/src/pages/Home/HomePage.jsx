@@ -7,6 +7,7 @@ import SiteHeader from '../../components/site/SiteHeader';
 import SiteFooter from '../../components/site/SiteFooter';
 import BookingCta, { lowestOffpeakPrice } from "./BookingCta";
 
+import { formatMoney as formatVnd } from '../../utils/displayLabels';
 // Chi nhánh khách đã chọn ở trang chủ — riêng biệt với "admin_selected_branch_id"
 // (BranchContext.jsx) vì đó là bộ chuyển chi nhánh của nhân viên, khác đối tượng.
 // Trang Đặt sân (/dat-san) dùng cùng khoá này: chọn chi nhánh ở đây rồi bấm Đặt sân là sang đúng chi nhánh đó.
@@ -15,7 +16,7 @@ const CUSTOMER_BRANCH_KEY = "customer_selected_branch_id";
 // Dùng khi chưa tải xong `/public/courts`. Trùng mặc định của backend (operating_hours).
 const FALLBACK_HOURS = { open: "05:00", close: "23:00" };
 
-const formatVnd = (value) => `${Number(value || 0).toLocaleString("vi-VN")}đ`;
+// Tiền một kiểu `60.000đ` dùng chung (kế hoạch 80).
 
 // Nội dung trang chủ (kế hoạch 79): chỉ nói điều hệ thống làm thật, mỗi thẻ một câu riêng.
 export const FACILITIES = [

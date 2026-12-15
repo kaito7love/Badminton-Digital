@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Pagination } from '../../components/UIComponents';
+import { Modal, Pagination, BUTTON_CLASS } from '../../components/UIComponents';
 import { accessoryService } from '../../services/apiServices';
 import { toast } from '../../utils/toast';
 import { confirmDialog } from '../../utils/confirmDialog';
 
-const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n)) + 'đ';
+import { TrashIcon } from '../../components/icons';
 
+import { formatMoney } from '../../utils/displayLabels';
 const getStockStatus = (stock, threshold) => {
   if (stock <= 0) return 'Critical';
   if (stock <= (threshold || 5)) return 'Low';
@@ -91,12 +92,12 @@ export default function ProductsTab({ onGoToReceiving }) {
   };
 
   const handleDelete = async (id, name) => {
-    if (!(await confirmDialog({ title: 'Xoá phụ kiện', message: `Bạn có chắc muốn xóa phụ kiện "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
+    if (!(await confirmDialog({ title: 'Xoá phụ kiện', message: `Bạn có chắc muốn xoá phụ kiện "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
     try {
       await accessoryService.deleteAccessory(id);
       fetchAccessories();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Lỗi xóa phụ kiện');
+      toast.error(err.response?.data?.message || 'Lỗi xoá phụ kiện');
     }
   };
 
@@ -112,11 +113,11 @@ export default function ProductsTab({ onGoToReceiving }) {
             onClick={onGoToReceiving}
             className="shrink-0 whitespace-nowrap rounded-3xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-500/20"
           >
-            📥 Nhập kho
+            Nhập kho
           </button>
           <button
             onClick={handleOpenAddModal}
-            className="shrink-0 whitespace-nowrap rounded-3xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+            className={BUTTON_CLASS.primary}
           >
             + Thêm phụ kiện
           </button>
@@ -160,13 +161,14 @@ export default function ProductsTab({ onGoToReceiving }) {
                       onClick={() => handleOpenEditModal(item)}
                       className="whitespace-nowrap rounded-xl border border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100 px-3 py-2 font-medium transition"
                     >
-                      ✏️ Cập nhật
+                      Cập nhật
                     </button>
                     <button
                       onClick={() => handleDelete(item.id, item.name)}
-                      className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 transition"
+                      aria-label={`Xoá ${item.name}`}
+                      className="inline-flex items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 transition"
                     >
-                      🗑️
+                      <TrashIcon className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
@@ -230,7 +232,7 @@ export default function ProductsTab({ onGoToReceiving }) {
               onClick={() => setIsModalOpen(false)}
               className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm"
             >
-              Hủy
+              Huỷ
             </button>
             <button
               type="submit"

@@ -234,12 +234,12 @@ export default function BookingsPage() {
   };
 
   const handleCancelBooking = async (id) => {
-    if (!(await confirmDialog({ title: 'Huỷ đặt sân', message: 'Bạn có chắc muốn hủy đặt sân này?', confirmText: 'Huỷ lịch', cancelText: 'Giữ lại', danger: true }))) return;
+    if (!(await confirmDialog({ title: 'Huỷ đặt sân', message: 'Bạn có chắc muốn huỷ đặt sân này?', confirmText: 'Huỷ lịch', cancelText: 'Giữ lại', danger: true }))) return;
     try {
       await bookingService.cancelBooking(id);
       await fetchBookings();
     } catch (err) {
-      showNotice(serverMessage(err, 'Lỗi hủy đặt sân'));
+      showNotice(serverMessage(err, 'Lỗi huỷ đặt sân'));
     }
   };
 
@@ -563,7 +563,7 @@ export default function BookingsPage() {
               onClick={() => setIsModalOpen(false)}
               className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2.5 text-xs font-bold uppercase tracking-wider"
             >
-              Hủy
+              Huỷ
             </button>
             <button
               type="submit"

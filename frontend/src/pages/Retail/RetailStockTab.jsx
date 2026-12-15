@@ -3,8 +3,9 @@ import { Pagination } from '../../components/UIComponents';
 import { productService, supplierService, goodsReceiptService, inventoryService } from '../../services/apiServices';
 import { toast } from '../../utils/toast';
 
-const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + 'đ';
+import { TrashIcon } from '../../components/icons';
 
+import { formatMoney } from '../../utils/displayLabels';
 const getStockStatus = (stock, threshold) => {
   if (stock <= 0) return 'Critical';
   if (stock <= (threshold || 5)) return 'Low';
@@ -190,7 +191,7 @@ export default function RetailStockTab() {
               </div>
               <div className="col-span-1">
                 <button type="button" onClick={() => removeLine(index)} disabled={lines.length === 1}
-                  className="w-full rounded-xl border border-rose-500/30 bg-rose-500/10 py-2 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 disabled:opacity-30 transition">🗑️</button>
+                  className="w-full rounded-xl border border-rose-500/30 bg-rose-500/10 py-2 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 disabled:opacity-30 transition inline-flex items-center justify-center" aria-label="Xoá dòng nhập"><TrashIcon className="h-4 w-4" /></button>
               </div>
             </div>
           ))}

@@ -113,7 +113,7 @@ export default function MyBookingsPage() {
               disabled={busyId === b.id}
               className="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline disabled:opacity-50"
             >
-              {busyId === b.id ? 'Đang huỷ...' : '❌ Huỷ lịch này'}
+              {busyId === b.id ? 'Đang huỷ...' : 'Huỷ lịch này'}
             </button>
           </div>
         )}

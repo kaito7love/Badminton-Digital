@@ -8,6 +8,8 @@ import PosTab from './PosTab';
 import VoucherTab from './VoucherTab';
 import OnlineOrdersTab from './OnlineOrdersTab';
 
+import { PageHeader } from '../../components/UIComponents';
+import { StoreIcon } from '../../components/icons';
 const TABS = [
   { key: 'pos', label: 'Bán hàng' },
   // Kế hoạch 71 · E3: đơn khách đặt online chờ nhận tại quầy. Thông báo "Đơn hàng online mới" mở thẳng /retail?tab=online.
@@ -32,19 +34,15 @@ export default function RetailPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Bán lẻ dụng cụ</h1>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
-            Vợt, áo, quần, phụ kiện — bán tại quầy độc lập với luồng thuê sân. Tồn kho theo từng chi nhánh, danh mục dùng chung toàn chuỗi.
-          </p>
-        </div>
-        {branchName && (
+      <PageHeader
+        title="Bán lẻ dụng cụ"
+        description="Vợt, áo, quần, phụ kiện bán tại quầy. Tồn kho theo từng chi nhánh, danh mục dùng chung toàn chuỗi."
+        actions={branchName && (
           <span className="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-700 dark:text-sky-300 whitespace-nowrap">
-            🏬 Bán tại: {branchName}
+            <StoreIcon className="h-4 w-4" /> Bán tại: {branchName}
           </span>
         )}
-      </div>
+      />
 
       <div className="hide-scrollbar flex gap-2 border-b border-slate-200 dark:border-slate-800 overflow-x-auto">
         {visibleTabs.map((tab) => (

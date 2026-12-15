@@ -428,7 +428,7 @@ export default function CourtLayoutPage() {
                   <button onClick={() => rotateSelected(0)} className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">↻</button>
                 </div>
                 <button onClick={removeSelected} className="w-full rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 py-2 text-xs font-bold hover:bg-rose-500/20">
-                  🗑 Gỡ khỏi sơ đồ
+                  Gỡ khỏi sơ đồ
                 </button>
               </div>
             )}
@@ -437,7 +437,7 @@ export default function CourtLayoutPage() {
               <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-semibold text-slate-800 dark:text-slate-100 truncate">{zones[selected.index].label}</p>
-                  <button onClick={renameSelectedZone} className="shrink-0 text-xs text-emerald-600 dark:text-emerald-400 hover:underline">✏️ Đổi tên</button>
+                  <button onClick={renameSelectedZone} className="shrink-0 text-xs text-emerald-600 dark:text-emerald-400 hover:underline">Đổi tên</button>
                 </div>
                 <select
                   value={zones[selected.index].cls}
@@ -454,13 +454,13 @@ export default function CourtLayoutPage() {
                   <button onClick={() => rotateSelected(0)} className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">↻</button>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <button onClick={() => moveZoneLayer(1)} className="rounded-lg border border-slate-200 dark:border-slate-700 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">⬆ Lên 1 lớp</button>
-                  <button onClick={() => moveZoneLayer(-1)} className="rounded-lg border border-slate-200 dark:border-slate-700 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">⬇ Xuống 1 lớp</button>
+                  <button onClick={() => moveZoneLayer(1)} className="rounded-lg border border-slate-200 dark:border-slate-700 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">Lên một lớp</button>
+                  <button onClick={() => moveZoneLayer(-1)} className="rounded-lg border border-slate-200 dark:border-slate-700 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">Xuống một lớp</button>
                   <button onClick={() => zoneToEdge('front')} className="rounded-lg border border-slate-200 dark:border-slate-700 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">⤒ Lên trên cùng</button>
                   <button onClick={() => zoneToEdge('back')} className="rounded-lg border border-slate-200 dark:border-slate-700 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">⤓ Xuống dưới cùng</button>
                 </div>
                 <button onClick={removeSelected} className="w-full rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 py-2 text-xs font-bold hover:bg-rose-500/20">
-                  🗑 Xoá khu vực
+                  Xoá khu vực
                 </button>
               </div>
             )}

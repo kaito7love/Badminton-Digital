@@ -1,6 +1,7 @@
 import React from "react";
 
-const formatVnd = (value) => `${Number(value || 0).toLocaleString("vi-VN")}đ`;
+import { formatMoney as formatVnd } from '../utils/displayLabels';
+// Tiền một kiểu `60.000đ` dùng chung (kế hoạch 80).
 
 // Hai bảng lớp, viết nguyên chuỗi để Tailwind sinh được CSS:
 //  - "dark": luôn là bản tối, dùng ở Trang chủ (trang chỉ có bản tối, không đọc ThemeContext nên `html.dark` có thể không có);

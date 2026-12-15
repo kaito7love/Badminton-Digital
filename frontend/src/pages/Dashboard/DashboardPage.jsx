@@ -8,6 +8,7 @@ import { formatMoney } from '../../utils/displayLabels';
 import { todayInZone, DEFAULT_TIMEZONE } from '../../utils/datetime';
 import { compactMoney, lastNDays, revenueSeries, seriesPeriodLabel, shortDayLabel } from '../../utils/revenueSeries';
 
+import { PageHeader } from '../../components/UIComponents';
 const COURT_STATE_META = {
   PLAYING: { label: 'Đang chơi', badge: 'Đang chơi', cls: 'text-sky-600 dark:text-sky-400', badgeCls: 'bg-sky-500/10 border-sky-500/30 text-sky-600 dark:text-sky-400' },
   AVAILABLE: { label: 'Sẵn sàng', badge: 'Trống', cls: 'text-emerald-600 dark:text-emerald-400', badgeCls: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400' },
@@ -85,13 +86,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      {/* Top Welcome Header */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Tổng quan vận hành</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">Theo dõi tình trạng sân cầu lông, doanh thu thực tế, lịch đặt sân & cảnh báo kho vật tư.</p>
-        </div>
-      </div>
+      <PageHeader title="Tổng quan vận hành" description="Doanh thu, tình trạng sân và cảnh báo kho của chi nhánh đang chọn." />
 
       {/* Metric Cards Grid */}
       <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">

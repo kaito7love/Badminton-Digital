@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Modal, Badge } from '../../components/UIComponents';
+import { Modal, Badge, BUTTON_CLASS } from '../../components/UIComponents';
 import { courtService, sessionService, accessoryService, paymentService, publicService } from '../../services/apiServices';
 import { useAuth } from '../../contexts/AuthContext';
 import { resolveDiscount, cashChange, quickCash } from './checkoutMath';
@@ -12,6 +12,7 @@ import CourtActionsMenu from './components/CourtActionsMenu';
 import { addExtrasSummary, extrasToAdd } from './courtCard';
 import { PlusIcon } from '../../components/icons';
 
+import { formatMoney } from '../../utils/displayLabels';
 const formatTime = (ms) => {
   if (!ms || ms < 0) return '00:00:00';
   const h = Math.floor(ms / 3600000);
@@ -20,7 +21,6 @@ const formatTime = (ms) => {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 };
 
-const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n)) + 'đ';
 
 const formatRates = (court) =>
   `Cao điểm ${formatMoney(court.peakPricePerHour)} · Thấp điểm ${formatMoney(court.offpeakPricePerHour)}/giờ`;
@@ -154,7 +154,6 @@ export default function CourtsPage() {
               name: se.extra?.name || se.name || 'N/A',
               price: Number(se.unitPrice || se.price || 0),
               qty: se.quantity || se.qty || 0,
-              icon: '📦',
             }));
           } catch { /* ignore */ }
         }
@@ -175,7 +174,6 @@ export default function CourtsPage() {
         id: e.id,
         name: e.name,
         price: Number(e.price),
-        icon: '📦',
         unit: 'cái',
         stock: e.stockQuantity,
       })));
@@ -271,12 +269,12 @@ export default function CourtsPage() {
   };
 
   const handleDeleteCourt = async (courtId, courtName) => {
-    if (!(await confirmDialog({ title: 'Xoá sân', message: `Bạn có chắc muốn xóa sân "${courtName}"?`, confirmText: 'Xoá', danger: true }))) return;
+    if (!(await confirmDialog({ title: 'Xoá sân', message: `Bạn có chắc muốn xoá sân "${courtName}"?`, confirmText: 'Xoá', danger: true }))) return;
     try {
       await courtService.deleteCourt(courtId);
       await fetchCourts();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Lỗi xóa sân');
+      toast.error(err.response?.data?.message || 'Lỗi xoá sân');
     }
   };
 
@@ -485,9 +483,9 @@ export default function CourtsPage() {
           </div>
           <button
             onClick={handleOpenAddCourtModal}
-            className="shrink-0 whitespace-nowrap rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition"
+            className={BUTTON_CLASS.primary}
           >
-            + Thêm Sân Mới
+            + Thêm sân
           </button>
         </div>
       </div>
@@ -600,7 +598,7 @@ export default function CourtsPage() {
                           {/* Cùng một món gọi hai lần là hai dòng cùng id → key kèm vị trí (trước đây React báo trùng key). */}
                           {court.extras.map((e, idx) => (
                             <div key={`${e.id}-${idx}`} className="flex justify-between text-slate-600 dark:text-slate-300">
-                              <span>{e.icon} {e.name} x{e.qty}</span>
+                              <span>{e.name} ×{e.qty}</span>
                               <span>{formatMoney(e.price * e.qty)}</span>
                             </div>
                           ))}
@@ -736,7 +734,7 @@ export default function CourtsPage() {
               onClick={() => setActiveModal(null)}
               className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm"
             >
-              Hủy
+              Huỷ
             </button>
             <button
               type="submit"
@@ -779,8 +777,8 @@ export default function CourtsPage() {
             />
           </div>
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={() => setActiveModal(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Hủy</button>
-            <button type="submit" disabled={submitting} className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-60 disabled:cursor-wait">{submitting ? 'Đang mở sân…' : '▶️ Bắt Đầu Tính Giờ'}</button>
+            <button type="button" onClick={() => setActiveModal(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Huỷ</button>
+            <button type="submit" disabled={submitting} className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-60 disabled:cursor-wait">{submitting ? 'Đang mở sân…' : 'Bắt đầu tính giờ'}</button>
           </div>
         </form>
       </Modal>
@@ -1040,8 +1038,8 @@ export default function CourtsPage() {
             ))}
           </div>
           <div className="flex justify-end gap-3 pt-2">
-            <button onClick={() => setActiveModal(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Hủy</button>
-            <button onClick={confirmReturnExtra} disabled={submitting} className="rounded-xl bg-amber-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-60 disabled:cursor-wait">{submitting ? 'Đang trả…' : '↩️ Xác Nhận Trả Đồ'}</button>
+            <button onClick={() => setActiveModal(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Huỷ</button>
+            <button onClick={confirmReturnExtra} disabled={submitting} className="rounded-xl bg-amber-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-60 disabled:cursor-wait">{submitting ? 'Đang trả…' : 'Xác nhận trả đồ'}</button>
           </div>
         </div>
       </Modal>
@@ -1057,8 +1055,8 @@ export default function CourtsPage() {
             Thời gian đã chơi ở {activeModal?.court?.name} vẫn tính theo giá sân này; giá sân mới chỉ áp từ lúc đổi.
           </p>
           <div className="flex justify-end gap-3 pt-2">
-            <button onClick={() => setActiveModal(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Hủy</button>
-            <button onClick={confirmSwitchCourt} disabled={submitting} className="rounded-xl bg-sky-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-sky-400 disabled:opacity-60 disabled:cursor-wait">{submitting ? 'Đang đổi sân…' : '🔄 Xác Nhận Đổi Sân'}</button>
+            <button onClick={() => setActiveModal(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Huỷ</button>
+            <button onClick={confirmSwitchCourt} disabled={submitting} className="rounded-xl bg-sky-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-sky-400 disabled:opacity-60 disabled:cursor-wait">{submitting ? 'Đang đổi sân…' : 'Xác nhận đổi sân'}</button>
           </div>
         </div>
       </Modal>

@@ -289,7 +289,7 @@ export default function OrderDetailPage() {
                 disabled={cancelling}
                 className="mt-5 text-xs font-bold text-rose-600 dark:text-rose-400 transition hover:underline disabled:opacity-50"
               >
-                {cancelling ? 'Đang huỷ...' : '❌ Huỷ đơn hàng này'}
+                {cancelling ? 'Đang huỷ...' : 'Huỷ đơn hàng này'}
               </button>
             )}
           </section>

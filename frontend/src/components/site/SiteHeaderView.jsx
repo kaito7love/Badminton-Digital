@@ -9,6 +9,7 @@ import useDropdown from './useDropdown';
 import { resolveActive } from './siteNav';
 import { TONES } from './siteTone';
 
+import { CloseIcon, MenuIcon } from '../icons';
 /**
  * Phần vẽ của header chung (kế hoạch 28, hướng b) — thuần theo props, không đọc context, nên dựng thử bằng react-dom/server.
  *  - Máy tính (từ 1024 px): một thanh 96 px — logo · Trang chủ ▾ · Đặt sân · Cửa hàng ▾ · Thi đấu ▾ · (đổi giao diện) · giỏ · tài khoản.
@@ -95,7 +96,7 @@ export default function SiteHeaderView({
               onClick={() => setMenuOpen((v) => !v)}
               className={`inline-flex h-10 w-10 items-center justify-center rounded-xl text-lg ${t.iconBtn}`}
             >
-              {menuOpen ? '✕' : '☰'}
+              {menuOpen ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
             </button>
           </div>
         </div>

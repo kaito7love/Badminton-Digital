@@ -6,6 +6,7 @@ import { useBranch } from '../../contexts/BranchContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { roleOf } from '../../utils/roles';
 
+import { formatMoney } from '../../utils/displayLabels';
 // ─── Status Badge ──────────────────────────────────────────────────────────────
 function StatusBadge({ status }) {
   const map = {
@@ -31,10 +32,7 @@ function StatusBadge({ status }) {
 // Mốc tuyệt đối (startTime/endTime/createdAt) hiển thị theo giờ chi nhánh;
 // còn bookingDate là cột DATE — giờ treo tường, dùng formatPlainDate để không
 // bị đổi múi giờ làm nhảy ngày.
-const fmtMoney = (n) => {
-  if (n == null) return '—';
-  return Number(n).toLocaleString('vi-VN') + '₫';
-};
+const fmtMoney = (n) => (n == null ? '—' : formatMoney(n)); // `60.000đ` như mọi nơi (kế hoạch 80)
 const fmtDuration = (secs) => {
   if (!secs) return '—';
   const h = Math.floor(secs / 3600);
@@ -580,9 +578,9 @@ function SalesOrdersTab() {
 
 // ─── Main HistoryPage ──────────────────────────────────────────────────────────
 const TABS = [
-  { key: 'sessions', label: '🏸 Phiên Chơi', desc: 'Các phiên sân đã kết thúc' },
-  { key: 'bookings', label: '📅 Đặt Sân',    desc: 'Lịch sử đặt lịch' },
-  { key: 'salesOrders', label: '🛍️ Bán Lẻ', desc: 'Đơn bán lẻ dụng cụ tại quầy' },
+  { key: 'sessions', label: 'Phiên chơi', desc: 'Các phiên sân đã kết thúc' },
+  { key: 'bookings', label: 'Đặt sân', desc: 'Lịch sử đặt lịch' },
+  { key: 'salesOrders', label: 'Bán lẻ', desc: 'Đơn bán lẻ dụng cụ tại quầy' },
 ];
 
 export default function HistoryPage() {

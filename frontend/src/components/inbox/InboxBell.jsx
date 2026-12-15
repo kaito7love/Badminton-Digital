@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { relativeTime } from '../site/notificationView';
 import { badge, groupIcon, inboxLabel, safeLink } from './inboxView';
 
+import { BellIcon } from '../icons';
 const PANEL_WIDTH = 340;
 
 /**
@@ -52,7 +53,7 @@ export default function InboxBell({ unreadCount = 0, items = [], onMarkAllRead, 
         onClick={toggle}
         className="relative rounded-xl border border-slate-200 bg-slate-100 p-2 text-base leading-none text-slate-600 transition hover:border-emerald-500/40 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
       >
-        🔔
+        <BellIcon className="h-5 w-5" />
         {text && (
           <span data-testid="inbox-badge" className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white">
             {text}

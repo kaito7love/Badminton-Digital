@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Badge } from '../../components/UIComponents';
+import { Modal, Badge, BUTTON_CLASS } from '../../components/UIComponents';
 import { productCategoryService, productService } from '../../services/apiServices';
 import { toast } from '../../utils/toast';
 
-const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + 'đ';
+import { TrashIcon } from '../../components/icons';
 
+import { formatMoney } from '../../utils/displayLabels';
 const emptyVariant = () => ({ sku: '', size: '', color: '', listPrice: '', lowStockThreshold: 5 });
 
 export default function CatalogTab() {
@@ -140,7 +141,7 @@ export default function CatalogTab() {
           </button>
           <button
             onClick={openProductModal}
-            className="shrink-0 whitespace-nowrap rounded-3xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+            className={BUTTON_CLASS.primary}
           >
             + Thêm sản phẩm
           </button>
@@ -220,7 +221,7 @@ export default function CatalogTab() {
             />
           </div>
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-            <button type="button" onClick={() => setIsCategoryModalOpen(false)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Hủy</button>
+            <button type="button" onClick={() => setIsCategoryModalOpen(false)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Huỷ</button>
             <button type="submit" className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">Tạo</button>
           </div>
         </form>
@@ -293,7 +294,7 @@ export default function CatalogTab() {
                 <div className="col-span-1">
                   <button type="button" onClick={() => setVariantRows((prev) => prev.filter((_, i) => i !== index))}
                     disabled={variantRows.length === 1}
-                    className="w-full rounded-lg border border-rose-500/30 bg-rose-500/10 py-1.5 text-xs text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 disabled:opacity-30 transition">🗑️</button>
+                    className="w-full rounded-lg border border-rose-500/30 bg-rose-500/10 py-1.5 text-xs text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 disabled:opacity-30 transition inline-flex items-center justify-center" aria-label="Xoá dòng biến thể"><TrashIcon className="h-4 w-4" /></button>
                 </div>
               </div>
             ))}
@@ -304,7 +305,7 @@ export default function CatalogTab() {
           </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-            <button type="button" onClick={() => setIsProductModalOpen(false)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Hủy</button>
+            <button type="button" onClick={() => setIsProductModalOpen(false)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Huỷ</button>
             <button type="submit" className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">Tạo sản phẩm</button>
           </div>
         </form>
@@ -342,7 +343,7 @@ export default function CatalogTab() {
             </div>
           </div>
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-            <button type="button" onClick={() => setAddingVariantFor(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Hủy</button>
+            <button type="button" onClick={() => setAddingVariantFor(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Huỷ</button>
             <button type="submit" className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">Thêm</button>
           </div>
         </form>
