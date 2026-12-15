@@ -1,6 +1,11 @@
 // Luồng 4: admin xem báo cáo, đổi chi nhánh đang xem → số liệu tải lại theo chi nhánh mới (header X-Branch-Id).
 const { test, expect, login, ACCOUNTS } = require('./fixtures');
 
+// Kế hoạch 80: ô "Sân đang tính giờ (lúc này)" hiện "<đang chơi>/<số sân đang khai thác>" ở dòng ngay dưới nhãn.
+const expectOperatingCourts = (page, n) => expect(
+  page.getByRole('main').getByText('Sân đang tính giờ (lúc này)', { exact: true }).locator('xpath=following-sibling::p[1]')
+).toHaveText(new RegExp(`^\\d+/${n}$`));
+
 /**
  * Ô chọn chi nhánh đang xem: đầu khung quản trị (laptop) hoặc thanh luôn hiện trên cùng (điện thoại, kế hoạch 71 · E1).
  * Cùng một tên truy cập ở cả hai cỡ màn hình; ô của cỡ còn lại bị ẩn nên không lọt vào getByRole.
@@ -23,10 +28,10 @@ test('admin xem báo cáo và đổi chi nhánh', async ({ page, isMobile }) => 
 
   await login(page, ACCOUNTS.admin.id, ACCOUNTS.admin.password);
   await page.goto('/reports');
-  await expect(page.getByRole('heading', { name: 'Báo cáo & Thống kê doanh thu' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Báo cáo doanh thu', level: 1 })).toBeVisible();
   await expect(page.getByRole('main')).toContainText('Tổng doanh thu');
 
-  await expect(page.getByRole('main')).toContainText(/\/4 sân đang khai thác/);
+  await expectOperatingCourts(page, 4);
   const switcher = await branchSwitcher(page, isMobile);
   await expect(switcher).toHaveValue(String(main.id));
 
@@ -38,15 +43,15 @@ test('admin xem báo cáo và đổi chi nhánh', async ({ page, isMobile }) => 
   const q3Data = (await res.json()).data;
   // Chi nhánh Quận 3 có 3 sân trong dữ liệu mẫu — số trên trang phải là của chi nhánh mới.
   expect(q3Data.operatingCourts).toBe(3);
-  await expect(page.getByRole('main')).toContainText(`/${q3Data.operatingCourts} sân đang khai thác`);
+  await expectOperatingCourts(page, q3Data.operatingCourts);
 
   // Lựa chọn được nhớ: tải lại trang vẫn ở Quận 3.
   await page.reload();
-  await expect(page.getByRole('main')).toContainText('/3 sân đang khai thác');
+  await expectOperatingCourts(page, 3);
   const again = await branchSwitcher(page, isMobile);
   await expect(again).toHaveValue(String(q3.id));
 
   // Đổi về chi nhánh chính cho các luồng sau.
   await again.selectOption({ label: 'Chi nhánh chính' });
-  await expect(page.getByRole('main')).toContainText('/4 sân đang khai thác');
+  await expectOperatingCourts(page, 4);
 });
