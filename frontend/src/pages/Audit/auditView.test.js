@@ -29,7 +29,8 @@ describe('nhãn', () => {
   test('deviceLabel rút gọn user-agent', () => {
     expect(deviceLabel('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0 Safari/537.36')).toBe('Chrome · Windows');
     expect(deviceLabel('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')).toBe('Safari · iOS');
-    expect(deviceLabel('curl/8.4.0')).toBe('curl/8.4.0');
+    expect(deviceLabel('curl/8.4.0')).toBe('Không phải trình duyệt');
+    expect(deviceLabel('node')).toBe('Không phải trình duyệt');
     expect(deviceLabel('')).toBe('—');
     expect(deviceLabel(null)).toBe('—');
   });

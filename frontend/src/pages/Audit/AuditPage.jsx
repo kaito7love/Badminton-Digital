@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { auditActionLabel, roleLabel, targetLabel } from '../../utils/displayLabels';
 import { createPortal } from 'react-dom';
 import { auditService } from '../../services/apiServices';
 import { formatDateTime } from '../../utils/datetime';
@@ -55,7 +56,8 @@ function Detail({ id, onClose, onOpenRequest }) {
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h3 className="break-all font-mono text-base font-black text-slate-900 dark:text-white">{entry?.action || '…'}</h3>
+            <h3 className="text-base font-black text-slate-900 dark:text-white">{entry ? auditActionLabel(entry.action) : '…'}</h3>
+            {entry && <p className="break-all font-mono text-xs text-slate-400">{entry.action}</p>}
             {entry && <p className="mt-1 text-xs text-slate-500">#{entry.id} · {formatDateTime(entry.createdAt, TZ)}</p>}
           </div>
           <button onClick={onClose} className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Đóng</button>
@@ -65,12 +67,12 @@ function Detail({ id, onClose, onOpenRequest }) {
         {entry && (
           <div className="mt-5 space-y-5 text-sm">
             <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2">
-              <dt className={label}>Người</dt><dd className="text-slate-900 dark:text-slate-100">{actorLabel(entry)}{entry.user?.role?.name ? ` (${entry.user.role.name})` : ''}</dd>
+              <dt className={label}>Người</dt><dd className="text-slate-900 dark:text-slate-100">{actorLabel(entry)}{entry.user?.role?.name ? ` (${roleLabel(entry.user.role.name)})` : ''}</dd>
               <dt className={label}>Chi nhánh</dt><dd className="text-slate-900 dark:text-slate-100">{entry.branch?.name || '—'}</dd>
-              <dt className={label}>Đối tượng</dt><dd className="text-slate-900 dark:text-slate-100">{entry.targetType ? `${entry.targetType}${entry.targetId ? ` #${entry.targetId}` : ''}` : '—'}</dd>
+              <dt className={label}>Đối tượng</dt><dd className="text-slate-900 dark:text-slate-100">{targetLabel(entry.targetType, entry.targetId)}</dd>
               <dt className={label}>Kết quả</dt><dd><OutcomeBadge outcome={entry.outcome} /></dd>
               <dt className={label}>IP</dt><dd className="font-mono text-slate-900 dark:text-slate-100">{entry.ip || '—'}</dd>
-              <dt className={label}>Thiết bị</dt><dd className="break-all text-xs text-slate-700 dark:text-slate-300">{entry.userAgent || '—'}</dd>
+              <dt className={label}>Thiết bị</dt><dd className="break-all text-xs text-slate-700 dark:text-slate-300">{deviceLabel(entry.userAgent)}{entry.userAgent && <span className="block text-slate-400">{entry.userAgent}</span>}</dd>
               <dt className={label}>Mã request</dt>
               <dd className="break-all font-mono text-xs text-slate-700 dark:text-slate-300">
                 {entry.requestId || '—'}
@@ -206,7 +208,7 @@ export default function AuditPage() {
         <label className={box}><span className={label}>Vai trò</span>
           <select value={filters.role} onChange={set('role')} className={input}>
             <option value="">Tất cả</option>
-            {facets.roles?.map((r) => <option key={r} value={r}>{r}</option>)}
+            {facets.roles?.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
           </select>
         </label>
         <label className={box}><span className={label}>Nhóm</span>
@@ -252,10 +254,10 @@ export default function AuditPage() {
               ) : rows.map((log) => (
                 <tr key={log.id} onClick={() => setOpenId(log.id)} className="cursor-pointer border-t border-slate-100 transition-colors hover:bg-slate-50 dark:border-slate-800/40 dark:hover:bg-slate-800/30">
                   <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">{formatDateTime(log.createdAt, TZ)}</td>
-                  <td className="px-3 py-3"><p className="font-semibold text-slate-900 dark:text-white">{actorLabel(log)}</p>{log.user?.role?.name && <p className="text-xs text-slate-400">{log.user.role.name}</p>}</td>
+                  <td className="px-3 py-3"><p className="font-semibold text-slate-900 dark:text-white">{actorLabel(log)}</p>{log.user?.role?.name && <p className="text-xs text-slate-400">{roleLabel(log.user.role.name)}</p>}</td>
                   <td className="px-3 py-3 text-xs text-slate-600 dark:text-slate-300">{log.branch?.name || '—'}</td>
-                  <td className="px-3 py-3 font-mono text-xs text-violet-700 dark:text-violet-300">{log.action}</td>
-                  <td className="px-3 py-3 text-xs text-slate-600 dark:text-slate-300">{log.targetType ? `${log.targetType}${log.targetId ? ` #${log.targetId}` : ''}` : '—'}</td>
+                  <td className="px-3 py-3 text-xs font-semibold text-violet-700 dark:text-violet-300" title={log.action}>{auditActionLabel(log.action)}</td>
+                  <td className="px-3 py-3 text-xs text-slate-600 dark:text-slate-300">{targetLabel(log.targetType, log.targetId)}</td>
                   <td className="px-3 py-3"><OutcomeBadge outcome={log.outcome} /></td>
                   <td className="px-3 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">{log.ip || '—'}</td>
                   <td className="px-3 py-3 text-xs text-slate-600 dark:text-slate-300" title={log.userAgent || ''}>{deviceLabel(log.userAgent)}</td>

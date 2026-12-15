@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Modal, Badge } from '../../components/UIComponents';
-import { courtService, sessionService, accessoryService, paymentService } from '../../services/apiServices';
+import { courtService, sessionService, accessoryService, paymentService, publicService } from '../../services/apiServices';
+import { useAuth } from '../../contexts/AuthContext';
+import { resolveDiscount, cashChange, quickCash } from './checkoutMath';
 import { connectRealtimeStream } from '../../services/realtimeClient';
 import { useBranch } from '../../contexts/BranchContext';
 import { toast } from '../../utils/toast';
@@ -79,6 +81,13 @@ export default function CourtsPage() {
   // luôn do server tính (GET /sessions/:id → checkoutPreview), không tự nhân giờ
   // chơi với giá ở trình duyệt nữa.
   const [checkout, setCheckout] = useState(null);
+  // Kế hoạch 79 đợt 4: phương thức, giảm giá có lý do, tiền khách đưa (chỉ để thu ngân đọc, không gửi server).
+  const emptyPay = { method: 'cash', discount: '', percent: false, reason: '', given: '' };
+  const [pay, setPay] = useState(emptyPay);
+  const [transferEnabled, setTransferEnabled] = useState(false);
+  // Tạm tính khi sân đang chơi: { [courtId]: { loading, preview, error } } — chỉ tải khi bấm.
+  const [estimates, setEstimates] = useState({});
+  const { user } = useAuth() || {};
 
   // Khoá thao tác đang gửi (FE-01): double-click "Thêm món"/"Trả đồ" từng gửi
   // hai request — tính tiền và trừ/cộng kho hai lần. Ref chặn ngay trong cùng
@@ -99,6 +108,29 @@ export default function CourtsPage() {
 
   // 'live' | 'reconnecting' — hiện dòng báo khi mất kết nối realtime (RUN-01).
   const [realtimeStatus, setRealtimeStatus] = useState('live');
+
+  // Chuyển khoản chỉ hiện khi chi nhánh đã cấu hình (giống màn bán lẻ): chưa biết thì coi như tắt.
+  useEffect(() => {
+    const branchId = Number(selectedBranchId || user?.employee?.branchId);
+    publicService.getBranches()
+      .then((res) => {
+        const branches = res.data?.data || [];
+        const current = branches.find((b) => b.id === branchId) || branches[0];
+        setTransferEnabled(Boolean(current?.transferEnabled));
+      })
+      .catch(() => setTransferEnabled(false));
+  }, [selectedBranchId, user?.employee?.branchId]);
+
+  const loadEstimate = async (court) => {
+    setEstimates((m) => ({ ...m, [court.id]: { loading: true } }));
+    try {
+      const res = await sessionService.getById(court.session.id);
+      const preview = res.data?.data?.checkoutPreview;
+      setEstimates((m) => ({ ...m, [court.id]: preview ? { preview, at: Date.now() } : { error: 'Phiên đã đóng ở thiết bị khác.' } }));
+    } catch {
+      setEstimates((m) => ({ ...m, [court.id]: { error: 'Chưa tính được, thử lại.' } }));
+    }
+  };
 
   // Fetch danh sách sân từ API
   const fetchCourts = async () => {
@@ -288,6 +320,7 @@ export default function CourtsPage() {
 
   const handleCheckout = (courtId) => {
     const court = courts.find(c => c.id === courtId);
+    setPay(emptyPay);
     setActiveModal({ type: 'checkout', courtId, court });
     loadCheckoutPreview(court);
   };
@@ -299,12 +332,20 @@ export default function CourtsPage() {
 
   const confirmCheckout = async () => {
     const { court } = activeModal;
+    const discountValue = resolveDiscount({ base: checkout.preview.totalAmount, amount: pay.discount, percent: pay.percent });
+    if (discountValue > 0 && !pay.reason.trim()) {
+      setCheckout((prev) => ({ ...prev, error: 'Giảm giá cần ghi lý do.' }));
+      return;
+    }
     setCheckout((prev) => ({ ...prev, submitting: true, error: null }));
     try {
       const res = await paymentService.checkout({
         sessionId: court.session.id,
-        paymentMethod: 'cash',
+        paymentMethod: pay.method === 'transfer' && transferEnabled ? 'transfer' : 'cash',
         endTime: checkout.preview.endTime,
+        ...(discountValue > 0
+          ? { discountAmount: Number(pay.discount), isDiscountPercent: pay.percent, discountReason: pay.reason.trim() }
+          : {}),
       });
       setCheckout((prev) => ({ ...prev, submitting: false, receipt: res.data.data }));
       fetchCourts();
@@ -507,10 +548,31 @@ export default function CourtsPage() {
                     </div>
 
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950/60 p-4 space-y-2 text-xs">
-                      <div className="flex justify-between gap-3 text-slate-500 dark:text-slate-400">
-                        <span>Tiền sân:</span>
-                        <span className="text-right text-slate-600 dark:text-slate-300">tính theo giờ cao/thấp điểm khi thanh toán</span>
-                      </div>
+                      {/* Tạm tính (kế hoạch 79): đúng nguồn số của hộp đóng sân, chỉ tải khi bấm. */}
+                      {(() => {
+                        const est = estimates[court.id];
+                        return (
+                          <div className="flex items-center justify-between gap-3 text-slate-500 dark:text-slate-400" aria-live="polite">
+                            <span>Tới giờ này:</span>
+                            {est?.preview ? (
+                              <span className="text-right">
+                                <strong className="text-sm text-slate-900 dark:text-white">{formatMoney(est.preview.totalAmount)}</strong>
+                                <span className="block text-[11px]">sân {formatMoney(est.preview.courtFee)}{est.preview.extrasFee > 0 ? ` + phụ kiện ${formatMoney(est.preview.extrasFee)}` : ''}</span>
+                                <button type="button" onClick={() => loadEstimate(court)} className="text-[11px] font-semibold text-emerald-700 underline dark:text-emerald-400">Tính lại</button>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => loadEstimate(court)}
+                                disabled={est?.loading}
+                                className="min-h-[32px] rounded-lg border border-emerald-500/40 px-3 text-xs font-bold text-emerald-700 hover:bg-emerald-500/10 disabled:opacity-60 dark:text-emerald-300"
+                              >
+                                {est?.loading ? 'Đang tính…' : est?.error ? 'Thử lại' : 'Xem tạm tính'}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       {court.extras.length > 0 && (
                         <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80 space-y-1">
@@ -582,9 +644,9 @@ export default function CourtsPage() {
                     </div>
                     <button
                       onClick={() => handleCheckout(court.id)}
-                      className="w-full rounded-xl bg-gradient-to-r from-rose-500 to-rose-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-rose-950/40 hover:brightness-110 transition"
+                      className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-950/30 hover:bg-emerald-400 transition"
                     >
-                      🏁 Đóng Sân & Tính Tiền
+                      Đóng sân & tính tiền
                     </button>
                   </>
                 )}
@@ -702,6 +764,7 @@ export default function CourtsPage() {
       {/* --- CÁC MODAL THAO TÁC SÂN KHÁC --- */}
       <Modal
         isOpen={activeModal?.type === 'open'}
+        busy={submitting}
         onClose={() => setActiveModal(null)}
         title={`Mở Sân: ${activeModal?.courtName}`}
       >
@@ -738,16 +801,20 @@ export default function CourtsPage() {
       {activeModal?.type === 'checkout' && checkout && (() => {
         const { court } = activeModal;
         const { loading: previewLoading, error: checkoutError, preview, submitting, receipt } = checkout;
-        const secondaryButton = 'rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm';
+        const secondaryButton = 'whitespace-nowrap rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm';
         const row = (label, value, valueClass = 'font-semibold text-slate-700 dark:text-slate-200') => (
           <div className="flex justify-between gap-3"><span className="text-slate-500 dark:text-slate-400">{label}</span><span className={valueClass}>{value}</span></div>
         );
+        const discountValue = preview ? resolveDiscount({ base: preview.totalAmount, amount: pay.discount, percent: pay.percent }) : 0;
+        const toCollect = preview ? Math.max(0, preview.totalAmount - discountValue) : 0;
+        const change = cashChange(toCollect, pay.given);
+        const payInput = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white';
         const endedAt = preview
           ? new Date(preview.endTime).toLocaleTimeString('vi-VN', activeTimezone ? { timeZone: activeTimezone } : undefined)
           : null;
 
         return (
-          <Modal isOpen={true} onClose={closeCheckout} title={receipt ? `Đã thanh toán ${court.name}` : `Thanh Toán & Đóng ${court.name}`}>
+          <Modal isOpen={true} busy={submitting} onClose={closeCheckout} title={receipt ? `Đã thanh toán ${court.name}` : `Đóng sân & tính tiền · ${court.name}`}>
             <div className="space-y-4">
               {previewLoading && <p className="text-sm text-slate-500 dark:text-slate-400">⏳ Đang tính tiền...</p>}
 
@@ -771,11 +838,68 @@ export default function CourtsPage() {
                       {row('Tiền sân:', formatMoney(preview.courtFee))}
                       {preview.extrasFee > 0 && row('Phụ kiện:', formatMoney(preview.extrasFee))}
                     </div>
+                    {discountValue > 0 && row('Giảm giá:', `-${formatMoney(discountValue)}`, 'font-semibold text-amber-700 dark:text-amber-300')}
                     <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center text-base font-bold">
-                      <span className="text-slate-700 dark:text-slate-200">TỔNG CỘNG:</span>
-                      <span className="text-xl text-emerald-600 dark:text-emerald-400">{formatMoney(preview.totalAmount)}</span>
+                      <span className="text-slate-700 dark:text-slate-200">Cần thu</span>
+                      <span className="text-xl text-emerald-600 dark:text-emerald-400">{formatMoney(toCollect)}</span>
                     </div>
                   </div>
+
+                  <fieldset className="space-y-2">
+                    <legend className="mb-1 text-xs font-bold text-slate-600 dark:text-slate-300">Phương thức</legend>
+                    <div className="grid grid-cols-2 gap-2">
+                      {[['cash', 'Tiền mặt'], ['transfer', 'Chuyển khoản']].map(([value, text]) => {
+                        const off = value === 'transfer' && !transferEnabled;
+                        return (
+                          <label key={value} className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${pay.method === value ? 'border-emerald-500 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200' : 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-300'} ${off ? 'cursor-not-allowed opacity-50' : ''}`}>
+                            <input type="radio" name="pay-method" value={value} disabled={off} checked={pay.method === value} onChange={() => setPay((p) => ({ ...p, method: value }))} />
+                            {text}
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {!transferEnabled && <p className="text-[11px] text-slate-500 dark:text-slate-400">Chuyển khoản chưa bật ở chi nhánh này (cần cấu hình tài khoản nhận tiền).</p>}
+                  </fieldset>
+
+                  <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+                    <label className="grid gap-1 text-xs font-bold text-slate-600 dark:text-slate-300">
+                      Giảm giá
+                      <input type="number" min={0} inputMode="numeric" value={pay.discount} onChange={(e) => setPay((p) => ({ ...p, discount: e.target.value }))} placeholder="Không giảm" className={payInput} />
+                    </label>
+                    <div className="flex rounded-xl border border-slate-200 p-1 dark:border-slate-700" role="group" aria-label="Đơn vị giảm giá">
+                      {[[false, 'đ'], [true, '%']].map(([pct, text]) => (
+                        <button key={text} type="button" aria-pressed={pay.percent === pct} onClick={() => setPay((p) => ({ ...p, percent: pct }))} className={`h-9 w-10 rounded-lg text-sm font-bold ${pay.percent === pct ? 'bg-emerald-500 text-slate-950' : 'text-slate-600 dark:text-slate-300'}`}>{text}</button>
+                      ))}
+                    </div>
+                  </div>
+                  {discountValue > 0 && (
+                    <label className="grid gap-1 text-xs font-bold text-slate-600 dark:text-slate-300">
+                      Lý do giảm giá (bắt buộc)
+                      <input value={pay.reason} maxLength={200} onChange={(e) => setPay((p) => ({ ...p, reason: e.target.value }))} placeholder="Vd: khách quen, sân hỏng đèn 15 phút" className={payInput} />
+                      <span className="font-normal text-slate-500 dark:text-slate-400">Nhân viên chỉ được giảm trong mức chính sách của chi nhánh; vượt mức hệ thống sẽ báo và không thu.</span>
+                    </label>
+                  )}
+
+                  {pay.method === 'cash' && (
+                    <div className="space-y-2 rounded-2xl border border-slate-200 p-3 dark:border-slate-800">
+                      <label className="grid gap-1 text-xs font-bold text-slate-600 dark:text-slate-300">
+                        Khách đưa
+                        <input type="number" min={0} inputMode="numeric" value={pay.given} onChange={(e) => setPay((p) => ({ ...p, given: e.target.value }))} placeholder="Nhập số tiền khách đưa" className={payInput} />
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {quickCash(toCollect).map((v) => (
+                          <button key={v} type="button" onClick={() => setPay((p) => ({ ...p, given: String(v) }))} className="min-h-[36px] rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
+                            {v === toCollect ? 'Đúng số' : formatMoney(v)}
+                          </button>
+                        ))}
+                      </div>
+                      {change != null && (
+                        <p className={`text-sm font-bold ${change < 0 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-900 dark:text-white'}`} aria-live="polite">
+                          {change < 0 ? `Khách đưa thiếu ${formatMoney(-change)}` : `Tiền thối: ${formatMoney(change)}`}
+                        </p>
+                      )}
+                    </div>
+                  )}
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Tiền sân đã tính theo giờ cao điểm/thấp điểm và các lần đổi sân. Hoá đơn chốt đúng số này nếu xác nhận trong 10 phút.
                   </p>
@@ -788,7 +912,7 @@ export default function CourtsPage() {
                   <div className="flex justify-end gap-3 pt-2">
                     <button onClick={closeCheckout} className={secondaryButton}>Quay lại</button>
                     <button onClick={confirmCheckout} disabled={submitting} className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-60">
-                      {submitting ? 'Đang thanh toán...' : '💳 Xác Nhận Thanh Toán'}
+                      {submitting ? 'Đang thanh toán…' : pay.method === 'transfer' ? 'Tạo mã QR & chốt hoá đơn' : `Đã thu ${formatMoney(toCollect)} · chốt hoá đơn`}
                     </button>
                   </div>
                 </>
@@ -797,7 +921,8 @@ export default function CourtsPage() {
               {receipt && (
                 <>
                   <div className="rounded-2xl border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/20 p-4 space-y-2 text-sm">
-                    <p className="font-semibold text-emerald-700 dark:text-emerald-300">✅ Hoá đơn {receipt.invoiceNo}</p>
+                    <p className="font-semibold text-emerald-700 dark:text-emerald-300">Hoá đơn {receipt.invoiceNo}</p>
+                    {row('Phương thức:', receipt.paymentMethod === 'transfer' ? 'Chuyển khoản' : 'Tiền mặt')}
                     {row('Tiền sân:', formatMoney(receipt.courtFee))}
                     {receipt.extrasFee > 0 && row('Phụ kiện:', formatMoney(receipt.extrasFee))}
                     {receipt.discountAmount > 0 && row('Giảm giá:', `-${formatMoney(receipt.discountAmount)}`)}
@@ -806,13 +931,46 @@ export default function CourtsPage() {
                       <span className="text-xl text-emerald-600 dark:text-emerald-400">{formatMoney(receipt.totalAmount)}</span>
                     </div>
                   </div>
-                  {receipt.totalAmount !== preview?.totalAmount && (
-                    <p className="text-xs text-amber-600 dark:text-amber-400">
-                      Khác số xem trước ({formatMoney(preview?.totalAmount || 0)}) vì phụ kiện của phiên vừa thay đổi — thu theo hoá đơn.
+                  {receipt.paymentMethod === 'transfer' && receipt.qrCodeUrl && (
+                    <div className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 p-3 dark:border-slate-800">
+                      <img src={receipt.qrCodeUrl} alt={`Mã QR chuyển khoản ${formatMoney(receipt.totalAmount)} cho hoá đơn ${receipt.invoiceNo}`} className="h-48 w-48 rounded-xl bg-white p-2" />
+                      <p className="text-center text-xs text-slate-600 dark:text-slate-400">Khách quét mã để chuyển khoản. Hoá đơn tự chuyển "Đã thanh toán" khi ngân hàng báo tiền về.</p>
+                    </div>
+                  )}
+                  {receipt.paymentMethod !== 'transfer' && cashChange(receipt.totalAmount, pay.given) != null && (
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">
+                      Khách đưa {formatMoney(Number(pay.given))} · {cashChange(receipt.totalAmount, pay.given) < 0 ? `thiếu ${formatMoney(-cashChange(receipt.totalAmount, pay.given))}` : `thối ${formatMoney(cashChange(receipt.totalAmount, pay.given))}`}
                     </p>
                   )}
-                  <div className="flex justify-end pt-2">
-                    <button onClick={closeCheckout} className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-emerald-400">Xong</button>
+                  {receipt.totalAmount !== toCollect && (
+                    <p className="text-xs text-amber-600 dark:text-amber-400">
+                      Khác số xem trước ({formatMoney(toCollect)}) vì phụ kiện của phiên vừa thay đổi — thu theo hoá đơn.
+                    </p>
+                  )}
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button type="button" onClick={() => window.print()} className={secondaryButton}>In hoá đơn</button>
+                    <button type="button" onClick={closeCheckout} className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-emerald-400">Xong</button>
+                  </div>
+                  {/* Bản in khổ 80 mm: chỉ hiện khi in (index.css `.print-receipt`). */}
+                  <div className="print-receipt" aria-hidden="true">
+                    <p className="pr-title">Badminton Digital</p>
+                    <p>Hoá đơn {receipt.invoiceNo}</p>
+                    <p>{court.name} · {court.session.playerName}</p>
+                    <p>{new Date().toLocaleString('vi-VN', activeTimezone ? { timeZone: activeTimezone } : undefined)}</p>
+                    <hr />
+                    <p className="pr-row"><span>Tiền sân</span><span>{formatMoney(receipt.courtFee)}</span></p>
+                    {receipt.extrasFee > 0 && <p className="pr-row"><span>Phụ kiện</span><span>{formatMoney(receipt.extrasFee)}</span></p>}
+                    {receipt.discountAmount > 0 && <p className="pr-row"><span>Giảm giá</span><span>-{formatMoney(receipt.discountAmount)}</span></p>}
+                    <hr />
+                    <p className="pr-row pr-total"><span>Tổng</span><span>{formatMoney(receipt.totalAmount)}</span></p>
+                    <p className="pr-row"><span>Phương thức</span><span>{receipt.paymentMethod === 'transfer' ? 'Chuyển khoản' : 'Tiền mặt'}</span></p>
+                    {receipt.paymentMethod !== 'transfer' && cashChange(receipt.totalAmount, pay.given) > 0 && (
+                      <>
+                        <p className="pr-row"><span>Khách đưa</span><span>{formatMoney(Number(pay.given))}</span></p>
+                        <p className="pr-row"><span>Tiền thối</span><span>{formatMoney(cashChange(receipt.totalAmount, pay.given))}</span></p>
+                      </>
+                    )}
+                    <p className="pr-foot">Cảm ơn quý khách!</p>
                   </div>
                 </>
               )}

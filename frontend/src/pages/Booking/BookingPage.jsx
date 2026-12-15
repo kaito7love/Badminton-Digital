@@ -311,7 +311,6 @@ export default function BookingPage() {
   return (
     <CustomerLayout
       clearBottomBar
-      eyebrow="Đặt sân"
       title={
         <>
           ĐẶT <span className="text-gradient-nike">SÂN</span>
@@ -331,9 +330,10 @@ export default function BookingPage() {
       }
     >
       <div className="pb-40 lg:pb-0">
-        <div className="grid gap-4">
+        {/* Kế hoạch 79: từ lg ô chi nhánh và dải ngày chung một hàng, để màn đầu 1366×768 thấy đủ lưới. */}
+        <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
           <label className="grid w-full gap-2 sm:w-64">
-            <span className="font-kinetic text-[10px] font-black uppercase tracking-widest text-slate-600 dark:text-slate-400">
+            <span className="font-kinetic text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-400">
               Chi nhánh
             </span>
             <select
@@ -350,20 +350,36 @@ export default function BookingPage() {
                 </option>
               ))}
             </select>
+            {/* Tên chi nhánh đã nằm trong ô chọn; dưới ô chỉ ghi thêm địa chỉ (trước đây lặp cả tên). */}
+            {shownBranch?.address && (
+              <span className="text-xs text-slate-600 dark:text-slate-400">
+                <span aria-hidden="true">📍 </span>
+                {shownBranch.address}
+              </span>
+            )}
           </label>
-          {shownBranch && (
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              <span aria-hidden="true">📍 </span>
-              Đang xem: <strong className="font-bold text-emerald-700 dark:text-emerald-300">{shownBranch.name}</strong>
-              {shownBranch.address ? ` — ${shownBranch.address}` : ''}
-            </p>
-          )}
           <DayStrip days={days} value={date} onChange={changeDate} />
         </div>
 
-        <div className="mt-6 mb-3">
+        {/* Chú thích + hướng dẫn chung một hàng, nằm TRƯỚC lưới (trước đây hướng dẫn ở sau, khách đọc khi đã bấm xong). */}
+        <div className="mt-5 mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <Legend />
+          {(status === 'ok' || status === 'full') && (
+            <p
+              role="status"
+              className={`mx-1 min-h-[1.5rem] text-sm font-semibold ${
+                notice?.tone === 'warn' ? 'text-amber-800 dark:text-amber-300' : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              {hint}
+            </p>
+          )}
         </div>
+
+        {/* Từ lg thanh tóm tắt nằm trên lưới và không dính đáy: dính đáy thì đè lên chính ô khách vừa chọn (báo cáo 78 P0-3). */}
+        {!compact && (status === 'ok' || status === 'full') && (
+          <SummaryBar summary={summary} date={date} role={mode} portal={false} onBook={() => setDialogOpen(true)} />
+        )}
 
         <section ref={gridRef} className="nike-card-static scroll-mt-24 p-4 sm:p-5 lg:scroll-mt-28" aria-label="Lịch sân theo giờ">
           {loading && <LoadingBoard />}
@@ -399,17 +415,6 @@ export default function BookingPage() {
           )}
         </section>
 
-        {(status === 'ok' || status === 'full') && (
-          <p
-            role="status"
-            className={`mx-1 mt-3 min-h-[1.5rem] text-sm font-semibold ${
-              notice?.tone === 'warn' ? 'text-amber-800 dark:text-amber-300' : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            {hint}
-          </p>
-        )}
-
         {showPlan && (
           <section className="mt-8" aria-labelledby="dat-san-plan-title">
             <h2
@@ -426,8 +431,8 @@ export default function BookingPage() {
           </section>
         )}
 
-        {(status === 'ok' || status === 'full') && (
-          <SummaryBar summary={summary} date={date} role={mode} portal={compact} onBook={() => setDialogOpen(true)} />
+        {compact && (status === 'ok' || status === 'full') && (
+          <SummaryBar summary={summary} date={date} role={mode} portal onBook={() => setDialogOpen(true)} />
         )}
       </div>
 
