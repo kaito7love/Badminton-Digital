@@ -4,7 +4,7 @@ import { GHOST_BTN_BASE, PRIMARY_BTN, TONES } from './siteTone';
 import NotificationBell from './NotificationBell';
 
 import { CartIcon, MoonIcon, SunIcon } from '../icons';
-const ICON_BTN = 'relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base transition';
+const ICON_BTN = 'relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-base transition';
 
 /** Giỏ hàng: biểu tượng + số lượng, có mặt ở cả ba khu (trước đây Trang chủ là biểu tượng, Cửa hàng là mục menu, Thi đấu không có). */
 export function CartLink({ count, tone, onClick }) {

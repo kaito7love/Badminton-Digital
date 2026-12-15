@@ -184,8 +184,8 @@ function SessionsTab() {
     <div className="space-y-5">
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-2.5">
-          <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Ngày</span>
+        <label className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-1.5">
+          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Ngày</span>
           <input
             type="date"
             name="date"
@@ -193,9 +193,9 @@ function SessionsTab() {
             onChange={handleFilter}
             className="bg-transparent text-sm text-slate-900 dark:text-slate-200 outline-none [color-scheme:light] dark:[color-scheme:dark]"
           />
-        </div>
-        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-2.5">
-          <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Sân</span>
+        </label>
+        <label className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-1.5">
+          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sân</span>
           <input
             type="text"
             name="courtName"
@@ -204,7 +204,7 @@ function SessionsTab() {
             placeholder="Tất cả"
             className="bg-transparent text-sm text-slate-900 dark:text-slate-200 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-600 w-28"
           />
-        </div>
+        </label>
         {(filters.date || filters.courtName) && (
           <button
             onClick={() => setFilters({ date: '', courtName: '', page: 1 })}
@@ -351,8 +351,8 @@ function BookingsTab() {
     <div className="space-y-5">
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-2.5">
-          <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Ngày</span>
+        <label className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-1.5">
+          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Ngày</span>
           <input
             type="date"
             name="date"
@@ -360,7 +360,7 @@ function BookingsTab() {
             onChange={handleFilter}
             className="bg-transparent text-sm text-slate-900 dark:text-slate-200 outline-none [color-scheme:light] dark:[color-scheme:dark]"
           />
-        </div>
+        </label>
         <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-2.5">
           <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Trạng thái</span>
           <select
@@ -471,8 +471,8 @@ function SalesOrdersTab() {
     <div className="space-y-5">
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-2.5">
-          <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Ngày</span>
+        <label className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-1.5">
+          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Ngày</span>
           <input
             type="date"
             name="date"
@@ -480,7 +480,7 @@ function SalesOrdersTab() {
             onChange={handleFilter}
             className="bg-transparent text-sm text-slate-900 dark:text-slate-200 outline-none [color-scheme:light] dark:[color-scheme:dark]"
           />
-        </div>
+        </label>
         <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-2.5">
           <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Trạng thái</span>
           <select

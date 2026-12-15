@@ -102,7 +102,7 @@ export default function ResetPasswordPage() {
         )}
 
         <div className="text-center pt-2">
-          <Link to="/login" className="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-emerald-400 transition-colors">
+          <Link to="/login" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-emerald-400 transition-colors">
             ← Quay lại trang đăng nhập
           </Link>
         </div>

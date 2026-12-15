@@ -4,7 +4,7 @@ import { TONES } from './siteTone';
 import { badgeText, bellLabel, notificationTarget, relativeTime, typeIcon } from './notificationView';
 
 import { BellIcon } from '../icons';
-const ICON_BTN = 'relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base transition';
+const ICON_BTN = 'relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-base transition';
 
 function Badge({ count }) {
   const text = badgeText(count);

@@ -94,7 +94,7 @@ export default function SiteHeaderView({
               aria-expanded={menuOpen}
               aria-controls="site-mobile-menu"
               onClick={() => setMenuOpen((v) => !v)}
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-xl text-lg ${t.iconBtn}`}
+              className={`inline-flex h-11 w-11 items-center justify-center rounded-xl text-lg ${t.iconBtn}`}
             >
               {menuOpen ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
             </button>

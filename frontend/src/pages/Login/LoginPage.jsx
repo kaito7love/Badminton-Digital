@@ -97,7 +97,7 @@ export default function LoginPage() {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label htmlFor="login-password" className={AUTH_LABEL}>Mật khẩu</label>
-              <Link to="/forgot-password" className="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-emerald-400 transition-colors">
+              <Link to="/forgot-password" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-emerald-400 transition-colors">
                 Quên mật khẩu?
               </Link>
             </div>
@@ -132,7 +132,7 @@ export default function LoginPage() {
         {SHOW_DEMO_ACCOUNTS && <DemoAccounts />}
 
         <div className="text-center pt-2">
-          <Link to="/" className="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-emerald-400 transition-colors">
+          <Link to="/" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-emerald-400 transition-colors">
             ← Về trang chủ
           </Link>
         </div>
