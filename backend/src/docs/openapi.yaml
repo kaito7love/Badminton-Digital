@@ -3425,9 +3425,9 @@ paths:
     delete:
       tags:
         - '17 · Employees'
-      summary: 'Xoá nhân viên'
+      summary: 'Cho nhân viên nghỉ việc (xoá mềm)'
       operationId: delete_employees_id
-      description: ""
+      description: 'Xoá mềm: chỉ ghi `deleted_at` cho hồ sơ nhân viên và tài khoản (paranoid), lịch sử giữ nguyên. Tài khoản không đăng nhập được nữa và mọi phiên thiết bị bị xoá. Khôi phục qua `POST /employees/:id/restore`.'
       parameters:
         -
           name: id
@@ -3478,6 +3478,72 @@ paths:
           description: 'Chi nhánh đang thao tác. `admin` có thể gửi bất kỳ chi nhánh nào; `employee`/`branch_manager` bị khoá vào chi nhánh của mình. Bỏ trống thì dùng chi nhánh của tài khoản. Chỉ tài khoản nhân viên được gửi header này — tài khoản `customer` gửi sẽ nhận 403.'
       responses:
         '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/employees/retired:
+    get:
+      tags:
+        - '17 · Employees'
+      summary: 'Danh sách nhân viên đã nghỉ'
+      operationId: get_employees_retired
+      description: 'Nhân viên đã cho nghỉ việc (xoá mềm), mới nghỉ trước. Cùng phạm vi chi nhánh như `GET /employees`; mỗi dòng có `deletedAt`. Chỉ admin / branch_manager.'
+      parameters:
+        -
+          name: page
+          in: query
+          required: false
+          schema:
+            type: string
+          example: '1'
+        -
+          name: X-Branch-Id
+          in: header
+          required: false
+          schema:
+            type: integer
+          description: 'Chi nhánh đang thao tác. `admin` có thể gửi bất kỳ chi nhánh nào; `employee`/`branch_manager` bị khoá vào chi nhánh của mình. Bỏ trống thì dùng chi nhánh của tài khoản. Chỉ tài khoản nhân viên được gửi header này — tài khoản `customer` gửi sẽ nhận 403.'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/employees/{id}/restore':
+    post:
+      tags:
+        - '17 · Employees'
+      summary: 'Cho nhân viên đi làm lại'
+      operationId: post_employees_id_restore
+      description: 'Gỡ `deleted_at` của hồ sơ nhân viên và tài khoản; mật khẩu giữ như cũ, phiên cũ không dùng lại được (`token_version` tăng). Cùng luật quyền với cho nghỉ việc: branch_manager chỉ khôi phục được `employee` trong chi nhánh mình. Id không phải nhân viên đã nghỉ → 404. Ghi nhật ký `employee.restored`.'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 'Mã định danh bản ghi'
+        -
+          name: X-Branch-Id
+          in: header
+          required: false
+          schema:
+            type: integer
+          description: 'Chi nhánh đang thao tác. `admin` có thể gửi bất kỳ chi nhánh nào; `employee`/`branch_manager` bị khoá vào chi nhánh của mình. Bỏ trống thì dùng chi nhánh của tài khoản. Chỉ tài khoản nhân viên được gửi header này — tài khoản `customer` gửi sẽ nhận 403.'
+      responses:
+        '201':
           $ref: '#/components/responses/Success'
         '400':
           $ref: '#/components/responses/ValidationError'

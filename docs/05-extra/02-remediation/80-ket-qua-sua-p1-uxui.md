@@ -216,3 +216,31 @@ Hai chỗ chưa tốt lên:
 3. **Vùng chạm trong các bảng quản trị**: nút trong dòng của bảng Khách hàng, Nhân viên, Nhà cung cấp, Kho cao dưới 44 px.
 4. **Chữ < 12 px** ở cửa hàng, thi đấu và lưới đặt sân; rà ngày ở các bảng còn lại.
 5. **`PageHeader`** cho các trang quản trị còn lại; **icon SVG** cho các nút còn dùng ký tự ("↻", "▾"…).
+
+## Bổ sung theo yêu cầu: xoá khách hàng / nhân viên (2026-12-15)
+
+Chủ dự án yêu cầu ba việc, làm lần lượt:
+1. **Không xoá người dùng trên giao diện** (`f7ebf5a`). Trang Khách hàng bỏ nút "Xoá" và bỏ hàm `deleteCustomer` ở frontend. API `DELETE /customers/:id` vẫn còn ở backend, chưa đụng tới.
+2. **Nhân viên thì "Cho nghỉ việc"** (`29f99fb`). Bên dưới vẫn là `DELETE /employees/:id` có sẵn, nhưng đây là xoá mềm: `Employee`/`User` paranoid, chỉ ghi `deleted_at`. Hoá đơn, nhật ký và ca làm cũ vẫn giữ. Tài khoản không đăng nhập được nữa.
+3. **Trang xem nhân viên đã nghỉ + cho đi làm lại** (commit này). Đây là **thay đổi backend, làm theo yêu cầu trực tiếp của chủ dự án**:
+   - `GET /employees/retired`: danh sách người đã nghỉ, người nghỉ gần nhất đứng trước, cùng phạm vi chi nhánh như `GET /employees`.
+   - `POST /employees/:id/restore`: gỡ `deleted_at` ở cả hồ sơ lẫn tài khoản. Mật khẩu giữ nguyên. `token_version` tăng và phiên cũ bị xoá, nên token cấp trước lúc nghỉ không dùng lại được. Có ghi nhật ký `employee.restored`.
+   - Quyền giống hệt "cho nghỉ việc": `assertCanManage(..., 'restore')`. Quản lý chi nhánh chỉ khôi phục được `employee` thuộc chi nhánh mình.
+   - Khi cho nghỉ việc, mọi phiên thiết bị bị xoá ngay.
+   - Tạo nhân viên mới bằng email hoặc SĐT của người đã nghỉ trả **409**, kèm lời nhắc mở tab "Đã nghỉ". Trước đây lỗi là trùng UNIQUE khó hiểu, vì dòng xoá mềm vẫn giữ chỗ.
+   - Đã thêm cả hai route vào bộ Postman và chạy lại `docs:build`: khớp 140/140 route.
+   - Giao diện: trang Nhân viên có tab **Đang làm / Đã nghỉ**, nhớ trên URL bằng `?xem=da-nghi`. Mỗi thẻ có nhãn "Đã nghỉ", dòng "Nghỉ từ dd/mm/yyyy" và nút **Cho đi làm lại** cao 44 px. Hộp xác nhận nói rõ người đó đăng nhập bằng mật khẩu cũ.
+
+**Thử thật** (22/22): admin trên laptop giao diện tối, quản lý chi nhánh trên điện thoại giao diện sáng, console sạch. Các bước đã kiểm:
+- Cho nghỉ qua giao diện, rồi thấy người đó ở tab "Đã nghỉ". Tải lại trang vẫn đúng tab.
+- Cho đi làm lại, người đó quay về tab "Đang làm".
+- Trong DB, `deleted_at` đã gỡ, `token_version` tăng và không còn phiên cũ. Nhật ký ghi `employee.deleted` rồi `employee.restored`.
+- Token và refresh token cũ đều bị 401. Đăng nhập bằng mật khẩu cũ thì được.
+- Tạo nhân viên trùng email người đã nghỉ thì nhận 409.
+- Quản lý chi nhánh khác khôi phục người không thuộc chi nhánh mình thì nhận 404, và không thấy người đó trong danh sách.
+
+Kiểm thêm bằng API: id sai trả 400; khôi phục người đang làm trả 404; khôi phục lần hai trả 404; nhân viên thường trả 403.
+
+![Tab Đã nghỉ, laptop tối](80-anh/25-nhan-vien-da-nghi-laptop-toi.jpg)
+![Xác nhận cho đi làm lại](80-anh/26-xac-nhan-cho-di-lam-lai.jpg)
+![Tab Đã nghỉ, điện thoại sáng](80-anh/27-nhan-vien-da-nghi-dien-thoai-sang.jpg)

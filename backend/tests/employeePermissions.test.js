@@ -46,3 +46,23 @@ describe('EmployeeService.assertCanManage — bảng quyền sửa/xoá tài kho
     expect(() => EmployeeService.assertCanManage({ actor: admin, targetUser: staff, action: 'promote' })).toThrow(/action không hợp lệ/);
   });
 });
+
+describe('EmployeeService.assertCanManage — cho đi làm lại (restore) theo đúng luật xoá', () => {
+  test.each([
+    ['admin → nhân viên', admin, staff, 'allow'],
+    ['admin → quản lý chi nhánh', admin, manager, 'allow'],
+    ['admin → admin khác', admin, secondAdmin, 403],
+    ['quản lý → nhân viên', manager, staff, 'allow'],
+    ['quản lý → quản lý khác', manager, otherManager, 403],
+    ['quản lý → admin', manager, admin, 403],
+    ['nhân viên → nhân viên khác', staff, account(5, 'employee'), 403],
+    ['không rõ vai trò', admin, { id: 7 }, 403]
+  ])('%s', (_, actor, target, expected) => {
+    expect(outcome(actor, target, 'restore')).toBe(expected);
+  });
+
+  test('thông báo nói "cho đi làm lại", không nói "xoá"', () => {
+    expect(() => EmployeeService.assertCanManage({ actor: admin, targetUser: secondAdmin, action: 'restore' }))
+      .toThrow('Không thể cho đi làm lại tài khoản admin.');
+  });
+});

@@ -197,6 +197,9 @@ export const employeeService = {
   getActivityLogs: (id) => apiClient.get(`/employees/${id}/activity-logs`),
   // "Cho nghỉ việc": backend xoá mềm (paranoid — chỉ ghi deleted_at), lịch sử và nhật ký vẫn giữ.
   deleteEmployee: (id) => apiClient.delete(`/employees/${id}`),
+  // Nhân viên đã nghỉ + cho đi làm lại (kế hoạch 80).
+  getRetiredEmployees: (params) => apiClient.get('/employees/retired', { params }),
+  restoreEmployee: (id) => apiClient.post(`/employees/${id}/restore`),
 };
 
 // ─── Payments ────────────────────────────────────────────────────

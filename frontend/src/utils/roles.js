@@ -20,6 +20,7 @@ export const isStaff = (user) => STAFF_ROLES.includes(roleOf(user));
  *   admin hay chính mình.
  * - branch_manager: chỉ sửa/xoá tài khoản `employee` (API đã lọc sẵn theo chi
  *   nhánh), không đụng admin, quản lý khác hay chính mình.
+ * - `restore` (cho đi làm lại, kế hoạch 80) theo đúng luật của `delete`.
  */
 export const canManageStaff = (actor, targetUser, action) => {
   const actorRole = roleOf(actor);
