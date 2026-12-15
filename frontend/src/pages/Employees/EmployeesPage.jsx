@@ -6,7 +6,6 @@ import { roleOf, canManageStaff } from '../../utils/roles';
 import { PASSWORD_MIN_LENGTH, PASSWORD_HINT } from '../../utils/passwordRules';
 import { serverMessage } from '../../utils/serverMessage';
 import { toast } from '../../utils/toast';
-import { confirmDialog } from '../../utils/confirmDialog';
 import { employeeName } from './employeeName';
 
 import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
@@ -109,15 +108,7 @@ export default function EmployeesPage() {
     }
   };
 
-  const handleDelete = async (id, name) => {
-    if (!(await confirmDialog({ title: 'Xoá nhân viên', message: `Bạn có chắc muốn xoá nhân viên "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
-    try {
-      await employeeService.deleteEmployee(id);
-      fetchEmployees();
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Lỗi xoá nhân viên');
-    }
-  };
+  // Không có xoá nhân viên trên giao diện (chủ dự án, 2026-12-15): nhật ký hoạt động, hoá đơn, ca làm gắn với nhân viên.
 
   if (loading) return <AdminPageSkeleton variant="table" label="Đang tải danh sách nhân viên…" action />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>;
@@ -146,7 +137,6 @@ export default function EmployeesPage() {
               const accountBadge = ACCOUNT_ROLE_BADGES[roleOf(emp.user)];
               const isSelf = currentUser?.id != null && currentUser.id === emp.user?.id;
               const canEdit = canManageStaff(currentUser, emp.user, 'update');
-              const canDelete = canManageStaff(currentUser, emp.user, 'delete');
 
               return (
                 <div
@@ -169,30 +159,23 @@ export default function EmployeesPage() {
                     {phone && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">📞 {phone}</p>}
                   </div>
 
-                  {canEdit || canDelete ? (
+                  {canEdit ? (
                     <div className="flex gap-2 pt-3 border-t border-slate-200 dark:border-slate-800/80 text-xs">
                       {canEdit && (
                         <button
+                          type="button"
                           onClick={() => handleOpenEditModal(emp)}
-                          className="flex-1 rounded-xl border border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100 py-2 font-medium transition"
+                          className="min-h-[44px] flex-1 rounded-xl border border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100 py-2 font-medium transition"
                         >
                           Sửa
-                        </button>
-                      )}
-                      {canDelete && (
-                        <button
-                          onClick={() => handleDelete(emp.id, name)}
-                          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition"
-                        >
-                          Xoá
                         </button>
                       )}
                     </div>
                   ) : (
                     <p className="pt-3 border-t border-slate-200 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400">
                       {isSelf
-                        ? 'Tài khoản của chính bạn chỉ admin mới sửa hoặc xoá được.'
-                        : 'Chỉ admin mới sửa hoặc xoá được tài khoản này.'}
+                        ? 'Tài khoản của chính bạn chỉ admin mới sửa được.'
+                        : 'Chỉ admin mới sửa được tài khoản này.'}
                     </p>
                   )}
                 </div>

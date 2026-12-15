@@ -84,3 +84,15 @@ describe('chính tả thống nhất: Huỷ, Hoá, Xoá (kế hoạch 80)', () =
     expect(hits).toEqual([]);
   });
 });
+
+describe('không xoá khách hàng / nhân viên trên giao diện (chủ dự án, 2026-12-15)', () => {
+  test('không còn lời gọi xoá và không còn nút "Xoá" ở hai trang này', () => {
+    const svc = fs.readFileSync(path.join(SRC, 'services/apiServices.js'), 'utf8');
+    expect(svc).not.toMatch(/deleteCustomer|deleteEmployee/);
+    for (const rel of ['pages/Customers/CustomersPage.jsx', 'pages/Employees/EmployeesPage.jsx']) {
+      const s = stripComments(fs.readFileSync(path.join(SRC, rel), 'utf8'));
+      const buttons = [...s.matchAll(/<button\b[\s\S]*?<\/button>/g)].map((m) => m[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+      expect(buttons.filter((t) => /\bXoá\b/.test(t)), rel).toEqual([]);
+    }
+  });
+});

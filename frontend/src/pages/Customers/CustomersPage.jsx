@@ -120,15 +120,8 @@ export default function CustomersPage() {
     }
   };
 
-  const handleDelete = async (id, name) => {
-    if (!(await confirmDialog({ title: 'Xoá khách hàng', message: `Bạn có chắc muốn xoá khách hàng "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
-    try {
-      await customerService.deleteCustomer(id);
-      fetchCustomers(search, page);
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Lỗi xoá khách hàng');
-    }
-  };
+  // Không có xoá khách hàng trên giao diện (chủ dự án, 2026-12-15): lịch sử chơi, hoá đơn và tài khoản gắn với khách;
+  // khách trùng thì gộp hồ sơ, không xoá.
 
   if (loading) return <AdminPageSkeleton variant="table" label="Đang tải danh sách khách hàng…" action />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>;
@@ -210,24 +203,20 @@ export default function CustomersPage() {
                     <td className="px-6 py-4 text-right space-x-2">
                       {customer.pendingAccount && (
                         <button
+                          type="button"
                           onClick={() => handleMerge(customer)}
-                          className="text-sky-600 dark:text-sky-400 hover:underline text-xs font-medium"
+                          className="inline-flex min-h-[44px] items-center px-2 text-sky-700 dark:text-sky-400 hover:underline text-xs font-semibold"
                         >
                           Gộp vào tài khoản
                         </button>
                       )}
                       <CustomerRatingButton customer={customer} />
                       <button
+                        type="button"
                         onClick={() => handleOpenEditModal(customer)}
-                        className="text-emerald-600 dark:text-emerald-400 hover:underline text-xs font-medium"
+                        className="inline-flex min-h-[44px] items-center px-2 text-emerald-700 dark:text-emerald-400 hover:underline text-xs font-semibold"
                       >
                         Sửa
-                      </button>
-                      <button
-                        onClick={() => handleDelete(customer.id, name)}
-                        className="text-rose-600 dark:text-rose-400 hover:underline text-xs font-medium"
-                      >
-                        Xoá
                       </button>
                     </td>
                   </tr>

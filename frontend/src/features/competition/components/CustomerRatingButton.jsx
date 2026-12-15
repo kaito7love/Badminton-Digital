@@ -36,8 +36,8 @@ export default function CustomerRatingButton({ customer }) {
   };
 
   return (
-    <button type="button" onClick={open} disabled={busy} data-testid="customer-rating" className="text-amber-600 dark:text-amber-400 hover:underline text-xs font-medium disabled:opacity-50">
-      <TrophyIcon className="mr-1.5 inline h-4 w-4 align-[-3px]" />Trình độ
+    <button type="button" onClick={open} disabled={busy} data-testid="customer-rating" className="inline-flex min-h-[44px] items-center px-2 text-amber-700 dark:text-amber-400 hover:underline text-xs font-semibold disabled:opacity-50">
+      <TrophyIcon className="mr-1.5 h-4 w-4" />Trình độ
     </button>
   );
 }
