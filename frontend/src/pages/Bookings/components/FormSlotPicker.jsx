@@ -5,6 +5,7 @@ import { BOOKED_STRIPES, cellClass } from '../../Booking/components/cellStyles';
 import { formatClock } from '../../../utils/displayLabels';
 import { STAFF_MAX_HOURS } from './StaffDayBoard';
 
+import { Bone, SkeletonRegion } from '../../../components/skeleton/Skeleton';
 const WORD = { booked: 'Kín', passed: 'Qua', maintenance: 'Bảo trì' };
 
 /**
@@ -23,7 +24,11 @@ export default function FormSlotPicker({ date, courtId, branchId, startTime, end
 
   if (!date || !courtId) return null;
   const box = 'rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60';
-  if (loading) return <p className={`${box} text-xs text-slate-500`}>Đang tải giờ trống…</p>;
+  if (loading) return (
+    <SkeletonRegion label="Đang tải giờ trống…" className={`${box} flex gap-1.5 overflow-hidden`}>
+      {Array.from({ length: 8 }, (_, i) => <Bone key={i} className="h-11 w-14 shrink-0" />)}
+    </SkeletonRegion>
+  );
   if (error) {
     return (
       <p className={`${box} text-xs text-rose-700 dark:text-rose-300`}>

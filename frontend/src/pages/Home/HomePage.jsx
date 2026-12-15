@@ -8,6 +8,7 @@ import SiteFooter from '../../components/site/SiteFooter';
 import BookingCta, { lowestOffpeakPrice } from "./BookingCta";
 
 import { formatMoney as formatVnd } from '../../utils/displayLabels';
+import { Bone, SkeletonRegion } from '../../components/skeleton/Skeleton';
 // Chi nhánh khách đã chọn ở trang chủ — riêng biệt với "admin_selected_branch_id"
 // (BranchContext.jsx) vì đó là bộ chuyển chi nhánh của nhân viên, khác đối tượng.
 // Trang Đặt sân (/dat-san) dùng cùng khoá này: chọn chi nhánh ở đây rồi bấm Đặt sân là sang đúng chi nhánh đó.
@@ -352,7 +353,13 @@ export default function HomePage() {
               ))}
             </div>
           ) : (
-            <p className="text-center text-slate-400">{catalogError || "Đang tải danh sách sân…"}</p>
+            catalogError ? (
+              <p className="text-center text-slate-400">{catalogError}</p>
+            ) : (
+              <SkeletonRegion label="Đang tải danh sách sân…" className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                {[0, 1, 2].map((i) => <Bone key={i} tone="dark" className="h-96 rounded-[28px]" />)}
+              </SkeletonRegion>
+            )
           )}
         </div>
       </section>

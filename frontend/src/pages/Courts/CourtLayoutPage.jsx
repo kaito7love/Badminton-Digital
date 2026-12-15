@@ -5,6 +5,7 @@ import { useBranch } from '../../contexts/BranchContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { isLayoutDirty, layoutSnapshot, resolveLayoutBranch } from './courtLayoutState';
 
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 const COURT_W = 180;
 const COURT_H = 105;
 const DEFAULT_CANVAS = { width: 1000, height: 600 };
@@ -318,7 +319,7 @@ export default function CourtLayoutPage() {
   const availableToAdd = realCourts.filter((c) => !courts.some((lc) => lc.courtName === c.name));
 
   if (!branchId) return <div className="p-8 text-amber-700 dark:text-amber-300">Tài khoản chưa gắn chi nhánh nào — không có sơ đồ để sửa.</div>;
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải sơ đồ...</div>;
+  if (loading) return <AdminPageSkeleton variant="block" label="Đang tải sơ đồ…" />;
   if (loadError) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {loadError}</div>;
 
   return (

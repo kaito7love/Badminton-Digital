@@ -6,6 +6,7 @@ import { toast } from '../../utils/toast';
 import { TrashIcon } from '../../components/icons';
 
 import { formatMoney } from '../../utils/displayLabels';
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 const emptyVariant = () => ({ sku: '', size: '', color: '', listPrice: '', lowStockThreshold: 5 });
 
 export default function CatalogTab() {
@@ -123,7 +124,7 @@ export default function CatalogTab() {
     ? products
     : products.filter((p) => String(p.categoryId) === String(filterCategoryId));
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải danh mục...</div>;
+  if (loading) return <AdminPageSkeleton variant="table" label="Đang tải danh mục…" header={false} />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>;
 
   return (

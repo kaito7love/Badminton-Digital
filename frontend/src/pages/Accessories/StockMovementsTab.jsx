@@ -6,6 +6,7 @@ import { useBranch } from '../../contexts/BranchContext';
 import { toast } from '../../utils/toast';
 
 import { formatMoney } from '../../utils/displayLabels';
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 const TYPE_LABELS = {
   opening_balance: 'Số dư đầu kỳ',
   purchase_receipt: 'Nhập kho',
@@ -115,7 +116,7 @@ export default function StockMovementsTab() {
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải lịch sử kho...</div>;
+  if (loading) return <AdminPageSkeleton variant="table" label="Đang tải lịch sử kho…" header={false} />;
 
   return (
     <div className="space-y-6">

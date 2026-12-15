@@ -13,6 +13,7 @@ import { addExtrasSummary, extrasToAdd } from './courtCard';
 import { PlusIcon } from '../../components/icons';
 
 import { formatMoney } from '../../utils/displayLabels';
+import { AdminPageSkeleton, Bone, SkeletonRegion } from '../../components/skeleton/Skeleton';
 const formatTime = (ms) => {
   if (!ms || ms < 0) return '00:00:00';
   const h = Math.floor(ms / 3600000);
@@ -454,7 +455,7 @@ export default function CourtsPage() {
     });
   };
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải danh sách sân...</div>;
+  if (loading) return <AdminPageSkeleton variant="cards" label="Đang tải danh sách sân…" action />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>;
 
   return (
@@ -801,7 +802,12 @@ export default function CourtsPage() {
         return (
           <Modal isOpen={true} busy={submitting} onClose={closeCheckout} title={receipt ? `Đã thanh toán ${court.name}` : `Đóng sân & tính tiền · ${court.name}`}>
             <div className="space-y-4">
-              {previewLoading && <p className="text-sm text-slate-500 dark:text-slate-400">⏳ Đang tính tiền...</p>}
+              {previewLoading && (
+                <SkeletonRegion label="Đang tính tiền…" className="space-y-3">
+                  {[0, 1, 2].map((i) => <div key={i} className="flex justify-between"><Bone className="h-4 w-28" /><Bone className="h-4 w-20" /></div>)}
+                  <Bone className="h-8 w-full" />
+                </SkeletonRegion>
+              )}
 
               {!previewLoading && !preview && (
                 <>

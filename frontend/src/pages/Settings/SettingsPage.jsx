@@ -5,6 +5,7 @@ import InlineNotice from '../../components/InlineNotice';
 import { toast } from '../../utils/toast';
 import { confirmDialog } from '../../utils/confirmDialog';
 import { serverMessage } from '../../utils/serverMessage';
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 import {
   toForm, validateHours, validateBooking, validateNotification, validateDiscount,
   hoursBody, bookingBody, notificationBody, discountBody, isDirty, stricterExpiryWarning, legacyPeakOverride, DEFAULTS
@@ -77,7 +78,7 @@ export default function SettingsPage() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải cài đặt...</div>;
+  if (loading) return <AdminPageSkeleton variant="form" label="Đang tải cài đặt…" />;
   if (loadError) {
     return (
       <div className="space-y-3 p-8">

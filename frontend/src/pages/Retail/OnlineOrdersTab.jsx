@@ -5,6 +5,7 @@ import { formatDateTime, formatTime } from '../../utils/datetime';
 import { toast } from '../../utils/toast';
 import { confirmDialog } from '../../utils/confirmDialog';
 import { formatMoney } from '../../utils/displayLabels';
+import { SkeletonRegion, SkeletonList } from '../../components/skeleton/Skeleton';
 import {
   CANCEL_REASON_MAX, canCancel, canCollectCash, checkCancelReason, isGatewayOrder, orderAmounts, orderSummary, paymentLabel, sortForCounter,
   variantLabel
@@ -256,7 +257,7 @@ export default function OnlineOrdersTab() {
           {loadError}
         </p>
       )}
-      {orders === null && !loadError && <p className="text-sm text-slate-500 dark:text-slate-400 animate-pulse">Đang tải đơn online…</p>}
+      {orders === null && !loadError && <SkeletonRegion label="Đang tải đơn online…"><SkeletonList rows={4} /></SkeletonRegion>}
       {orders?.length === 0 && (
         <p className="rounded-3xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
           Chưa có đơn online nào đang chờ.

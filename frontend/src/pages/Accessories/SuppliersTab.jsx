@@ -5,6 +5,7 @@ import { toast } from '../../utils/toast';
 import { confirmDialog } from '../../utils/confirmDialog';
 
 import { TrashIcon } from '../../components/icons';
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 const emptyForm = { name: '', phone: '', email: '', address: '', taxCode: '', note: '' };
 
 export default function SuppliersTab() {
@@ -81,7 +82,7 @@ export default function SuppliersTab() {
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải danh sách nhà cung cấp...</div>;
+  if (loading) return <AdminPageSkeleton variant="table" label="Đang tải danh sách nhà cung cấp…" header={false} />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>;
 
   return (

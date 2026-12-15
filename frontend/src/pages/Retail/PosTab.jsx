@@ -9,6 +9,7 @@ import { formatMoney } from '../../utils/displayLabels';
 import { CloseIcon, SearchIcon, TrashIcon } from '../../components/icons';
 import { filterProducts, stockBadge, stockMapFrom } from './posView';
 
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 const BADGE_CLASS = {
   ok: 'text-slate-500 dark:text-slate-400',
   low: 'font-semibold text-amber-700 dark:text-amber-300',
@@ -293,7 +294,7 @@ export default function PosTab() {
 
   const visibleProducts = useMemo(() => filterProducts(products, query, filterCategoryId), [products, query, filterCategoryId]);
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải quầy bán hàng...</div>;
+  if (loading) return <AdminPageSkeleton variant="pos" label="Đang tải quầy bán hàng…" header={false} />;
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

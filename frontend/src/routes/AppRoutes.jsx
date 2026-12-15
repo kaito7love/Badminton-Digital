@@ -15,6 +15,7 @@ import LoginPage from '../pages/Login/LoginPage';
 import { STAFF_ROLES } from '../utils/roles';
 import { competitionStaffRoutes, competitionCustomerRoutes, competitionPublicRoutes } from '../features/competition/routes';
 
+import { FullPageSkeleton } from '../components/skeleton/Skeleton';
 const RegisterPage = lazyPage(() => import('../pages/Login/RegisterPage'));
 const ForgotPasswordPage = lazyPage(() => import('../pages/Login/ForgotPasswordPage'));
 const ResetPasswordPage = lazyPage(() => import('../pages/Login/ResetPasswordPage'));
@@ -46,11 +47,7 @@ const VnpayReturnPage = lazyPage(() => import('../pages/Orders/VnpayReturnPage')
 
 // Chỉ còn hiện khi mở THẲNG một trang lazy (không có trang cũ để giữ lại — xem `future.v7_startTransition` bên dưới);
 // phủ cả màn hình bằng đúng màu nền theo theme thay vì một dòng chữ trên body sáng (kế hoạch 66, lớp C).
-const RouteFallback = () => (
-  <div className="flex min-h-screen items-center justify-center bg-gray-50 text-slate-500 dark:bg-[#030508] dark:text-slate-400">
-    ⏳ Đang tải trang...
-  </div>
-);
+const RouteFallback = () => <FullPageSkeleton />;
 
 export default function AppRoutes() {
   // v7_startTransition (kế hoạch 66): mỗi lần chuyển trang chạy trong React.startTransition, nên khi mã trang mới còn

@@ -7,6 +7,7 @@ import { publicService } from '../../services/apiServices';
 import { useCart } from '../../contexts/CartContext';
 import { lookFor } from '../../utils/shop';
 
+import { SkeletonRegion, SkeletonCardGrid } from '../../components/skeleton/Skeleton';
 /**
  * Kệ hàng phụ kiện & trang phục — trang công khai, không cần đăng nhập.
  *
@@ -178,7 +179,7 @@ export default function ShopPage() {
       </div>
 
       {loading ? (
-        <p className="py-16 text-center text-slate-600 dark:text-slate-400">⏳ Đang tải kệ hàng...</p>
+        <SkeletonRegion label="Đang tải kệ hàng…"><SkeletonCardGrid count={6} cols="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" withMedia /></SkeletonRegion>
       ) : error ? (
         <div role="alert" className="py-16 text-center">
           <p className="font-bold text-rose-600 dark:text-rose-400">{error}</p>

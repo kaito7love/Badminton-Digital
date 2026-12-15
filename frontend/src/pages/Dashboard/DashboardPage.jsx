@@ -9,6 +9,7 @@ import { todayInZone, DEFAULT_TIMEZONE } from '../../utils/datetime';
 import { compactMoney, lastNDays, revenueSeries, seriesPeriodLabel, shortDayLabel } from '../../utils/revenueSeries';
 
 import { PageHeader } from '../../components/UIComponents';
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 const COURT_STATE_META = {
   PLAYING: { label: 'Đang chơi', badge: 'Đang chơi', cls: 'text-sky-600 dark:text-sky-400', badgeCls: 'bg-sky-500/10 border-sky-500/30 text-sky-600 dark:text-sky-400' },
   AVAILABLE: { label: 'Sẵn sàng', badge: 'Trống', cls: 'text-emerald-600 dark:text-emerald-400', badgeCls: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400' },
@@ -66,7 +67,7 @@ export default function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tải một lần khi mở trang, như trước
   }, []);
 
-  if (loading) return <div className="p-8 text-slate-500 dark:text-slate-400 font-semibold animate-pulse">⚡ Đang kết nối dữ liệu vận hành...</div>;
+  if (loading) return <AdminPageSkeleton variant="dashboard" label="Đang tải tổng quan…" />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400 font-semibold">❌ Lỗi: {error}</div>;
 
   const stats = summary

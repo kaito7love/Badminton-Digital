@@ -12,6 +12,7 @@ import MyRatingCard from '../../features/competition/components/MyRatingCard';
 
 import { formatMoney as formatVnd } from '../../utils/displayLabels';
 import { initials } from '../../utils/initials';
+import { SkeletonRegion, SkeletonList } from '../../components/skeleton/Skeleton';
 /**
  * Hồ sơ khách hàng — nơi khách tự xem được những gì hệ thống đang lưu về mình:
  * thông tin liên hệ, hạng thành viên, tiền đã chi, các buổi đã chơi và hoá đơn
@@ -280,7 +281,7 @@ export default function AccountPage() {
         </h2>
 
         {loading ? (
-          <p className="nike-card-static p-10 text-center text-slate-600 dark:text-slate-400">⏳ Đang tải lịch sử...</p>
+          <SkeletonRegion label="Đang tải lịch sử…"><SkeletonList rows={3} /></SkeletonRegion>
         ) : error ? (
           <p className="nike-card-static p-10 text-center font-bold text-rose-600 dark:text-rose-400">{error}</p>
         ) : sessions.length === 0 ? (

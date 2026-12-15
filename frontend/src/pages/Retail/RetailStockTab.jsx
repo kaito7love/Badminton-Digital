@@ -6,6 +6,7 @@ import { toast } from '../../utils/toast';
 import { TrashIcon } from '../../components/icons';
 
 import { formatMoney } from '../../utils/displayLabels';
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 const getStockStatus = (stock, threshold) => {
   if (stock <= 0) return 'Critical';
   if (stock <= (threshold || 5)) return 'Low';
@@ -111,7 +112,7 @@ export default function RetailStockTab() {
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải tồn kho...</div>;
+  if (loading) return <AdminPageSkeleton variant="table" label="Đang tải tồn kho…" header={false} />;
 
   return (
     <div className="space-y-6">

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import CustomerLayout from '../../layouts/CustomerLayout';
 import { notificationService } from '../../services/apiServices';
 import { serverMessage } from '../../utils/serverMessage';
+import { SkeletonRegion, SkeletonList } from '../../components/skeleton/Skeleton';
 import {
   applyRead, applyReadAll, notificationTarget, relativeTime, typeIcon, NOTIFICATIONS_CHANGED_EVENT
 } from '../../components/site/notificationView';
@@ -70,7 +71,7 @@ export default function NotificationsPage() {
       }
     >
       {loading ? (
-        <p className="py-16 text-center text-slate-600 dark:text-slate-400">⏳ Đang tải thông báo...</p>
+        <SkeletonRegion label="Đang tải thông báo…"><SkeletonList rows={5} /></SkeletonRegion>
       ) : error ? (
         <p role="alert" className="py-16 text-center font-bold text-rose-600 dark:text-rose-400">{error}</p>
       ) : state.items.length === 0 ? (

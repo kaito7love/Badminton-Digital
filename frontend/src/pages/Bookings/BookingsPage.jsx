@@ -16,6 +16,7 @@ import { STATUSES, readFilters, writeFilters, toQuery, matchesSearch, isFiltered
 import StaffDayBoard from './components/StaffDayBoard';
 import FormSlotPicker from './components/FormSlotPicker';
 
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 export default function BookingsPage() {
   const [bookings, setBookings] = useState([]);
   const [meta, setMeta] = useState(null);
@@ -258,7 +259,7 @@ export default function BookingsPage() {
   const filterBtn = 'min-h-[44px] lg:min-h-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800';
   const cardBtn = (tone) => `min-h-[44px] lg:min-h-[36px] rounded-lg px-3 hover:bg-slate-200/70 dark:hover:bg-slate-800 ${tone}`;
 
-  if (loading) return <div className="p-8 text-slate-500 dark:text-slate-400 font-semibold animate-pulse">⚡ Đang tải lịch đặt sân...</div>;
+  if (loading) return <AdminPageSkeleton variant="list" label="Đang tải lịch đặt sân…" action />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400 font-semibold">❌ Lỗi: {error}</div>;
 
   return (

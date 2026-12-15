@@ -16,15 +16,13 @@ import { BranchSwitcherPill, MobileBranchBar } from '../components/BranchSelect'
 import InboxBell from '../components/inbox/InboxBell';
 import useInbox from '../components/inbox/useInbox';
 
+import { AdminPageSkeleton } from '../components/skeleton/Skeleton';
 // Fallback cho lúc chờ tải chunk của 1 trang admin — chỉ thay vùng nội dung
 // (đặt trong Suspense bọc riêng <Outlet/>), sidebar/header ở ngoài boundary
 // nên không biến mất theo. Dùng đúng convention loading text + animate-pulse
 // đã có sẵn khắp các trang (vd DashboardPage.jsx, CourtsPage.jsx).
-const RouteLoadingFallback = () => (
-  <div className="p-8 text-slate-500 dark:text-slate-400 font-semibold animate-pulse">
-    ⏳ Đang tải trang...
-  </div>
-);
+// Kế hoạch 80: khung xương thay dòng chữ "Đang tải trang".
+const RouteLoadingFallback = () => <AdminPageSkeleton variant="table" label="Đang tải trang…" />;
 
 const COLLAPSE_KEY = 'admin_sidebar_collapsed';
 

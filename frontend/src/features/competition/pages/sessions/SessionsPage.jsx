@@ -70,7 +70,7 @@ export default function SessionsPage() {
       </div>
 
       {state.error && <Notice error={state.error} onRetry={load} />}
-      {!state.items && !state.error && <Spinner />}
+      {!state.items && !state.error && <Spinner label="Đang tải buổi giao lưu…" variant="cards" />}
       {state.items && !shown.length && (
         <EmptyState title={state.items.length ? 'Không có buổi nào khớp bộ lọc' : 'Chưa có buổi giao lưu nào'}>
           {perms.canOperate && !state.items.length ? 'Bấm "+ Tạo buổi" để bắt đầu.' : null}

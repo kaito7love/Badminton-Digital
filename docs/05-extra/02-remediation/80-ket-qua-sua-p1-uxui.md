@@ -134,6 +134,29 @@ Kiểm tra trước mỗi commit:
   - `uiText.test.js` quét mã nguồn để các lỗi trên không quay lại: emoji trong nút, `aria-label` hay dữ liệu menu; hàm định dạng tiền riêng; `₫`; chính tả cũ.
 - **Chưa làm hết theo kế hoạch**: chưa rà toàn bộ cách viết ngày ở mọi trang. Mới sửa ở các trang đã đụng tới (dashboard, báo cáo). Các bảng khác có thể vẫn còn kiểu `15/12/2026`.
 
+## Thêm sau khi chủ dự án xem bản chạy thử — khung xương lúc đang tải
+
+Chủ dự án yêu cầu: "làm skeleton đi, lúc đang loading". Trước đây gần như mọi trang đều hiện **một dòng chữ "⏳ Đang tải…"**
+giữa khoảng trống. Nhiều trang còn ẩn luôn tiêu đề trong lúc chờ, nên khi dữ liệu về thì trang nhảy.
+
+- **`components/skeleton/Skeleton.jsx`** (13 test):
+  - `Bone` là một khối xám nhấp nháy nhẹ; máy bật "giảm chuyển động" thì không nhấp nháy.
+  - `SkeletonRegion` có `role="status"` và `aria-busy`, kèm đúng một câu ẩn "Đang tải …" cho trình đọc màn hình; các khối xương đều `aria-hidden`.
+  - Các mẫu dựng sẵn: đầu trang, thẻ số, lưới thẻ (có hoặc không có ảnh), bảng, hàng trong bảng, danh sách, biểu đồ cột, biểu mẫu, cả màn hình.
+  - `AdminPageSkeleton` có 8 kiểu theo bố cục từng trang: dashboard, cards, table, list, form, report, pos, block.
+- **Đã gắn ở**:
+  - Khung chung: tải trang lần đầu, kiểm tra đăng nhập (`ProtectedRoute`), chuyển trang trong khu quản trị.
+  - 16 màn quản trị: Tổng quan, Sân, Đặt sân, Khách hàng, Nhân viên, Cài đặt, Sơ đồ, các tab Dịch vụ & kho, các tab Bán lẻ, Báo cáo.
+  - Nhật ký hệ thống (hàng xương ngay trong bảng), Thông báo nội bộ.
+  - Phía khách: Lịch của tôi, Thông báo, Đơn hàng, Chi tiết đơn, Cửa hàng, Chi tiết sản phẩm, Tài khoản (lịch sử và thiết bị), Thanh toán, danh sách sân ở Trang chủ (bản luôn tối).
+  - Ô giờ trống trong biểu mẫu tạo lịch; tiền tạm tính lúc đóng sân.
+  - Khu thi đấu: `Spinner` dùng chung (khoảng 40 chỗ gọi) nay vẽ khung xương. Danh sách giải và buổi giao lưu dạng lưới thẻ; người chơi và xếp hạng dạng bảng.
+- **Có test chặn** dòng "⏳/⚡ Đang tải" quay lại. Chữ trong nút ("Đang kiểm tra…") và trong ô chọn vẫn giữ, vì đó là trạng thái của nút.
+- **Thử thật**: script chặn và làm chậm mọi lời gọi `/api/v1` 2,5 giây, rồi chuyển trang ngay trong app như khi bấm menu. Chạy 18 trang với vai admin, khách và khách chưa đăng nhập, trên laptop (tối) và điện thoại (sáng): **36/36 qua**.
+  - Lúc chờ, mỗi trang có khung xương đúng nhãn; khi dữ liệu về thì khung xương biến mất.
+  - Không tràn ngang, console 0 lỗi. (ảnh 21–24)
+- **Còn lại**: trên điện thoại ở cửa hàng, khung xương nằm dưới nếp gấp vì khung lọc chiếm hết màn đầu (lỗi P2 đã ghi ở báo cáo 78).
+
 ## Thử thật (Chrome không giao diện, môi trường :5078 / :5178 / :5278, DB `bd_ux78_test`)
 
 Mỗi đợt có một script bấm thật, chạy trên laptop 1366×768 và điện thoại 390×844, cả giao diện sáng lẫn tối, với các vai khách, nhân viên và admin. Tất cả đều qua:

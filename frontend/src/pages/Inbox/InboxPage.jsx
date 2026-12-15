@@ -4,6 +4,7 @@ import { inboxService } from '../../services/apiServices';
 import { relativeTime } from '../../components/site/notificationView';
 import { GROUPS, groupIcon, groupLabel, safeLink, INBOX_CHANGED_EVENT } from '../../components/inbox/inboxView';
 
+import { Bone, SkeletonRegion } from '../../components/skeleton/Skeleton';
 const PAGE_LIMIT = 50;
 
 /** Trang thông báo của nhân sự (kế hoạch 44, phần B): mọi thông báo gần đây, lọc theo nhóm / chưa đọc. */
@@ -81,7 +82,7 @@ export default function InboxPage() {
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800/70 dark:bg-slate-900/50">
         {loading ? (
-          <p className="px-4 py-10 text-center text-sm text-slate-500">Đang tải…</p>
+          <SkeletonRegion label="Đang tải thông báo…" className="divide-y divide-slate-100 dark:divide-slate-800/60">{[0, 1, 2, 3, 4].map((i) => (<div key={i} className="flex gap-3 px-4 py-4"><Bone className="h-9 w-9 shrink-0 rounded-xl" /><div className="flex-1 space-y-2"><Bone className="h-4 w-2/3" /><Bone className="h-3 w-1/3" /></div></div>))}</SkeletonRegion>
         ) : error ? (
           <p className="px-4 py-10 text-center text-sm font-semibold text-rose-600 dark:text-rose-400">{error}</p>
         ) : state.items.length === 0 ? (

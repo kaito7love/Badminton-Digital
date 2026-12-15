@@ -9,6 +9,7 @@ import { toast } from '../../utils/toast';
 import { formatMoney, loyaltyTierLabel } from '../../utils/displayLabels';
 import { confirmDialog } from '../../utils/confirmDialog';
 
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 // Tiền và hạng lấy từ bộ nhãn dùng chung (kế hoạch 79): trước đây `₫0`, `₫60K`, `NORMAL`.
 
 export default function CustomersPage() {
@@ -129,7 +130,7 @@ export default function CustomersPage() {
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải danh sách khách hàng...</div>;
+  if (loading) return <AdminPageSkeleton variant="table" label="Đang tải danh sách khách hàng…" action />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>;
 
   return (

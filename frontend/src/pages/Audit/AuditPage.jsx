@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { auditService } from '../../services/apiServices';
 import { formatDateTime } from '../../utils/datetime';
 import InlineNotice from '../../components/InlineNotice';
+import { SkeletonRegion, SkeletonTableRows, SkeletonText } from '../../components/skeleton/Skeleton';
 import {
   EMPTY_FILTERS, ACTION_GROUPS, buildParams, countActiveFilters, actorLabel, outcomeTone, outcomeLabel, deviceLabel, diffEntries, formatValue
 } from './auditView';
@@ -62,7 +63,7 @@ function Detail({ id, onClose, onOpenRequest }) {
           </div>
           <button onClick={onClose} className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Đóng</button>
         </div>
-        {state.loading && <p className="mt-6 text-sm text-slate-500">Đang tải…</p>}
+        {state.loading && <SkeletonRegion label="Đang tải chi tiết…" className="mt-6"><SkeletonText lines={6} /></SkeletonRegion>}
         {state.error && <p className="mt-6 text-sm font-semibold text-rose-600 dark:text-rose-400">{state.error}</p>}
         {entry && (
           <div className="mt-5 space-y-5 text-sm">
@@ -246,7 +247,7 @@ export default function AuditPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-slate-500">Đang tải…</td></tr>
+                <SkeletonTableRows rows={8} cols={8} />
               ) : error ? (
                 <tr><td colSpan={8} className="px-4 py-10 text-center text-sm font-semibold text-rose-600 dark:text-rose-400">{error}</td></tr>
               ) : rows.length === 0 ? (

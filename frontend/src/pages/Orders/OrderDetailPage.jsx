@@ -11,6 +11,7 @@ import { isSafeGatewayUrl } from './vnpayFlow';
 
 
 
+import { Bone, SkeletonForm, SkeletonList, SkeletonRegion } from '../../components/skeleton/Skeleton';
 const formatCountdown = (ms) => {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
   const minutes = Math.floor(totalSeconds / 60);
@@ -192,7 +193,13 @@ export default function OrderDetailPage() {
   if (loading) {
     return (
       <CustomerLayout>
-        <p className="py-24 text-center text-slate-600 dark:text-slate-400">⏳ Đang tải đơn hàng...</p>
+        <SkeletonRegion label="Đang tải đơn hàng…" className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+          <div className="space-y-4">
+            <Bone className="h-9 w-64" />
+            <SkeletonList rows={3} />
+          </div>
+          <SkeletonForm fields={2} />
+        </SkeletonRegion>
       </CustomerLayout>
     );
   }

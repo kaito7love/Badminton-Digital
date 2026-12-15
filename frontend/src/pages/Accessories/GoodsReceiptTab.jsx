@@ -9,6 +9,7 @@ import { TrashIcon } from '../../components/icons';
 
 
 import { formatMoney } from '../../utils/displayLabels';
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 const emptyLine = () => ({ extraId: '', quantity: 1, unitCost: 0 });
 
 export default function GoodsReceiptTab() {
@@ -102,7 +103,7 @@ export default function GoodsReceiptTab() {
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải...</div>;
+  if (loading) return <AdminPageSkeleton variant="table" label="Đang tải phiếu nhập…" header={false} />;
 
   return (
     <div className="space-y-6">

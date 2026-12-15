@@ -10,6 +10,7 @@ import { useBranch } from '../../contexts/BranchContext';
 import { todayInZone, DEFAULT_TIMEZONE } from '../../utils/datetime';
 import { allTimeLabel, compactMoney, revenueSeries, seriesPeriodLabel } from '../../utils/revenueSeries';
 
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 // Khi request dạng blob bị lỗi, backend vẫn trả JSON -> phải đọc blob ra text mới lấy được message
 const readBlobError = async (err) => {
   const blob = err.response?.data;
@@ -102,7 +103,7 @@ export default function OverviewTab() {
   const totalRevenue = revenueData.reduce((sum, row) => sum + Number(row.totalRevenue || 0), 0);
   const accessoriesRevenue = topAccessories.reduce((sum, row) => sum + Number(row.totalRevenue || 0), 0);
 
-  if (loading) return <div className="p-8 text-slate-900 dark:text-slate-100">Đang tải báo cáo...</div>;
+  if (loading) return <AdminPageSkeleton variant="report" label="Đang tải báo cáo…" header={false} />;
   if (error) return <div className="p-8 text-red-600 dark:text-red-400">Lỗi: {error}</div>;
 
   return (

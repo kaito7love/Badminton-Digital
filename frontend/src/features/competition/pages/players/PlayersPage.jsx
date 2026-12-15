@@ -80,7 +80,7 @@ export default function PlayersPage() {
       </div>
 
       {state.error && <Notice error={state.error} onRetry={() => load()} />}
-      {state.loading && !state.data && <Spinner />}
+      {state.loading && !state.data && <Spinner label="Đang tải người chơi…" variant="table" />}
       {state.data && !items.length && <EmptyState title="Không có ai khớp">Thử bỏ bộ lọc hoặc gõ tên khác.</EmptyState>}
 
       {items.length > 0 && (

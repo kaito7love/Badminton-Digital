@@ -7,6 +7,7 @@ import { confirmDialog } from '../../utils/confirmDialog';
 import { TrashIcon } from '../../components/icons';
 
 import { formatMoney } from '../../utils/displayLabels';
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 const getStockStatus = (stock, threshold) => {
   if (stock <= 0) return 'Critical';
   if (stock <= (threshold || 5)) return 'Low';
@@ -101,7 +102,7 @@ export default function ProductsTab({ onGoToReceiving }) {
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải danh sách phụ kiện...</div>;
+  if (loading) return <AdminPageSkeleton variant="table" label="Đang tải danh sách phụ kiện…" header={false} />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>;
 
   return (

@@ -9,6 +9,7 @@ import { usePageTitle } from '../../routes/DocumentTitle';
 import { useCart } from '../../contexts/CartContext';
 import { formatVnd, lookFor, priceLabel, uniqueValues, variantLabel } from '../../utils/shop';
 
+import { Bone, SkeletonRegion, SkeletonText } from '../../components/skeleton/Skeleton';
 /**
  * Trang chi tiết một sản phẩm: chọn màu → chọn size → chọn số lượng → thêm vào
  * giỏ hoặc mua ngay.
@@ -155,7 +156,16 @@ export default function ProductDetailPage() {
   if (loading) {
     return (
       <CustomerLayout>
-        <p className="py-24 text-center text-slate-600 dark:text-slate-400">⏳ Đang tải sản phẩm...</p>
+        <SkeletonRegion label="Đang tải sản phẩm…" className="grid gap-8 lg:grid-cols-2">
+          <Bone className="aspect-square w-full rounded-3xl" />
+          <div className="space-y-5">
+            <Bone className="h-10 w-3/4" />
+            <Bone className="h-8 w-40" />
+            <SkeletonText lines={4} />
+            <div className="flex gap-2">{[0, 1, 2].map((i) => <Bone key={i} className="h-11 w-16 rounded-xl" />)}</div>
+            <Bone className="h-14 w-full rounded-full" />
+          </div>
+        </SkeletonRegion>
       </CustomerLayout>
     );
   }

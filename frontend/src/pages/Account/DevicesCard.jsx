@@ -4,6 +4,7 @@ import { serverMessage } from '../../utils/serverMessage';
 import InlineNotice from '../../components/InlineNotice';
 import { lastSeenText, orderSessions, otherSessionsCount } from './devicesView';
 
+import { SkeletonRegion, SkeletonList } from '../../components/skeleton/Skeleton';
 /**
  * Thiết bị đang đăng nhập bằng tài khoản này (kế hoạch 55, M1): khách tự nhận ra thiết bị lạ và đăng xuất nó.
  * Server chỉ trả phiên của chính khách; IP đã che bớt.
@@ -67,7 +68,7 @@ export default function DevicesCard({ refreshKey = 0 }) {
 
       <InlineNotice className="mt-4" tone={status?.type} message={status?.message} onClose={() => setStatus(null)} />
 
-      {sessions === null && !status && <p className="mt-5 text-sm text-slate-600 dark:text-slate-400">Đang tải…</p>}
+      {sessions === null && !status && <SkeletonRegion label="Đang tải danh sách thiết bị…" className="mt-5"><SkeletonList rows={2} /></SkeletonRegion>}
 
       {sessions !== null && (
         <ul className="mt-5 divide-y divide-slate-100 dark:divide-white/5" data-testid="device-list">

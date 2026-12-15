@@ -9,6 +9,7 @@ import { toast } from '../../utils/toast';
 import { confirmDialog } from '../../utils/confirmDialog';
 import { employeeName } from './employeeName';
 
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 // Nhãn cho những tài khoản không phải nhân viên thường, để người xem hiểu vì
 // sao thẻ đó không có nút sửa/xoá.
 const ACCOUNT_ROLE_BADGES = {
@@ -118,7 +119,7 @@ export default function EmployeesPage() {
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải danh sách nhân viên...</div>;
+  if (loading) return <AdminPageSkeleton variant="table" label="Đang tải danh sách nhân viên…" action />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>;
 
   return (
