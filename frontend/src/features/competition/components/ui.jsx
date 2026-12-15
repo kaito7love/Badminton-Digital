@@ -3,13 +3,17 @@ import { Badge } from '../../../components/UIComponents';
 import { MATCH_STATUS, SESSION_STATUS, TOURNAMENT_STATUS } from '../lib/labels';
 import { teamText } from '../lib/format';
 
+import { SkeletonCardGrid, SkeletonRegion, SkeletonTable, SkeletonText } from '../../../components/skeleton/Skeleton';
 // Thành phần giao diện dùng chung của tính năng thi đấu (màn hình nhân viên: hệ Tailwind sáng / tối của SidebarLayout).
 
-export const Spinner = ({ label = 'Đang tải…' }) => (
-  <div className="flex items-center gap-3 p-6 text-sm font-semibold text-slate-500 dark:text-slate-400" role="status">
-    <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" aria-hidden="true" />
-    {label}
-  </div>
+// Lúc đang tải (kế hoạch 80): khung xương thay vòng quay + dòng chữ. Giữ tên `Spinner` để không phải sửa ~40 chỗ gọi.
+// `variant`: 'lines' (mặc định, dùng được cả trong hộp thoại), 'cards' (danh sách giải / buổi), 'table' (bảng người chơi, xếp hạng).
+export const Spinner = ({ label = 'Đang tải…', variant = 'lines' }) => (
+  <SkeletonRegion label={label} className="py-4">
+    {variant === 'cards' && <SkeletonCardGrid count={3} cols="grid-cols-1 md:grid-cols-2 xl:grid-cols-3" />}
+    {variant === 'table' && <SkeletonTable rows={6} cols={4} />}
+    {variant === 'lines' && <SkeletonText lines={3} />}
+  </SkeletonRegion>
 );
 
 const NOTICE_STYLES = {

@@ -8,6 +8,7 @@ import { formatDateTime } from '../../utils/datetime';
 
 
 
+import { SkeletonRegion, SkeletonList } from '../../components/skeleton/Skeleton';
 /** "Đơn mua" — danh sách đơn khách đặt trên web, lọc theo trạng thái. */
 export default function OrdersPage() {
   const [orders, setOrders] = useState([]);
@@ -72,7 +73,7 @@ export default function OrdersPage() {
       </div>
 
       {loading ? (
-        <p className="py-16 text-center text-slate-600 dark:text-slate-400">⏳ Đang tải đơn hàng...</p>
+        <SkeletonRegion label="Đang tải đơn hàng…"><SkeletonList rows={4} /></SkeletonRegion>
       ) : error ? (
         <p className="py-16 text-center font-bold text-rose-600 dark:text-rose-400">{error}</p>
       ) : visibleOrders.length === 0 ? (

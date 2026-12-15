@@ -88,7 +88,7 @@ export default function HubPage() {
         {organizerRef && <span className="text-xs text-slate-500 dark:text-slate-400">Đang xem: {orgName(organizerRef)}</span>}
       </div>
 
-      {loading && !data && <Spinner label="Đang tải giải đấu…" />}
+      {loading && !data && <Spinner label="Đang tải giải đấu…" variant="cards" />}
       {error && !data && <div className="mt-4"><Notice error={error} onRetry={() => reload()} /></div>}
       {data && data.partial && <div className="mt-4"><Notice kind="warn" onRetry={() => reload()}>Một phần dữ liệu chưa tải được — danh sách có thể chưa đầy đủ.</Notice></div>}
 

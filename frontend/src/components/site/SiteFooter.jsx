@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useCompetition } from '../../features/competition/context/CompetitionContext';
+import { showCompetitionMenu } from '../../features/competition/lib/featureStatus';
 import { buildSiteNav } from './siteNav';
 import { TONES } from './siteTone';
 
@@ -26,10 +27,11 @@ export function SiteFooterView({ links, tone = 'auto', clearBottomBar = false })
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-5 text-center text-xs sm:flex-row sm:px-6 sm:text-left">
         <p>{FOOTER_TAGLINE}</p>
         <nav aria-label="Liên kết chân trang">
-          <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-semibold">
+          {/* Vùng chạm 44 px (kế hoạch 80): trước đây liên kết chân trang chỉ cao 15 px. */}
+          <ul className="flex flex-wrap items-center justify-center gap-x-2 font-semibold">
             {links.map((link) => (
               <li key={link.key}>
-                <Link to={link.to} className={t.footLink}>
+                <Link to={link.to} className={`inline-flex min-h-[44px] items-center px-2 text-sm ${t.footLink}`}>
                   {link.label}
                 </Link>
               </li>
@@ -43,7 +45,7 @@ export function SiteFooterView({ links, tone = 'auto', clearBottomBar = false })
 
 /** Nối context vào SiteFooterView: mục Thi đấu biến mất khi dịch vụ thi đấu tắt, cùng quy tắc với menu header. */
 export default function SiteFooter({ tone = 'auto', clearBottomBar = false }) {
-  const { enabled: competitionOn } = useCompetition();
+  const competitionOn = showCompetitionMenu(useCompetition());
   const links = useMemo(() => buildSiteNav({ competitionOn }).footerLinks, [competitionOn]);
   return <SiteFooterView links={links} tone={tone} clearBottomBar={clearBottomBar} />;
 }

@@ -1,22 +1,145 @@
-import React from 'react';
+import React, { useEffect, useId, useRef } from 'react';
+import Portal from '../pages/Booking/components/Portal';
+import { FOCUSABLE, trapTarget } from '../pages/Booking/components/focusTrap';
 
-export function Modal({ isOpen, onClose, title, children }) {
+// Khoá cuộn nền khi có hộp thoại mở. Đếm số hộp đang mở để hộp lồng nhau không mở khoá sớm.
+// Khung quản trị cuộn trong `main.content-scroll`, phía khách cuộn cả trang: khoá cả hai.
+let scrollLocks = 0;
+let savedOverflow = [];
+function lockScroll() {
+  if (scrollLocks++ > 0) return;
+  const targets = [document.body, ...document.querySelectorAll('main.content-scroll')];
+  savedOverflow = targets.map((el) => [el, el.style.overflow]);
+  targets.forEach((el) => { el.style.overflow = 'hidden'; });
+}
+function unlockScroll() {
+  if (--scrollLocks > 0) return;
+  savedOverflow.forEach(([el, value]) => { el.style.overflow = value; });
+  savedOverflow = [];
+}
+
+/** Hộp thoại trên cùng (portal gắn vào cuối body theo thứ tự mở): chỉ nó được nhận Esc / Tab. */
+const isTopmost = (el) => {
+  const all = document.querySelectorAll('[aria-modal="true"]');
+  return all.length > 0 && all[all.length - 1] === el;
+};
+
+/**
+ * Hộp thoại dùng chung phía quản trị (kế hoạch 79 đợt 2, báo cáo 78).
+ *
+ * Giữ nguyên props cũ (`isOpen`, `onClose`, `title`, `children`) để 9 trang đang dùng không phải sửa; thêm:
+ *  · dựng ra `document.body` (không bị header/thẻ sân vẽ đè, lớp phủ che kín màn hình);
+ *  · `role="dialog"` + `aria-modal` + `aria-labelledby` tiêu đề;
+ *  · Esc đóng, Tab không chạy ra trang phía sau, đóng thì trả tiêu điểm về nút đã mở hộp;
+ *  · khoá cuộn nền;
+ *  · `busy`: đang gửi dữ liệu thì Esc / ✕ / bấm nền không đóng, để không bỏ dở thao tác.
+ * Bấm ra nền KHÔNG đóng hộp (dễ mất dữ liệu đang gõ trong form), chỉ Esc và nút ✕.
+ */
+export function Modal({ isOpen, onClose, title, children, busy = false, size = 'lg' }) {
+  const dialogRef = useRef(null);
+  const titleId = useId();
+  // Các trang truyền `onClose` dạng hàm viết tại chỗ (đổi mỗi lần vẽ): giữ trong ref để effect
+  // không chạy lại khi gõ phím, nếu không tiêu điểm sẽ bị kéo về đầu hộp sau mỗi chữ.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const opener = document.activeElement;
+    const box = dialogRef.current;
+    // Tiêu điểm đầu tiên: ô nhập đầu tiên nếu có (form), không thì nút ✕.
+    const firstField = box?.querySelector('input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled])');
+    (firstField || box?.querySelector('[data-modal-close]'))?.focus({ preventScroll: true });
+    lockScroll();
+
+    const onKey = (event) => {
+      if (!dialogRef.current || !isTopmost(dialogRef.current)) return;
+      if (event.key === 'Escape') {
+        if (!busyRef.current) {
+          event.preventDefault();
+          closeRef.current?.();
+        }
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = [...dialogRef.current.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+      const target = trapTarget(items, document.activeElement, event.shiftKey);
+      if (target) {
+        event.preventDefault();
+        target.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      unlockScroll();
+      if (opener && typeof opener.focus === 'function' && opener.isConnected && !opener.disabled) {
+        opener.focus({ preventScroll: true });
+      }
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
+  const width = size === 'xl' ? 'max-w-2xl' : 'max-w-lg';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-200/60 dark:bg-slate-950/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-6 shadow-2xl animate-in fade-in zoom-in-95">
-        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 mb-4">
-          <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition"
-          >
-            ✕
-          </button>
+    <Portal>
+      <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-200/60 p-4 backdrop-blur-sm dark:bg-slate-950/80">
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          className={`my-auto w-full ${width} max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 dark:border-slate-800 dark:bg-slate-900`}
+        >
+          <div className="mb-4 flex items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+            <h3 id={titleId} className="text-xl font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
+            <button
+              type="button"
+              data-modal-close
+              onClick={() => { if (!busy) onClose?.(); }}
+              disabled={busy}
+              aria-label="Đóng"
+              title="Đóng (Esc)"
+              className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            >
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+          </div>
+          <div className="space-y-4">{children}</div>
         </div>
-        <div className="space-y-4">{children}</div>
       </div>
+    </Portal>
+  );
+}
+
+// Bộ thành phần chung của khu quản trị (kế hoạch 80 đợt 5, hướng a): mọi nút chính cùng màu, cùng cỡ (≥ 44 px), mọi đầu trang
+// cùng kiểu. Trước đây mỗi trang tự viết lớp nút riêng (rounded-2xl/3xl, py-2.5/3, font-semibold/bold).
+export const BUTTON_CLASS = {
+  primary:
+    'inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-500 px-5 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50',
+  secondary:
+    'inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
+  danger:
+    'inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 text-sm font-semibold text-rose-700 transition hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-300',
+};
+
+export function Button({ variant = 'primary', className = '', type = 'button', ...rest }) {
+  return <button type={type} className={`${BUTTON_CLASS[variant] || BUTTON_CLASS.primary} ${className}`.trim()} {...rest} />;
+}
+
+/** Đầu trang quản trị: một <h1>, một dòng mô tả, hành động bên phải; `children` (cảnh báo nhỏ) nằm dưới mô tả. */
+export function PageHeader({ title, description, actions, children }) {
+  return (
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{title}</h1>
+        {description && <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">{description}</p>}
+        {children}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
     </div>
   );
 }

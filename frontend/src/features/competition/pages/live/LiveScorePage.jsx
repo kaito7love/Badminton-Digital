@@ -16,6 +16,7 @@ import { ConnectionDot, Notice, Spinner } from '../../components/ui';
 import { Dialog } from '../../components/Dialog';
 import Elapsed from '../../components/Elapsed';
 
+import { ShuttlecockIcon } from '../../../../components/icons';
 // Bấm điểm trực tiếp (07 mục 1.2, 06 mục 1.5) — điện thoại, cầm dọc, toàn màn hình. Hai nửa là hai đội, chạm nửa nào +1 điểm cho đội đó.
 // Hai nửa đi theo bên sân (`live.endsSwapped`); "⇆ Đổi bên" lật thêm riêng trên máy này (nhớ theo trận). Mỗi lần bấm gửi `revision` + Idempotency-Key;
 // máy khác vừa bấm (409 LIVE_CONFLICT) → tải lại tỉ số rồi báo. Dùng cho nhân viên (`mode="staff"`) và người chơi trong trận (`mode="player"`, c5).
@@ -43,7 +44,7 @@ function Half({ side, team, points, serving, serveFrom, disabled, onTap, positio
       </span>
       <span className="text-[7rem] font-black leading-none tabular-nums sm:text-[10rem]" data-testid={`points-${side}`}>{points}</span>
       <span className="h-12 text-center text-sm font-bold">
-        {serving && <span><span className="text-2xl" aria-hidden="true">🏸</span><br />giao · ô {serveFrom === 'right' ? 'phải' : 'trái'}</span>}
+        {serving && <span><ShuttlecockIcon className="inline h-7 w-7" /><br />giao · ô {serveFrom === 'right' ? 'phải' : 'trái'}</span>}
       </span>
     </button>
   );

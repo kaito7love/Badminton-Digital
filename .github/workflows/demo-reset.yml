@@ -47,6 +47,7 @@ jobs:
       # Xác nhận tên DB sẽ bị xoá sạch — scripts/demo-reset.js từ chối nếu lệch.
       DEMO_RESET_CONFIRM: ${{ secrets.DB_NAME }}
       COMPETITION_DB_NAME: ${{ secrets.COMPETITION_DB_NAME }}
+      ASSISTANT_DB_NAME: ${{ secrets.ASSISTANT_DB_NAME }}
     steps:
       - name: Kiểm tra đã cấu hình secrets
         id: config
@@ -63,6 +64,11 @@ jobs:
             echo "competition=false" >> "$GITHUB_OUTPUT"
             echo "::notice::Chưa có secret COMPETITION_DB_NAME — không reset DB thi đấu."
           fi
+          if [ -n "$ASSISTANT_DB_NAME" ]; then
+            echo "assistant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "assistant=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: steps.config.outputs.configured == 'true'
@@ -75,6 +81,7 @@ jobs:
           cache-dependency-path: |
             backend/package-lock.json
             services/competition-service/package-lock.json
+            services/assistant-service/package-lock.json
 
       - name: Cài dependency backend
         if: steps.config.outputs.configured == 'true'
@@ -100,4 +107,19 @@ jobs:
           NODE_ENV: development
           DB_NAME: ${{ secrets.COMPETITION_DB_NAME }}
           DEMO_RESET_CONFIRM: ${{ secrets.COMPETITION_DB_NAME }}
+        run: node scripts/demo-reset.js
+
+
+      # Trợ lý ảo (kế hoạch 77): DB chỉ có bộ đếm lượt — xoá bảng → migrate, không seed. Bỏ qua khi chưa có secret.
+      - name: Cài dependency assistant-service
+        if: steps.config.outputs.configured == 'true' && steps.config.outputs.assistant == 'true'
+        working-directory: services/assistant-service
+        run: npm ci --omit=dev
+
+      - name: Trợ lý — xoá bảng → migrate
+        if: steps.config.outputs.configured == 'true' && steps.config.outputs.assistant == 'true'
+        working-directory: services/assistant-service
+        env:
+          DB_NAME: ${{ secrets.ASSISTANT_DB_NAME }}
+          DEMO_RESET_CONFIRM: ${{ secrets.ASSISTANT_DB_NAME }}
         run: node scripts/demo-reset.js

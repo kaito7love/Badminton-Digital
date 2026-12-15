@@ -4,6 +4,7 @@ import { playersApi } from '../api/tournaments';
 import { useCompetition } from '../context/CompetitionContext';
 import { toCompetitionError } from '../lib/errors';
 
+import { TrophyIcon } from '../../../components/icons';
 // Nút "Trình độ" ở trang Khách hàng của nhân viên (07 mục 1.1): mở hồ sơ thi đấu của khách. Khách chưa có hồ sơ thi đấu thì tạo (nối `bd:customer:<id>`) rồi mở.
 // Ẩn khi tính năng thi đấu tắt — trang Khách hàng không đổi gì khác.
 
@@ -35,8 +36,8 @@ export default function CustomerRatingButton({ customer }) {
   };
 
   return (
-    <button type="button" onClick={open} disabled={busy} data-testid="customer-rating" className="text-amber-600 dark:text-amber-400 hover:underline text-xs font-medium disabled:opacity-50">
-      🏆 Trình độ
+    <button type="button" onClick={open} disabled={busy} data-testid="customer-rating" className="inline-flex min-h-[44px] items-center px-2 text-amber-700 dark:text-amber-400 hover:underline text-xs font-semibold disabled:opacity-50">
+      <TrophyIcon className="mr-1.5 h-4 w-4" />Trình độ
     </button>
   );
 }

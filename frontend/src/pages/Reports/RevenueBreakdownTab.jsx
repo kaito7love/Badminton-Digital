@@ -6,9 +6,11 @@ import { roleOf } from '../../utils/roles';
 import { formatDateTime } from '../../utils/datetime';
 import { useBranch } from '../../contexts/BranchContext';
 
-const formatMoney = (n) => `${Number(n || 0).toLocaleString('vi-VN')} đ`;
+// Tiền dùng chung một kiểu `60.000đ` (kế hoạch 80).
+import { formatMoney } from '../../utils/displayLabels';
 
 
+import { SkeletonRegion, SkeletonTable } from '../../components/skeleton/Skeleton';
 const SOURCE_LABELS = {
   court: 'Tiền sân',
   session_extra: 'Phụ kiện trong sân',
@@ -100,7 +102,7 @@ export default function RevenueBreakdownTab() {
       )}
 
       {loading ? (
-        <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải...</div>
+        <SkeletonRegion label="Đang tải doanh thu theo nguồn…"><SkeletonTable rows={6} cols={5} /></SkeletonRegion>
       ) : error ? (
         <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>
       ) : (

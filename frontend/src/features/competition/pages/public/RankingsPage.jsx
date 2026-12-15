@@ -126,7 +126,7 @@ export default function RankingsPage() {
         <Notice kind="info">Bạn chưa đủ điều kiện lên bảng này (cần ≥ 5 trận tính điểm hoặc được nhân viên xác nhận trình) — vị trí dự kiến: <b>{projected.projectedRank || '—'}/{projected.total}</b>.</Notice>
       )}
       {state.error && <Notice error={state.error} onRetry={() => setTick((t) => t + 1)} />}
-      {state.loading && !state.data && <Spinner />}
+      {state.loading && !state.data && <Spinner label="Đang tải bảng xếp hạng…" variant="table" />}
       {state.data && !items.length && <EmptyState title="Chưa có ai trên bảng này">Bảng cập nhật khi có người đủ điều kiện (≥ 5 trận tính điểm hoặc đã xác nhận trình).</EmptyState>}
       {items.length > 0 && (
         <Card className={state.loading ? 'opacity-60' : ''}>

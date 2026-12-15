@@ -199,7 +199,7 @@ export default function TabRegistration({ t, model, perms, view, setView, reload
                           {x.name}
                         </label>
                       )))}
-                    {checkable && u.length > 1 && missing.length === u.length && <button type="button" className="rounded-lg border border-slate-300 px-2 py-0.5 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800" onClick={() => checkAll(u)}>☑ cả cặp</button>}
+                    {checkable && u.length > 1 && missing.length === u.length && <button type="button" className="rounded-lg border border-slate-300 px-2 py-0.5 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800" onClick={() => checkAll(u)}>Điểm danh cả cặp</button>}
                     {flags.includes('quick') && <Badge variant="amber">chấm nhanh</Badge>}
                     {flags.includes('self_unverified') && <Badge variant="amber">tự chấm</Badge>}
                     <OnlineTags unit={u} />

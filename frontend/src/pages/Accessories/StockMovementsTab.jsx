@@ -5,6 +5,8 @@ import { formatDateTime } from '../../utils/datetime';
 import { useBranch } from '../../contexts/BranchContext';
 import { toast } from '../../utils/toast';
 
+import { formatMoney } from '../../utils/displayLabels';
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 const TYPE_LABELS = {
   opening_balance: 'Số dư đầu kỳ',
   purchase_receipt: 'Nhập kho',
@@ -30,7 +32,7 @@ const TYPE_VARIANT = {
 const ADJUSTMENT_TYPES = ['adjustment_in', 'adjustment_out', 'damaged', 'lost'];
 
 
-const formatMoney = (n) => n == null ? '—' : new Intl.NumberFormat('vi-VN').format(Math.round(n)) + 'đ';
+const moneyOrDash = (n) => (n == null ? '—' : formatMoney(n));
 
 export default function StockMovementsTab() {
   // Mốc thời gian hiển thị theo giờ chi nhánh đang xem, không theo giờ máy người xem.
@@ -114,7 +116,7 @@ export default function StockMovementsTab() {
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải lịch sử kho...</div>;
+  if (loading) return <AdminPageSkeleton variant="table" label="Đang tải lịch sử kho…" header={false} />;
 
   return (
     <div className="space-y-6">
@@ -169,7 +171,7 @@ export default function StockMovementsTab() {
           onClick={openAdjustModal}
           className="shrink-0 whitespace-nowrap rounded-3xl border border-amber-500/30 bg-amber-500/10 px-5 py-3 text-sm font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition"
         >
-          ⚠️ Điều chỉnh kho
+          Điều chỉnh kho
         </button>
       </div>
 
@@ -185,7 +187,7 @@ export default function StockMovementsTab() {
                 <Badge variant={TYPE_VARIANT[m.type] || 'slate'}>{TYPE_LABELS[m.type] || m.type}</Badge>
               </td>
               <td className="px-6 py-4 font-semibold text-slate-900 dark:text-slate-100">{m.quantity}</td>
-              <td className="px-6 py-4">{formatMoney(m.unitCost)}</td>
+              <td className="px-6 py-4">{moneyOrDash(m.unitCost)}</td>
               <td className="px-6 py-4 text-slate-500 dark:text-slate-400">{m.note || '—'}</td>
             </tr>
           ))}
@@ -247,7 +249,7 @@ export default function StockMovementsTab() {
             />
           </div>
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-            <button type="button" onClick={() => setIsModalOpen(false)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Hủy</button>
+            <button type="button" onClick={() => setIsModalOpen(false)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Huỷ</button>
             <button type="submit" disabled={submitting} className="rounded-xl bg-amber-500 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-50">
               {submitting ? 'Đang lưu...' : 'Ghi nhận điều chỉnh'}
             </button>

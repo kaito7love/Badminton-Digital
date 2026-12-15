@@ -45,7 +45,14 @@ const updateEmployeeRules = [
   validate
 ];
 
+// Cho đi làm lại (kế hoạch 80): chỉ cần id hợp lệ.
+const employeeIdRules = [
+  param('id').isInt({ min: 1, max: 2147483647 }).withMessage('Employee ID must be an integer'),
+  validate
+];
+
 module.exports = {
   createEmployeeRules,
-  updateEmployeeRules
+  updateEmployeeRules,
+  employeeIdRules
 };

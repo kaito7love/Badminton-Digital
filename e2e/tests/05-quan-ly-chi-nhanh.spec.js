@@ -9,7 +9,7 @@ test('quản lý chi nhánh không vào được chi nhánh khác', async ({ pag
 
   await login(page, ACCOUNTS.managerQ3.id, ACCOUNTS.managerQ3.password);
   await page.goto('/courts');
-  await expect(page.getByRole('heading', { name: 'Sơ đồ quản lý sân thời gian thực' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quản lý sân', level: 1 })).toBeVisible();
 
   // Chỉ 3 sân của Quận 3, không có ô chọn chi nhánh (chỉ admin mới đổi được).
   const courts = page.getByRole('main').getByRole('heading', { level: 3, name: /^Sân / });

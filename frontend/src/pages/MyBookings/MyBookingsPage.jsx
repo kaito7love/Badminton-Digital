@@ -6,17 +6,20 @@ import InlineNotice from '../../components/InlineNotice';
 import { serverMessage } from '../../utils/serverMessage';
 import { groupMyBookings, isUpcoming } from './groupMyBookings';
 import { NOTIFICATIONS_COUNT_EVENT } from '../../components/site/notificationView';
+import { BOOKING_STATUS } from '../../utils/displayLabels';
 import { confirmDialog } from '../../utils/confirmDialog';
 
+import { SkeletonRegion, SkeletonList } from '../../components/skeleton/Skeleton';
 // Trang của khách hàng, cố tình KHÔNG dùng SidebarLayout: khách không có việc gì
 // với thanh điều hướng quản trị, và nhìn thấy "Quản Lý Sân", "Nhân Viên" chỉ tổ
 // dẫn họ bấm vào rồi lãnh 403.
 
+// Chữ lấy từ bộ nhãn dùng chung để khách và nhân viên gọi cùng một tên (kế hoạch 79).
 const STATUS_META = {
-  PENDING: { label: 'Chờ xác nhận', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30' },
-  CONFIRMED: { label: 'Đã xác nhận', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' },
-  COMPLETED: { label: 'Đã chơi xong', cls: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30' },
-  CANCELLED: { label: 'Đã huỷ', cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30' }
+  PENDING: { label: BOOKING_STATUS.pending, cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30' },
+  CONFIRMED: { label: BOOKING_STATUS.confirmed, cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30' },
+  COMPLETED: { label: BOOKING_STATUS.completed, cls: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30' },
+  CANCELLED: { label: BOOKING_STATUS.cancelled, cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30' }
 };
 
 const formatDate = (value) => {
@@ -111,7 +114,7 @@ export default function MyBookingsPage() {
               disabled={busyId === b.id}
               className="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline disabled:opacity-50"
             >
-              {busyId === b.id ? 'Đang huỷ...' : '❌ Huỷ lịch này'}
+              {busyId === b.id ? 'Đang huỷ...' : 'Huỷ lịch này'}
             </button>
           </div>
         )}
@@ -140,7 +143,7 @@ export default function MyBookingsPage() {
       }
     >
       {loading ? (
-        <p className="py-16 text-center text-slate-600 dark:text-slate-400">⏳ Đang tải lịch đặt...</p>
+        <SkeletonRegion label="Đang tải lịch đặt…"><SkeletonList rows={4} /></SkeletonRegion>
       ) : error ? (
         <p className="py-16 text-center font-bold text-rose-600 dark:text-rose-400">{error}</p>
       ) : bookings.length === 0 ? (

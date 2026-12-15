@@ -51,17 +51,17 @@ describe('buildSiteNav — các mục chính', () => {
   test('dịch vụ thi đấu tắt: mục Thi đấu và ô tab Thi đấu biến mất, không để liên kết chết', () => {
     const nav = buildSiteNav({ user: customer, competitionOn: false });
     expect(nav.items.map((i) => i.key)).toEqual(['home', 'book', 'shop']);
-    expect(nav.tabs.map((t) => t.key)).toEqual(['home', 'shop', 'book', 'profile']);
+    expect(nav.tabs.map((t) => t.key)).toEqual(['home', 'book', 'shop', 'profile']);
     expect(nav.account.menu.map((m) => m.key)).not.toContain('history');
   });
 });
 
 describe('thanh tab dưới', () => {
-  test('5 ô: Trang chủ, Cửa hàng, Đặt sân, Thi đấu, Profile', () => {
-    expect(buildSiteNav({}).tabs.map((t) => t.label)).toEqual(['Trang chủ', 'Cửa hàng', 'Đặt sân', 'Thi đấu', 'Profile']);
+  test('5 ô cùng thứ tự menu laptop: Trang chủ, Đặt sân, Cửa hàng, Thi đấu, Tài khoản', () => {
+    expect(buildSiteNav({}).tabs.map((t) => t.label)).toEqual(['Trang chủ', 'Đặt sân', 'Cửa hàng', 'Thi đấu', 'Tài khoản']);
   });
 
-  test('Profile đi tới đúng chỗ theo vai trò', () => {
+  test('Tài khoản đi tới đúng chỗ theo vai trò', () => {
     const target = (user) => buildSiteNav({ user }).tabs.at(-1).to;
     expect(target(null)).toBe('/login');
     expect(target(customer)).toBe('/account');
@@ -112,7 +112,7 @@ describe('resolveActive — mục chính đang đứng', () => {
     for (const p of ['/my-rating', '/my-rating/assess', '/my-tournaments', '/my-matches/5/score']) expect(resolveActive(loc(p))).toBe('comp');
   });
 
-  test('tài khoản và đăng nhập thuộc Profile; địa chỉ lạ không sáng mục nào', () => {
+  test('tài khoản và đăng nhập thuộc Tài khoản; địa chỉ lạ không sáng mục nào', () => {
     for (const p of ['/account', '/login', '/register']) expect(resolveActive(loc(p))).toBe('profile');
     expect(resolveActive(loc('/khong-co'))).toBeNull();
   });

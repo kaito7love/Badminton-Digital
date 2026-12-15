@@ -183,7 +183,6 @@ export const customerService = {
   getCustomerById: (id) => apiClient.get(`/customers/${id}`),
   createCustomer: (data) => apiClient.post('/customers', data),
   updateCustomer: (id, data) => apiClient.put(`/customers/${id}`, data),
-  deleteCustomer: (id) => apiClient.delete(`/customers/${id}`),
   getHistory: (id) => apiClient.get(`/customers/${id}/history`),
   mergeIntoAccount: (id, accountCustomerId) =>
     apiClient.post(`/customers/${id}/merge-into-account`, { accountCustomerId }),
@@ -195,8 +194,12 @@ export const employeeService = {
   getEmployeeById: (id) => apiClient.get(`/employees/${id}`),
   createEmployee: (data) => apiClient.post('/employees', data),
   updateEmployee: (id, data) => apiClient.put(`/employees/${id}`, data),
-  deleteEmployee: (id) => apiClient.delete(`/employees/${id}`),
   getActivityLogs: (id) => apiClient.get(`/employees/${id}/activity-logs`),
+  // "Cho nghỉ việc": backend xoá mềm (paranoid — chỉ ghi deleted_at), lịch sử và nhật ký vẫn giữ.
+  deleteEmployee: (id) => apiClient.delete(`/employees/${id}`),
+  // Nhân viên đã nghỉ + cho đi làm lại (kế hoạch 80).
+  getRetiredEmployees: (params) => apiClient.get('/employees/retired', { params }),
+  restoreEmployee: (id) => apiClient.post(`/employees/${id}/restore`),
 };
 
 // ─── Payments ────────────────────────────────────────────────────

@@ -46,6 +46,24 @@ const deleteEmployee = async (req, res, next) => {
   }
 };
 
+const getRetiredEmployees = async (req, res, next) => {
+  try {
+    const result = await EmployeeService.getRetiredEmployees(req.query, req.branchId);
+    return successResponse(res, result.rows, 'Retired employees retrieved successfully', 200, result.meta);
+  } catch (err) {
+    next(err);
+  }
+};
+
+const restoreEmployee = async (req, res, next) => {
+  try {
+    const employee = await EmployeeService.restoreEmployee(req.params.id, { branchId: req.branchId, actor: req.user, requestId: req.requestId });
+    return successResponse(res, employee, 'Employee restored successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 const getActivityLogs = async (req, res, next) => {
   try {
     const logs = await EmployeeService.getActivityLogs(req.params.id, req.branchId);
@@ -61,5 +79,7 @@ module.exports = {
   createEmployee,
   updateEmployee,
   deleteEmployee,
-  getActivityLogs
+  getActivityLogs,
+  getRetiredEmployees,
+  restoreEmployee
 };

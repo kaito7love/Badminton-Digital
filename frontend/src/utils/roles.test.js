@@ -93,6 +93,15 @@ describe('canManageStaff — ai được sửa/xoá tài khoản nhân viên', (
     expect(canManageStaff(adminA, adminA, 'delete')).toBe(false);
   });
 
+  test('cho đi làm lại theo đúng luật cho nghỉ', () => {
+    expect(canManageStaff(adminA, staff, 'restore')).toBe(true);
+    expect(canManageStaff(adminA, manager, 'restore')).toBe(true);
+    expect(canManageStaff(adminA, adminB, 'restore')).toBe(false);
+    expect(canManageStaff(manager, staff, 'restore')).toBe(true);
+    expect(canManageStaff(manager, otherManager, 'restore')).toBe(false);
+    expect(canManageStaff(staff, { id: 5, role: 'employee' }, 'restore')).toBe(false);
+  });
+
   test('nhân viên thường, khách hoặc chưa đăng nhập thì không quản lý được ai', () => {
     expect(canManageStaff(staff, { id: 5, role: 'employee' }, 'update')).toBe(false);
     expect(canManageStaff({ id: 6, role: 'customer' }, staff, 'delete')).toBe(false);

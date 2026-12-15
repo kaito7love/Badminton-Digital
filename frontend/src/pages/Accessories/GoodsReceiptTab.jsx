@@ -5,9 +5,11 @@ import { formatDateTime } from '../../utils/datetime';
 import { useBranch } from '../../contexts/BranchContext';
 import { toast } from '../../utils/toast';
 
-const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + 'đ';
+import { TrashIcon } from '../../components/icons';
 
 
+import { formatMoney } from '../../utils/displayLabels';
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 const emptyLine = () => ({ extraId: '', quantity: 1, unitCost: 0 });
 
 export default function GoodsReceiptTab() {
@@ -101,7 +103,7 @@ export default function GoodsReceiptTab() {
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải...</div>;
+  if (loading) return <AdminPageSkeleton variant="table" label="Đang tải phiếu nhập…" header={false} />;
 
   return (
     <div className="space-y-6">
@@ -175,9 +177,10 @@ export default function GoodsReceiptTab() {
                   type="button"
                   onClick={() => removeLine(index)}
                   disabled={lines.length === 1}
-                  className="w-full rounded-xl border border-rose-500/30 bg-rose-500/10 py-2 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 disabled:opacity-30 transition"
+                  aria-label="Xoá dòng nhập"
+                  className="inline-flex w-full items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 py-2 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 disabled:opacity-30 transition"
                 >
-                  🗑️
+                  <TrashIcon className="h-4 w-4" />
                 </button>
               </div>
             </div>

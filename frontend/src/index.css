@@ -78,3 +78,39 @@ html.dark optgroup {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
+
+/* Bản in hoá đơn khổ 80 mm (kế hoạch 79 đợt 4): chỉ bản in hiện khi bấm "In hoá đơn". */
+.print-receipt { display: none; }
+@media print {
+  @page { size: 80mm auto; margin: 4mm; }
+  html, body { background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .print-receipt, .print-receipt * { visibility: visible !important; }
+  .print-receipt {
+    display: block !important; position: absolute; left: 0; top: 0; width: 70mm; padding-right: 2mm;
+    color: #000; background: #fff; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace;
+  }
+  .print-receipt .pr-title { font-size: 15px; font-weight: 700; text-align: center; }
+  .print-receipt .pr-row { display: flex; justify-content: space-between; gap: 8px; }
+  .print-receipt .pr-total { font-weight: 700; font-size: 14px; }
+  .print-receipt .pr-foot { margin-top: 8px; text-align: center; }
+  .print-receipt hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
+}
+
+/* Kế hoạch 80: liên kết "Bỏ qua tới nội dung" — ẩn ngoài màn hình, hiện ra khi được focus bằng phím Tab. */
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: -100px;
+  z-index: 100;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.75rem;
+  background: #10b981;
+  color: #020617;
+  font-weight: 700;
+  font-size: 0.875rem;
+  box-shadow: 0 10px 25px rgb(0 0 0 / 0.3);
+}
+.skip-link:focus {
+  top: 1rem;
+}

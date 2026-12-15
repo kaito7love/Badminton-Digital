@@ -45,7 +45,8 @@ export function deviceLabel(userAgent) {
     : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : null;
   const os = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android'
     : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : null;
-  if (!browser && !os) return ua.length > 24 ? `${ua.slice(0, 24)}…` : ua;
+  // Không phải trình duyệt (script, `node`, `curl`, app gọi API): ghi rõ thay vì hiện mã (báo cáo 78).
+  if (!browser && !os) return /^(node|curl|axios|undici|python|postman|okhttp|go-http)/i.test(ua) ? 'Không phải trình duyệt' : ua.length > 24 ? `${ua.slice(0, 24)}…` : ua;
   return [browser, os].filter(Boolean).join(' · ');
 }
 

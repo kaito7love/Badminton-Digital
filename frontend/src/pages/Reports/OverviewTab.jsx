@@ -1,24 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { StatBox } from '../../components/UIComponents';
 import { reportService } from '../../services/apiServices';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getChartColors } from '../../utils/chartColors';
 import { toast } from '../../utils/toast';
+import { formatMoney } from '../../utils/displayLabels';
+import { useBranch } from '../../contexts/BranchContext';
+import { todayInZone, DEFAULT_TIMEZONE } from '../../utils/datetime';
+import { allTimeLabel, compactMoney, revenueSeries, seriesPeriodLabel } from '../../utils/revenueSeries';
 
-const formatMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')} đ`;
-
-// Backend trả về [{ date, totalRevenue, totalTransactions }] theo thứ tự mới nhất trước
-const toChartData = (rows) =>
-  [...rows]
-    .slice(0, 7)
-    .reverse()
-    .map((row) => ({
-      date: row.date,
-      revenue: Number(row.totalRevenue || 0),
-      transactions: Number(row.totalTransactions || 0)
-    }));
-
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 // Khi request dạng blob bị lỗi, backend vẫn trả JSON -> phải đọc blob ra text mới lấy được message
 const readBlobError = async (err) => {
   const blob = err.response?.data;
@@ -53,6 +45,8 @@ const downloadBlob = (blob, fileName) => {
 export default function OverviewTab() {
   const { theme } = useTheme();
   const chartColors = getChartColors(theme);
+  const { activeTimezone } = useBranch() || {};
+  const today = todayInZone(activeTimezone || DEFAULT_TIMEZONE);
   const [revenueData, setRevenueData] = useState([]);
   const [topCourts, setTopCourts] = useState([]);
   const [topAccessories, setTopAccessories] = useState([]);
@@ -104,11 +98,12 @@ export default function OverviewTab() {
     }
   };
 
-  const chartData = toChartData(revenueData);
+  // Kế hoạch 80: đủ từng kỳ liên tiếp (kỳ 0 đồng là cột 0), vẽ cột thay cho đường cong trơn.
+  const chartData = revenueSeries(revenueData, period, today);
   const totalRevenue = revenueData.reduce((sum, row) => sum + Number(row.totalRevenue || 0), 0);
   const accessoriesRevenue = topAccessories.reduce((sum, row) => sum + Number(row.totalRevenue || 0), 0);
 
-  if (loading) return <div className="p-8 text-slate-900 dark:text-slate-100">Đang tải báo cáo...</div>;
+  if (loading) return <AdminPageSkeleton variant="report" label="Đang tải báo cáo…" header={false} />;
   if (error) return <div className="p-8 text-red-600 dark:text-red-400">Lỗi: {error}</div>;
 
   return (
@@ -119,14 +114,14 @@ export default function OverviewTab() {
           disabled={exporting !== null}
           className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-60"
         >
-          {exporting === 'Excel' ? '⏳ Đang xuất...' : '📊 Xuất Excel'}
+          {exporting === 'Excel' ? 'Đang xuất…' : 'Xuất Excel'}
         </button>
         <button
           onClick={() => exportFile('PDF')}
           disabled={exporting !== null}
           className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 disabled:opacity-60"
         >
-          {exporting === 'PDF' ? '⏳ Đang xuất...' : '📄 Xuất PDF'}
+          {exporting === 'PDF' ? 'Đang xuất…' : 'Xuất PDF'}
         </button>
       </div>
 
@@ -134,25 +129,30 @@ export default function OverviewTab() {
         <StatBox
           label="Tổng doanh thu"
           value={formatMoney(totalRevenue)}
-          subtext={`Hôm nay: ${formatMoney(summary?.todayRevenue)}`}
+          subtext={`${period === 'daily' ? allTimeLabel(revenueData) : 'Từ trước tới nay'} · hôm nay ${formatMoney(summary?.todayRevenue)}`}
           highlight
         />
         <StatBox
-          label="Tỷ lệ lấp đầy sân"
-          value={`${Number(summary?.occupancyRate || 0)}%`}
-          subtext={`${Number(summary?.activeCourts || 0)}/${Number(summary?.operatingCourts ?? summary?.totalCourts ?? 0)} sân đang khai thác`}
+          label="Sân đang tính giờ (lúc này)"
+          value={`${Number(summary?.activeCourts || 0)}/${Number(summary?.operatingCourts ?? summary?.totalCourts ?? 0)}`}
+          subtext={`${Number(summary?.occupancyRate || 0)}% sân đang khai thác · chưa gồm sân dùng cho giải/giao lưu`}
           highlight
         />
         <StatBox
           label="Doanh thu phụ kiện / dịch vụ"
           value={formatMoney(accessoriesRevenue)}
-          subtext={topAccessories[0]?.extra?.name ? `Bán chạy nhất: ${topAccessories[0].extra.name}` : 'Chưa có dữ liệu'}
+          subtext={topAccessories[0]?.extra?.name ? `Từ trước tới nay · bán chạy nhất: ${topAccessories[0].extra.name}` : 'Chưa có dữ liệu'}
         />
       </div>
 
       <div className="rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/90 p-6 shadow-xl shadow-slate-200/40 dark:shadow-slate-950/20">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Biểu đồ doanh thu 7 kỳ gần nhất</h3>
+          <div>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Doanh thu {period === 'daily' ? 'theo ngày' : period === 'monthly' ? 'theo tháng' : 'theo quý'}</h3>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              {seriesPeriodLabel(chartData, period)} · tổng {formatMoney(chartData.reduce((sum, p) => sum + p.revenue, 0))}
+            </p>
+          </div>
           <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-2">
             <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Kỳ</span>
             <select value={period} onChange={(e) => setPeriod(e.target.value)} className="bg-transparent text-sm text-slate-900 dark:text-slate-200 outline-none cursor-pointer">
@@ -163,28 +163,23 @@ export default function OverviewTab() {
           </div>
         </div>
         <div className="h-80 w-full">
-          {chartData.length === 0 ? (
+          {chartData.every((p) => p.revenue === 0) ? (
             <div className="flex h-full items-center justify-center text-sm text-slate-500">
-              Chưa có dữ liệu doanh thu để hiển thị.
+              Chưa có doanh thu trong các kỳ này.
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData}>
-                <defs>
-                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={chartColors.area} stopOpacity={0.4} />
-                    <stop offset="95%" stopColor={chartColors.area} stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} opacity={0.5} />
-                <XAxis dataKey="date" stroke={chartColors.axisTick} />
-                <YAxis stroke={chartColors.axisTick} tickFormatter={(v) => (v >= 1000000 ? `${v / 1000000}M` : `${v / 1000}K`)} />
+              <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} opacity={0.5} vertical={false} />
+                <XAxis dataKey="label" stroke={chartColors.axisTick} tickLine={false} />
+                <YAxis width={56} stroke={chartColors.axisTick} tickFormatter={compactMoney} allowDecimals={false} />
                 <Tooltip
-                  formatter={(v) => [formatMoney(v), 'Doanh thu']}
+                  cursor={{ fill: chartColors.grid, opacity: 0.4 }}
+                  formatter={(v, name, item) => [`${formatMoney(v)} · ${item?.payload?.transactions || 0} giao dịch`, 'Doanh thu']}
                   contentStyle={{ backgroundColor: chartColors.tooltipBg, borderColor: chartColors.tooltipBorder, borderRadius: '12px', color: chartColors.tooltipText }}
                 />
-                <Area type="monotone" dataKey="revenue" stroke={chartColors.area} strokeWidth={3} fillOpacity={1} fill="url(#colorRevenue)" />
-              </AreaChart>
+                <Bar dataKey="revenue" fill={chartColors.area} radius={[6, 6, 0, 0]} maxBarSize={56} />
+              </BarChart>
             </ResponsiveContainer>
           )}
         </div>

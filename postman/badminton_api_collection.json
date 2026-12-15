@@ -5727,7 +5727,7 @@
           ]
         },
         {
-          "name": "Xoá nhân viên",
+          "name": "Cho nhân viên nghỉ việc (xoá mềm)",
           "request": {
             "method": "DELETE",
             "header": [
@@ -5746,7 +5746,99 @@
                 "{{tmpEmployeeId}}"
               ]
             },
-            "description": ""
+            "description": "Xoá mềm: chỉ ghi `deleted_at` cho hồ sơ nhân viên và tài khoản (paranoid), lịch sử giữ nguyên. Tài khoản không đăng nhập được nữa và mọi phiên thiết bị bị xoá. Khôi phục qua `POST /employees/:id/restore`."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Request nay tac dong len DU LIEU CO SAN (xoa/sua ban ghi seed, checkout, doi cau hinh)",
+                  "// hoac lam hong phien chay (vd: logout huy token). Chi bat khi that su muon:",
+                  "// newman run ... --env-var runDestructive=true",
+                  "if (String(pm.variables.get('runDestructive')) !== 'true') {",
+                  "  console.log('SKIP (runDestructive=false): ' + pm.info.requestName);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test(pm.info.requestName + ' -> success:true', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Danh sách nhân viên đã nghỉ",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Branch-Id",
+                "value": "{{branchId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employees/retired?page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "retired"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Nhân viên đã cho nghỉ việc (xoá mềm), mới nghỉ trước. Cùng phạm vi chi nhánh như `GET /employees`; mỗi dòng có `deletedAt`. Chỉ admin / branch_manager."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test(pm.info.requestName + ' -> success:true', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cho nhân viên đi làm lại",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Branch-Id",
+                "value": "{{branchId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employees/{{tmpEmployeeId}}/restore",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employees",
+                "{{tmpEmployeeId}}",
+                "restore"
+              ]
+            },
+            "description": "Gỡ `deleted_at` của hồ sơ nhân viên và tài khoản; mật khẩu giữ như cũ, phiên cũ không dùng lại được (`token_version` tăng). Cùng luật quyền với cho nghỉ việc: branch_manager chỉ khôi phục được `employee` trong chi nhánh mình. Id không phải nhân viên đã nghỉ → 404. Ghi nhật ký `employee.restored`."
           },
           "event": [
             {
@@ -8427,6 +8519,85 @@
                   "  console.log('SKIP (runCompetitionFees!=true): ' + pm.info.requestName);",
                   "  pm.execution.skipRequest();",
                   "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "29 · Assistant (trợ lý ảo — kế hoạch 77)",
+      "description": "Cổng nối tới assistant-service. Trợ lý CHỈ ĐỌC: service gọi lại API app chính bằng chính token của người đang chat, nên mọi luật vai trò / chi nhánh vẫn do app chính quyết. Tắt (chưa đặt ASSISTANT_SERVICE_URL + ASSISTANT_SHARED_SECRET) → /chat trả 503 ASSISTANT_DISABLED; service chết / chậm → 503 / 504 ASSISTANT_UNAVAILABLE; phần còn lại của app không bị ảnh hưởng.",
+      "item": [
+        {
+          "name": "Trạng thái trợ lý",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/assistant/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assistant",
+                "status"
+              ]
+            },
+            "description": "Công khai, không gọi service. `enabled` = đã cấu hình; `available` = ngắt mạch đang đóng. Giao diện dùng để quyết định có hiện nút trợ lý."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200', function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test(pm.info.requestName + ' -> có envelope', function () { pm.expect(pm.response.json()).to.have.property('success'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hỏi trợ lý vận hành",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Branch-Id",
+                "value": "{{branchId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Hôm nay chi nhánh có bao nhiêu lịch đặt?\",\n  \"history\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/assistant/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assistant",
+                "chat"
+              ]
+            },
+            "description": "Nhân viên (admin / branch_manager / employee): trợ lý vận hành. Khách đã đăng nhập: trợ lý thi đấu (đợt 2, không gửi X-Branch-Id — khách gửi thì 403). Vai trò khác 403 ASSISTANT_FORBIDDEN. Body: `message` (1–1.000 ký tự) + `history` (tuỳ chọn, các lượt trước `{ role: user|assistant, text }`). Trả `{ reply, sources: [{ path, label }], toolsUsed }`. Giới hạn: 20 tin / 10 phút / tài khoản (429 ASSISTANT_RATE_LIMITED), trần ngày của người dùng (429 ASSISTANT_USER_LIMIT) và của cả trợ lý (429 ASSISTANT_BUDGET), nhà cung cấp AI hết lượt (429 ASSISTANT_QUOTA). Tắt → 503 ASSISTANT_DISABLED."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(pm.info.requestName + ' -> 200/429/503', function () { pm.expect(pm.response.code).to.be.oneOf([200, 429, 503]); });",
+                  "pm.test(pm.info.requestName + ' -> có envelope', function () { pm.expect(pm.response.json()).to.have.property('success'); });"
                 ]
               }
             }

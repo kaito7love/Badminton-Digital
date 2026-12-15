@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Table, Badge } from '../../components/UIComponents';
 import { reportService } from '../../services/apiServices';
 
+import { SkeletonRegion, SkeletonTable } from '../../components/skeleton/Skeleton';
 export default function InventoryReconciliationTab() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -55,7 +56,7 @@ export default function InventoryReconciliationTab() {
       )}
 
       {loading ? (
-        <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải...</div>
+        <SkeletonRegion label="Đang tải đối chiếu kho…"><SkeletonTable rows={6} cols={6} /></SkeletonRegion>
       ) : error ? (
         <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>
       ) : items.length === 0 ? (

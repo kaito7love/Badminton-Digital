@@ -99,13 +99,26 @@ export default function BookingPage() {
   // Sơ đồ của chi nhánh ĐANG HIỆN trong lưới (không phải giá trị vừa chọn dở).
   const layout = useBranchLayout(day?.branch?.id);
 
-  // Danh sách chi nhánh cho bộ chọn, tải một lần.
-  useEffect(() => {
+  // Danh sách chi nhánh cho bộ chọn. Lỗi thì không kẹt "Đang tải…" mãi (kế hoạch 80): báo lỗi + nút "Thử lại",
+  // và tự thử lại khi lưới giờ tải được (mạng đã có lại).
+  const [branchesFailed, setBranchesFailed] = useState(false);
+  const loadBranches = useCallback(() => {
+    setBranchesFailed(false);
     publicService
       .getBranches()
       .then((res) => setBranches(res.data?.data || []))
-      .catch(() => {});
+      .catch(() => setBranchesFailed(true));
   }, []);
+  useEffect(() => {
+    loadBranches();
+  }, [loadBranches]);
+  // Một lần cho mỗi lần lưới mới về (không lặp vô hạn nếu riêng /public/branches vẫn hỏng).
+  const retriedForDay = useRef(null);
+  useEffect(() => {
+    if (!branchesFailed || !day || retriedForDay.current === day) return;
+    retriedForDay.current = day;
+    loadBranches();
+  }, [branchesFailed, day, loadBranches]);
 
   // Lần đầu chưa chọn chi nhánh thì server chọn hộ: đồng bộ ngược để bộ chọn hiện
   // đúng. CHỈ khi chưa có chi nhánh: khi khách vừa đổi chi nhánh, `day` còn là của
@@ -311,7 +324,6 @@ export default function BookingPage() {
   return (
     <CustomerLayout
       clearBottomBar
-      eyebrow="Đặt sân"
       title={
         <>
           ĐẶT <span className="text-gradient-nike">SÂN</span>
@@ -331,9 +343,11 @@ export default function BookingPage() {
       }
     >
       <div className="pb-40 lg:pb-0">
-        <div className="grid gap-4">
-          <label className="grid w-full gap-2 sm:w-64">
-            <span className="font-kinetic text-[10px] font-black uppercase tracking-widest text-slate-600 dark:text-slate-400">
+        {/* Kế hoạch 79: từ lg ô chi nhánh và dải ngày chung một hàng, để màn đầu 1366×768 thấy đủ lưới. */}
+        <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
+          <div className="grid w-full gap-2 sm:w-64">
+          <label className="grid w-full gap-2">
+            <span className="font-kinetic text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-400">
               Chi nhánh
             </span>
             <select
@@ -343,27 +357,58 @@ export default function BookingPage() {
               disabled={branches.length === 0}
               className="booking-input"
             >
-              {branches.length === 0 && <option value={branchId}>{day?.branch?.name || 'Đang tải…'}</option>}
+              {branches.length === 0 && (
+                <option value={branchId}>{day?.branch?.name || (branchesFailed ? 'Không tải được chi nhánh' : 'Đang tải…')}</option>
+              )}
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
                 </option>
               ))}
             </select>
+            {/* Tên chi nhánh đã nằm trong ô chọn; dưới ô chỉ ghi thêm địa chỉ (trước đây lặp cả tên). */}
+            {shownBranch?.address && (
+              <span className="text-xs text-slate-600 dark:text-slate-400">
+                <span aria-hidden="true">📍 </span>
+                {shownBranch.address}
+              </span>
+            )}
           </label>
-          {shownBranch && (
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              <span aria-hidden="true">📍 </span>
-              Đang xem: <strong className="font-bold text-emerald-700 dark:text-emerald-300">{shownBranch.name}</strong>
-              {shownBranch.address ? ` — ${shownBranch.address}` : ''}
+          {branchesFailed && branches.length === 0 && (
+            <p role="alert" className="flex flex-wrap items-center gap-2 text-xs text-rose-700 dark:text-rose-300">
+              Không tải được danh sách chi nhánh.
+              <button
+                type="button"
+                onClick={loadBranches}
+                className="min-h-[44px] rounded-lg px-2 font-bold text-emerald-700 underline underline-offset-2 dark:text-emerald-400"
+              >
+                Thử lại
+              </button>
             </p>
           )}
+          </div>
           <DayStrip days={days} value={date} onChange={changeDate} />
         </div>
 
-        <div className="mt-6 mb-3">
+        {/* Chú thích + hướng dẫn chung một hàng, nằm TRƯỚC lưới (trước đây hướng dẫn ở sau, khách đọc khi đã bấm xong). */}
+        <div className="mt-5 mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <Legend />
+          {(status === 'ok' || status === 'full') && (
+            <p
+              role="status"
+              className={`mx-1 min-h-[1.5rem] text-sm font-semibold ${
+                notice?.tone === 'warn' ? 'text-amber-800 dark:text-amber-300' : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              {hint}
+            </p>
+          )}
         </div>
+
+        {/* Từ lg thanh tóm tắt nằm trên lưới và không dính đáy: dính đáy thì đè lên chính ô khách vừa chọn (báo cáo 78 P0-3). */}
+        {!compact && (status === 'ok' || status === 'full') && (
+          <SummaryBar summary={summary} date={date} role={mode} portal={false} onBook={() => setDialogOpen(true)} />
+        )}
 
         <section ref={gridRef} className="nike-card-static scroll-mt-24 p-4 sm:p-5 lg:scroll-mt-28" aria-label="Lịch sân theo giờ">
           {loading && <LoadingBoard />}
@@ -399,17 +444,6 @@ export default function BookingPage() {
           )}
         </section>
 
-        {(status === 'ok' || status === 'full') && (
-          <p
-            role="status"
-            className={`mx-1 mt-3 min-h-[1.5rem] text-sm font-semibold ${
-              notice?.tone === 'warn' ? 'text-amber-800 dark:text-amber-300' : 'text-slate-600 dark:text-slate-400'
-            }`}
-          >
-            {hint}
-          </p>
-        )}
-
         {showPlan && (
           <section className="mt-8" aria-labelledby="dat-san-plan-title">
             <h2
@@ -426,8 +460,8 @@ export default function BookingPage() {
           </section>
         )}
 
-        {(status === 'ok' || status === 'full') && (
-          <SummaryBar summary={summary} date={date} role={mode} portal={compact} onBook={() => setDialogOpen(true)} />
+        {compact && (status === 'ok' || status === 'full') && (
+          <SummaryBar summary={summary} date={date} role={mode} portal onBook={() => setDialogOpen(true)} />
         )}
       </div>
 

@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Badge } from '../../components/UIComponents';
+import { Modal, Badge, BUTTON_CLASS } from '../../components/UIComponents';
 import { voucherService } from '../../services/apiServices';
 import { formatDate } from '../../utils/datetime';
 import { useBranch } from '../../contexts/BranchContext';
 import { toast } from '../../utils/toast';
 import { confirmDialog } from '../../utils/confirmDialog';
 
-const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + 'đ';
 
+import { formatMoney } from '../../utils/displayLabels';
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 const emptyForm = () => ({
   code: '',
   discountType: 'percent',
@@ -109,7 +110,7 @@ export default function VoucherTab() {
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải mã giảm giá...</div>;
+  if (loading) return <AdminPageSkeleton variant="table" label="Đang tải mã giảm giá…" header={false} />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>;
 
   return (
@@ -120,7 +121,7 @@ export default function VoucherTab() {
         </p>
         <button
           onClick={openCreateModal}
-          className="shrink-0 whitespace-nowrap rounded-3xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+          className={BUTTON_CLASS.primary}
         >
           + Thêm mã giảm giá
         </button>
@@ -226,7 +227,7 @@ export default function VoucherTab() {
             </div>
           </div>
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-            <button type="button" onClick={() => setIsModalOpen(false)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Hủy</button>
+            <button type="button" onClick={() => setIsModalOpen(false)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Huỷ</button>
             <button type="submit" disabled={saving} className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50">
               {saving ? 'Đang tạo...' : 'Tạo mã'}
             </button>

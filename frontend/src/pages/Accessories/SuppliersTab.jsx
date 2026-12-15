@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Table, Pagination } from '../../components/UIComponents';
+import { Modal, Table, Pagination, BUTTON_CLASS } from '../../components/UIComponents';
 import { supplierService } from '../../services/apiServices';
 import { toast } from '../../utils/toast';
 import { confirmDialog } from '../../utils/confirmDialog';
 
+import { TrashIcon } from '../../components/icons';
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 const emptyForm = { name: '', phone: '', email: '', address: '', taxCode: '', note: '' };
 
 export default function SuppliersTab() {
@@ -71,16 +73,16 @@ export default function SuppliersTab() {
   };
 
   const handleDelete = async (id, name) => {
-    if (!(await confirmDialog({ title: 'Xoá nhà cung cấp', message: `Bạn có chắc muốn xóa nhà cung cấp "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
+    if (!(await confirmDialog({ title: 'Xoá nhà cung cấp', message: `Bạn có chắc muốn xoá nhà cung cấp "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
     try {
       await supplierService.deleteSupplier(id);
       fetchSuppliers();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Lỗi xóa nhà cung cấp');
+      toast.error(err.response?.data?.message || 'Lỗi xoá nhà cung cấp');
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải danh sách nhà cung cấp...</div>;
+  if (loading) return <AdminPageSkeleton variant="table" label="Đang tải danh sách nhà cung cấp…" header={false} />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>;
 
   return (
@@ -89,7 +91,7 @@ export default function SuppliersTab() {
         <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl">Danh sách nhà cung cấp dùng chung cho mọi chi nhánh khi tạo phiếu nhập kho.</p>
         <button
           onClick={handleOpenAddModal}
-          className="rounded-3xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+          className={BUTTON_CLASS.primary}
         >
           + Thêm nhà cung cấp
         </button>
@@ -106,8 +108,8 @@ export default function SuppliersTab() {
               <td className="px-6 py-4">{s.email || '—'}</td>
               <td className="px-6 py-4">{s.taxCode || '—'}</td>
               <td className="px-6 py-4 text-right space-x-2 whitespace-nowrap">
-                <button onClick={() => handleOpenEditModal(s)} className="rounded-lg border border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300 dark:hover:bg-slate-700 px-3 py-1.5 text-xs font-medium">✏️ Sửa</button>
-                <button onClick={() => handleDelete(s.id, s.name)} className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-500/20">🗑️</button>
+                <button onClick={() => handleOpenEditModal(s)} className="rounded-lg border border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300 dark:hover:bg-slate-700 px-3 py-1.5 text-xs font-medium">Sửa</button>
+                <button onClick={() => handleDelete(s.id, s.name)} className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-500/20" aria-label={`Xoá nhà cung cấp ${s.name}`}><TrashIcon className="h-4 w-4" /></button>
               </td>
             </tr>
           ))}
@@ -145,7 +147,7 @@ export default function SuppliersTab() {
             <textarea value={formData.note} onChange={(e) => setFormData({ ...formData, note: e.target.value })} rows={2} className="w-full rounded-xl border border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none" />
           </div>
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-            <button type="button" onClick={() => setIsModalOpen(false)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Hủy</button>
+            <button type="button" onClick={() => setIsModalOpen(false)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Huỷ</button>
             <button type="submit" className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">{editingSupplier ? 'Lưu thay đổi' : 'Tạo nhà cung cấp'}</button>
           </div>
         </form>

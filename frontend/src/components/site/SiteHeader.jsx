@@ -4,8 +4,10 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useCompetition } from '../../features/competition/context/CompetitionContext';
+import { showCompetitionMenu } from '../../features/competition/lib/featureStatus';
 import SiteHeaderView from './SiteHeaderView';
 import ScrollToTop from './ScrollToTop';
+import AssistantLauncher from '../../features/assistant/components/AssistantLauncher';
 import { buildSiteNav } from './siteNav';
 import useNotifications from './useNotifications';
 import { scheduleCustomerPrefetch } from '../../routes/customerPrefetch';
@@ -21,7 +23,8 @@ export default function SiteHeader({ tone = 'auto', overlay = false }) {
   const { user, logout } = useAuth();
   const { totalQuantity } = useCart();
   const themeCtx = useTheme();
-  const { enabled: competitionOn } = useCompetition();
+  // Không kết nối được tới máy chủ thì vẫn hiện mục Thi đấu (kế hoạch 80): bấm vào thấy lỗi + "Thử lại", không biến mất.
+  const competitionOn = showCompetitionMenu(useCompetition());
   const nav = useMemo(() => buildSiteNav({ user, competitionOn }), [user, competitionOn]);
   // Chuông thông báo chỉ dành cho khách đã đăng nhập (kế hoạch 43); nhân viên có kênh riêng.
   const isCustomer = (typeof user?.role === 'string' ? user.role : user?.role?.name) === 'customer';
@@ -75,6 +78,11 @@ export default function SiteHeader({ tone = 'auto', overlay = false }) {
       notifications={notifications}
     />
     <ScrollToTop tone={tone} />
+    {/* Trợ lý thi đấu cho khách đã đăng nhập (kế hoạch 77, đợt 2). Ẩn khi dịch vụ thi đấu tắt, và ở /dat-san — trang đó có thanh
+        tóm tắt cố định ở đáy màn hình trên điện thoại, nút nổi sẽ đè lên nút Đặt sân. */}
+    {isCustomer && competitionOn && !location.pathname.startsWith('/dat-san') && (
+      <AssistantLauncher user={user} role="customer" variant="customer" />
+    )}
     </>
   );
 }

@@ -157,7 +157,7 @@ export default function MyTournamentsPage() {
 
   return (
     <CustomerShell title="Giải của tôi" subtitle="Giải và buổi giao lưu bạn đã đăng ký: lịch trận, sân, kết quả.">
-      {loading && !data && <Spinner label="Đang tải…" />}
+      {loading && !data && <Spinner label="Đang tải giải của bạn…" variant="cards" />}
       {error && !data && <Notice error={error} onRetry={() => reload()} />}
       {data && !hasNotices && items.length === 0 && data.sessions.length === 0 && (
         <EmptyState title="Bạn chưa đăng ký giải nào">
