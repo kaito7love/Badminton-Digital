@@ -21,3 +21,10 @@ build/
 .claude/settings.local.json
 .claude/worktrees/
 backend/backups/
+
+# Ảnh chụp màn hình của báo cáo (docs/**/NN-anh/) chỉ giữ trên máy, không đưa lên GitHub (chủ dự án, 2026-12-15).
+docs/**/*-anh/*.png
+docs/**/*-anh/*.jpg
+docs/**/*-anh/*.jpeg
+docs/**/*-anh/*.gif
+docs/**/*-anh/*.webp
