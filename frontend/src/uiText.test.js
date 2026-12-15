@@ -24,6 +24,8 @@ describe('không dùng emoji làm icon trong nút (kế hoạch 80)', () => {
     for (const f of jsx) {
       const s = stripComments(fs.readFileSync(f, 'utf8'));
       for (const m of s.matchAll(/<button\b[\s\S]*?<\/button>/g)) if (EMO.test(m[0])) hits.push(`${rel(f)}: ${m[0].replace(/\s+/g, ' ').slice(0, 80)}`);
+      // Emoji lấy từ dữ liệu rồi in ra chữ trong nút (vd `{lookFor(x).icon}`): quét tĩnh không thấy ký tự, nên chặn cách in.
+      for (const m of s.matchAll(/<button\b[\s\S]*?<\/button>/g)) if (/\.icon\}/.test(m[0])) hits.push(`${rel(f)}: in .icon trong nút`);
     }
     expect(hits).toEqual([]);
   });

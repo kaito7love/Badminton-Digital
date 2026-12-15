@@ -5,7 +5,6 @@ import BranchPicker from './BranchPicker';
 import ProductCard from './ProductCard';
 import { publicService } from '../../services/apiServices';
 import { useCart } from '../../contexts/CartContext';
-import { lookFor } from '../../utils/shop';
 
 import { SkeletonRegion, SkeletonCardGrid } from '../../components/skeleton/Skeleton';
 /**
@@ -164,7 +163,7 @@ export default function ShopPage() {
               onClick={() => setCategoryId(category.id)}
               className={`kinetic-chip ${String(categoryId) === String(category.id) ? 'active' : ''}`}
             >
-              {lookFor(category.name).icon} {category.name}
+              {category.name}
             </button>
           ))}
           <button
