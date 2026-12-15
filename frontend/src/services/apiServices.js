@@ -195,6 +195,8 @@ export const employeeService = {
   createEmployee: (data) => apiClient.post('/employees', data),
   updateEmployee: (id, data) => apiClient.put(`/employees/${id}`, data),
   getActivityLogs: (id) => apiClient.get(`/employees/${id}/activity-logs`),
+  // "Cho nghỉ việc": backend xoá mềm (paranoid — chỉ ghi deleted_at), lịch sử và nhật ký vẫn giữ.
+  deleteEmployee: (id) => apiClient.delete(`/employees/${id}`),
 };
 
 // ─── Payments ────────────────────────────────────────────────────

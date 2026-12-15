@@ -85,14 +85,19 @@ describe('chính tả thống nhất: Huỷ, Hoá, Xoá (kế hoạch 80)', () =
   });
 });
 
-describe('không xoá khách hàng / nhân viên trên giao diện (chủ dự án, 2026-12-15)', () => {
-  test('không còn lời gọi xoá và không còn nút "Xoá" ở hai trang này', () => {
+describe('khách hàng không xoá được; nhân viên chỉ "cho nghỉ việc" (chủ dự án, 2026-12-15)', () => {
+  const buttonsOf = (rel) => [...stripComments(fs.readFileSync(path.join(SRC, rel), 'utf8')).matchAll(/<button\b[\s\S]*?<\/button>/g)]
+    .map((m) => m[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+
+  test('khách hàng: không có lời gọi xoá, không có nút "Xoá"', () => {
     const svc = fs.readFileSync(path.join(SRC, 'services/apiServices.js'), 'utf8');
-    expect(svc).not.toMatch(/deleteCustomer|deleteEmployee/);
-    for (const rel of ['pages/Customers/CustomersPage.jsx', 'pages/Employees/EmployeesPage.jsx']) {
-      const s = stripComments(fs.readFileSync(path.join(SRC, rel), 'utf8'));
-      const buttons = [...s.matchAll(/<button\b[\s\S]*?<\/button>/g)].map((m) => m[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
-      expect(buttons.filter((t) => /\bXoá\b/.test(t)), rel).toEqual([]);
-    }
+    expect(svc).not.toMatch(/deleteCustomer/);
+    expect(buttonsOf('pages/Customers/CustomersPage.jsx').filter((t) => /\bXoá\b/.test(t))).toEqual([]);
+  });
+
+  test('nhân viên: nút là "Cho nghỉ việc" (xoá mềm), không ghi "Xoá"', () => {
+    const b = buttonsOf('pages/Employees/EmployeesPage.jsx');
+    expect(b.some((t) => /Cho nghỉ việc/.test(t))).toBe(true);
+    expect(b.filter((t) => /\bXoá\b/.test(t))).toEqual([]);
   });
 });

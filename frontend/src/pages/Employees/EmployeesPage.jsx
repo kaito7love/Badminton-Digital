@@ -9,6 +9,7 @@ import { toast } from '../../utils/toast';
 import { employeeName } from './employeeName';
 
 import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
+import { confirmDialog } from '../../utils/confirmDialog';
 // Nhãn cho những tài khoản không phải nhân viên thường, để người xem hiểu vì
 // sao thẻ đó không có nút sửa/xoá.
 const ACCOUNT_ROLE_BADGES = {
@@ -108,7 +109,25 @@ export default function EmployeesPage() {
     }
   };
 
-  // Không có xoá nhân viên trên giao diện (chủ dự án, 2026-12-15): nhật ký hoạt động, hoá đơn, ca làm gắn với nhân viên.
+  // "Cho nghỉ việc" (chủ dự án, 2026-12-15): nhân viên nghỉ thì khoá tài khoản nhưng KHÔNG xoá khỏi DB — backend xoá mềm
+  // (Employee/User paranoid: chỉ ghi deleted_at), nên hoá đơn, nhật ký, ca làm cũ vẫn còn.
+  const handleRetire = async (id, name) => {
+    const ok = await confirmDialog({
+      title: 'Cho nhân viên nghỉ việc',
+      message: `"${name}" sẽ không đăng nhập được nữa và không còn trong danh sách nhân viên. Dữ liệu cũ (hoá đơn, nhật ký, ca làm) vẫn được giữ nguyên.`,
+      confirmText: 'Cho nghỉ việc',
+      cancelText: 'Giữ lại',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await employeeService.deleteEmployee(id);
+      toast.success(`Đã cho ${name} nghỉ việc.`);
+      fetchEmployees();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Không cho nghỉ việc được');
+    }
+  };
 
   if (loading) return <AdminPageSkeleton variant="table" label="Đang tải danh sách nhân viên…" action />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>;
@@ -137,6 +156,7 @@ export default function EmployeesPage() {
               const accountBadge = ACCOUNT_ROLE_BADGES[roleOf(emp.user)];
               const isSelf = currentUser?.id != null && currentUser.id === emp.user?.id;
               const canEdit = canManageStaff(currentUser, emp.user, 'update');
+              const canRetire = canManageStaff(currentUser, emp.user, 'delete');
 
               return (
                 <div
@@ -159,7 +179,7 @@ export default function EmployeesPage() {
                     {phone && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">📞 {phone}</p>}
                   </div>
 
-                  {canEdit ? (
+                  {canEdit || canRetire ? (
                     <div className="flex gap-2 pt-3 border-t border-slate-200 dark:border-slate-800/80 text-xs">
                       {canEdit && (
                         <button
@@ -170,12 +190,21 @@ export default function EmployeesPage() {
                           Sửa
                         </button>
                       )}
+                      {canRetire && (
+                        <button
+                          type="button"
+                          onClick={() => handleRetire(emp.id, name)}
+                          className="min-h-[44px] rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 transition"
+                        >
+                          Cho nghỉ việc
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <p className="pt-3 border-t border-slate-200 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400">
                       {isSelf
-                        ? 'Tài khoản của chính bạn chỉ admin mới sửa được.'
-                        : 'Chỉ admin mới sửa được tài khoản này.'}
+                        ? 'Tài khoản của chính bạn chỉ admin mới sửa hoặc cho nghỉ việc được.'
+                        : 'Chỉ admin mới sửa hoặc cho nghỉ việc tài khoản này.'}
                     </p>
                   )}
                 </div>
