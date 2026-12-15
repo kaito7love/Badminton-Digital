@@ -149,7 +149,7 @@ export default function CartPage() {
               disabled={selectedItems.length === 0}
               className="text-xs font-bold text-rose-600 dark:text-rose-400 transition hover:underline disabled:opacity-40"
             >
-              🗑 Xoá mục đã chọn
+              Xoá mục đã chọn
             </button>
           </div>
 
@@ -231,7 +231,7 @@ export default function CartPage() {
                 disabled={selectedItems.length === 0}
                 className="btn-nike-bolt text-xs disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Đặt hàng ⚡
+                Đặt hàng
               </button>
             </div>
           </div>

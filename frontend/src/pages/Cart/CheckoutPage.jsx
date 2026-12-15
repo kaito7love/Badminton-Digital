@@ -8,6 +8,7 @@ import { formatVnd, lookFor, variantLabel } from '../../utils/shop';
 import { CART_SELECTION_KEY } from './CartPage';
 import { isSafeGatewayUrl } from '../Orders/vnpayFlow';
 
+import { SkeletonRegion, SkeletonText } from '../../components/skeleton/Skeleton';
 /**
  * Bước xác nhận đơn: ai nhận, nhận ở đâu, trả bao nhiêu.
  *
@@ -219,7 +220,7 @@ export default function CheckoutPage() {
                 {branch.address && <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{branch.address}</p>}
               </div>
             ) : (
-              <p className="mt-4 text-sm text-slate-600 dark:text-slate-400">Đang tải thông tin chi nhánh...</p>
+              <SkeletonRegion label="Đang tải thông tin chi nhánh…" className="mt-4"><SkeletonText lines={3} /></SkeletonRegion>
             )}
             <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-500">
               Hàng được giữ ngay khi bạn đặt. Vui lòng tới lấy trong giờ mở cửa — nếu đổi ý, huỷ đơn trong mục
@@ -437,7 +438,7 @@ export default function CheckoutPage() {
             disabled={submitting}
             className="btn-nike-bolt mt-5 w-full justify-center text-xs disabled:opacity-60"
           >
-            {submitting ? 'Đang đặt hàng...' : 'Đặt hàng ⚡'}
+            {submitting ? 'Đang đặt hàng...' : 'Đặt hàng'}
           </button>
           <Link
             to="/cart"

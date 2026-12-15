@@ -122,15 +122,15 @@ export default function ActivityLogPage() {
           📋
         </div>
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Nhật Ký Hoạt Động</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Nhật ký hoạt động</h1>
           <p className="text-sm text-slate-500 dark:text-slate-500 font-medium">Ai đã làm gì, lúc nào, trong chi nhánh đang xem</p>
         </div>
       </div>
 
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-2.5">
-          <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Từ ngày</span>
+        <label className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-1.5">
+          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Từ ngày</span>
           <input
             type="date"
             name="from"
@@ -138,9 +138,9 @@ export default function ActivityLogPage() {
             onChange={handleFilter}
             className="bg-transparent text-sm text-slate-900 dark:text-slate-200 outline-none [color-scheme:light] dark:[color-scheme:dark]"
           />
-        </div>
-        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-2.5">
-          <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Đến ngày</span>
+        </label>
+        <label className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-1.5">
+          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Đến ngày</span>
           <input
             type="date"
             name="to"
@@ -148,9 +148,9 @@ export default function ActivityLogPage() {
             onChange={handleFilter}
             className="bg-transparent text-sm text-slate-900 dark:text-slate-200 outline-none [color-scheme:light] dark:[color-scheme:dark]"
           />
-        </div>
-        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-2.5">
-          <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Hành động</span>
+        </label>
+        <label className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-1.5">
+          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Hành động</span>
           <input
             type="text"
             name="action"
@@ -159,9 +159,9 @@ export default function ActivityLogPage() {
             placeholder="VD: invoice.voided"
             className="bg-transparent text-sm text-slate-900 dark:text-slate-200 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-600 w-36"
           />
-        </div>
-        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-2.5">
-          <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Đối tượng</span>
+        </label>
+        <label className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60 px-4 py-1.5">
+          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Đối tượng</span>
           <input
             type="text"
             name="targetType"
@@ -170,7 +170,7 @@ export default function ActivityLogPage() {
             placeholder="VD: invoice"
             className="bg-transparent text-sm text-slate-900 dark:text-slate-200 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-600 w-28"
           />
-        </div>
+        </label>
         {hasActiveFilters && (
           <button
             onClick={() => setFilters({ from: '', to: '', action: '', targetType: '', page: 1 })}

@@ -96,3 +96,21 @@ html.dark optgroup {
   .print-receipt .pr-foot { margin-top: 8px; text-align: center; }
   .print-receipt hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
 }
+
+/* Kế hoạch 80: liên kết "Bỏ qua tới nội dung" — ẩn ngoài màn hình, hiện ra khi được focus bằng phím Tab. */
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: -100px;
+  z-index: 100;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.75rem;
+  background: #10b981;
+  color: #020617;
+  font-weight: 700;
+  font-size: 0.875rem;
+  box-shadow: 0 10px 25px rgb(0 0 0 / 0.3);
+}
+.skip-link:focus {
+  top: 1rem;
+}

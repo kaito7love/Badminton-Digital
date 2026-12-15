@@ -2,22 +2,27 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useCompetition } from '../context/CompetitionContext';
+import { gateView } from '../lib/featureStatus';
+import { FeatureStatusView } from '../components/FeatureStatusGate';
 import { permissionsFor } from '../lib/permissions';
 import { Card, EmptyState, Notice, PageHeader } from '../components/ui';
 
+import { BanknoteIcon, BracketIcon, CheckCircleIcon, RacketIcon, ShuttlecockIcon } from '../../../components/icons';
 // Trang chủ khu vực Thi đấu của nhân viên: trạng thái dịch vụ + lối vào từng phần. Mỗi slice của plan 25 bật thêm một thẻ (`ready`).
 
 const AREAS = [
-  { key: 'tournaments', to: '/competition/tournaments', icon: '🏆', title: 'Giải đấu', text: 'Tạo giải, đăng ký, bốc thăm, vận hành ngày thi đấu, sơ đồ, chốt giải.', ready: true },
-  { key: 'sessions', to: '/competition/sessions', icon: '🏸', title: 'Giao lưu', text: 'Buổi giao lưu: điểm danh, xếp sân trống, bấm điểm, đóng buổi.', ready: true },
-  { key: 'players', to: '/competition/players', icon: '👥', title: 'Người chơi', text: 'Điểm trình, chấm trình, sổ điểm, hồ sơ thi đấu.', ready: true },
-  { key: 'fees', to: '/competition/fees', icon: '💳', title: 'Lệ phí online', text: 'Đối soát khoản khách đã trả qua VNPay mà chưa giữ được chỗ — hoàn tiền tại quầy.', ready: true },
-  { key: 'reviews', to: '/competition/reviews', icon: '📋', title: 'Hàng chờ duyệt', text: 'Bài chấm trình cần quản lý xác nhận.', ready: true, managerOnly: true }
+  { key: 'tournaments', to: '/competition/tournaments', icon: BracketIcon, title: 'Giải đấu', text: 'Tạo giải, đăng ký, bốc thăm, vận hành ngày thi đấu, sơ đồ, chốt giải.', ready: true },
+  { key: 'sessions', to: '/competition/sessions', icon: ShuttlecockIcon, title: 'Giao lưu', text: 'Buổi giao lưu: điểm danh, xếp sân trống, bấm điểm, đóng buổi.', ready: true },
+  { key: 'players', to: '/competition/players', icon: RacketIcon, title: 'Người chơi', text: 'Điểm trình, chấm trình, sổ điểm, hồ sơ thi đấu.', ready: true },
+  { key: 'fees', to: '/competition/fees', icon: BanknoteIcon, title: 'Lệ phí online', text: 'Đối soát khoản khách đã trả qua VNPay mà chưa giữ được chỗ — hoàn tiền tại quầy.', ready: true },
+  { key: 'reviews', to: '/competition/reviews', icon: CheckCircleIcon, title: 'Hàng chờ duyệt', text: 'Bài chấm trình cần quản lý xác nhận.', ready: true, managerOnly: true }
 ];
 
 export default function CompetitionHome() {
   const { user } = useAuth();
-  const { enabled, available, loading } = useCompetition();
+  const competition = useCompetition();
+  const { enabled, available, loading } = competition;
+  const view = gateView(competition);
   const perms = permissionsFor(user);
   const areas = AREAS.filter((a) => !a.managerOnly || perms.isManager);
 
@@ -25,7 +30,8 @@ export default function CompetitionHome() {
     <div className="mx-auto max-w-6xl p-4 sm:p-8">
       <PageHeader title="Thi đấu" subtitle="Giải đấu, giao lưu, điểm trình và xếp hạng của chuỗi sân." />
 
-      {!loading && !enabled && (
+      {view === 'unreachable' && <FeatureStatusView view="unreachable" onRetry={competition.refresh} />}
+      {view === 'disabled' && (
         <Notice kind="warn">
           Tính năng thi đấu chưa được bật trên hệ thống này (chưa cấu hình dịch vụ thi đấu). Liên hệ quản trị viên — các phần khác của app không bị ảnh hưởng.
         </Notice>
@@ -40,7 +46,7 @@ export default function CompetitionHome() {
             const body = (
               <Card className={area.ready ? 'h-full transition hover:border-emerald-500/50' : 'h-full opacity-60'}>
                 <div className="flex items-start gap-3">
-                  <span className="text-3xl" aria-hidden="true">{area.icon}</span>
+                  <area.icon className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
                   <div>
                     <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                       {area.title}
@@ -56,7 +62,7 @@ export default function CompetitionHome() {
         </div>
       )}
 
-      {!loading && !enabled && <div className="mt-5"><EmptyState title="Chưa có gì để hiển thị">Bật dịch vụ thi đấu rồi quay lại trang này.</EmptyState></div>}
+      {view === 'disabled' && <div className="mt-5"><EmptyState title="Chưa có gì để hiển thị">Bật dịch vụ thi đấu rồi quay lại trang này.</EmptyState></div>}
     </div>
   );
 }

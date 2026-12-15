@@ -7,6 +7,8 @@ import SiteHeader from '../../components/site/SiteHeader';
 import SiteFooter from '../../components/site/SiteFooter';
 import BookingCta, { lowestOffpeakPrice } from "./BookingCta";
 
+import { formatMoney as formatVnd } from '../../utils/displayLabels';
+import { Bone, SkeletonRegion } from '../../components/skeleton/Skeleton';
 // Chi nhánh khách đã chọn ở trang chủ — riêng biệt với "admin_selected_branch_id"
 // (BranchContext.jsx) vì đó là bộ chuyển chi nhánh của nhân viên, khác đối tượng.
 // Trang Đặt sân (/dat-san) dùng cùng khoá này: chọn chi nhánh ở đây rồi bấm Đặt sân là sang đúng chi nhánh đó.
@@ -15,7 +17,7 @@ const CUSTOMER_BRANCH_KEY = "customer_selected_branch_id";
 // Dùng khi chưa tải xong `/public/courts`. Trùng mặc định của backend (operating_hours).
 const FALLBACK_HOURS = { open: "05:00", close: "23:00" };
 
-const formatVnd = (value) => `${Number(value || 0).toLocaleString("vi-VN")}đ`;
+// Tiền một kiểu `60.000đ` dùng chung (kế hoạch 80).
 
 // Nội dung trang chủ (kế hoạch 79): chỉ nói điều hệ thống làm thật, mỗi thẻ một câu riêng.
 export const FACILITIES = [
@@ -184,6 +186,8 @@ export default function HomePage() {
       {/* Header chung (kế hoạch 28): trong suốt đè lên ảnh, thành kính mờ khi cuộn; Trang chủ luôn tối nên tone="dark". */}
       <SiteHeader tone="dark" overlay />
 
+      <main id="noi-dung" tabIndex={-1} className="outline-none">
+
       {/* HERO SECTION (~100vh) */}
       <section className="relative min-h-screen pt-36 pb-24 flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0 opacity-40">
@@ -349,7 +353,13 @@ export default function HomePage() {
               ))}
             </div>
           ) : (
-            <p className="text-center text-slate-400">{catalogError || "Đang tải danh sách sân…"}</p>
+            catalogError ? (
+              <p className="text-center text-slate-400">{catalogError}</p>
+            ) : (
+              <SkeletonRegion label="Đang tải danh sách sân…" className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                {[0, 1, 2].map((i) => <Bone key={i} tone="dark" className="h-96 rounded-[28px]" />)}
+              </SkeletonRegion>
+            )
           )}
         </div>
       </section>
@@ -460,6 +470,8 @@ export default function HomePage() {
       </section>
 
       {/* Chân trang chung (kế hoạch 31); Trang chủ luôn tối nên tone="dark". */}
+      </main>
+
       <SiteFooter tone="dark" />
     </div>
   );

@@ -66,7 +66,7 @@ export default function BranchPicker({ selectedBranchId, onSelect }) {
             onClick={() => handleSelect(branch)}
             className={`kinetic-chip ${branch.id === selectedBranchId ? 'active' : ''}`}
           >
-            🏬 {branch.name}
+            {branch.name}
           </button>
         ))}
       </div>

@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { usePageTitle } from '../../../../routes/DocumentTitle';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../../contexts/AuthContext';
 import PublicShell from '../../components/PublicShell';
@@ -41,6 +42,7 @@ export default function PublicTournamentPage() {
   const closeDialog = () => { clearError(); setDialog(null); };
 
   const t = data ? data.t : null;
+  usePageTitle(t?.name);
   const tabs = useMemo(() => (t ? tournamentTabs(t) : []), [t]);
   const active = tabs.find(([key]) => key === params.get('tab')) ? params.get('tab') : tabs.length ? tabs[0][0] : 'dangky';
   const pickTab = (key) => {

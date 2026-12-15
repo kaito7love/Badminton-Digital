@@ -9,6 +9,7 @@ import { NOTIFICATIONS_COUNT_EVENT } from '../../components/site/notificationVie
 import { BOOKING_STATUS } from '../../utils/displayLabels';
 import { confirmDialog } from '../../utils/confirmDialog';
 
+import { SkeletonRegion, SkeletonList } from '../../components/skeleton/Skeleton';
 // Trang của khách hàng, cố tình KHÔNG dùng SidebarLayout: khách không có việc gì
 // với thanh điều hướng quản trị, và nhìn thấy "Quản Lý Sân", "Nhân Viên" chỉ tổ
 // dẫn họ bấm vào rồi lãnh 403.
@@ -113,7 +114,7 @@ export default function MyBookingsPage() {
               disabled={busyId === b.id}
               className="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline disabled:opacity-50"
             >
-              {busyId === b.id ? 'Đang huỷ...' : '❌ Huỷ lịch này'}
+              {busyId === b.id ? 'Đang huỷ...' : 'Huỷ lịch này'}
             </button>
           </div>
         )}
@@ -142,7 +143,7 @@ export default function MyBookingsPage() {
       }
     >
       {loading ? (
-        <p className="py-16 text-center text-slate-600 dark:text-slate-400">⏳ Đang tải lịch đặt...</p>
+        <SkeletonRegion label="Đang tải lịch đặt…"><SkeletonList rows={4} /></SkeletonRegion>
       ) : error ? (
         <p className="py-16 text-center font-bold text-rose-600 dark:text-rose-400">{error}</p>
       ) : bookings.length === 0 ? (

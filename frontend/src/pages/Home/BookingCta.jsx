@@ -1,7 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
 
-const formatVnd = (value) => `${Number(value || 0).toLocaleString("vi-VN")}đ`;
+import { formatMoney as formatVnd } from '../../utils/displayLabels';
+// Tiền một kiểu `60.000đ` dùng chung (kế hoạch 80).
 
 /**
  * Giá một giờ thấp nhất trong các sân đang nhận đặt (giờ thường), hoặc null khi

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Pagination } from '../../components/UIComponents';
+import { Modal, Pagination, BUTTON_CLASS } from '../../components/UIComponents';
 import { customerService } from '../../services/apiServices';
 import { formatDate } from '../../utils/datetime';
 import { PASSWORD_MIN_LENGTH, PASSWORD_HINT } from '../../utils/passwordRules';
@@ -9,6 +9,7 @@ import { toast } from '../../utils/toast';
 import { formatMoney, loyaltyTierLabel } from '../../utils/displayLabels';
 import { confirmDialog } from '../../utils/confirmDialog';
 
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 // Tiền và hạng lấy từ bộ nhãn dùng chung (kế hoạch 79): trước đây `₫0`, `₫60K`, `NORMAL`.
 
 export default function CustomersPage() {
@@ -119,17 +120,10 @@ export default function CustomersPage() {
     }
   };
 
-  const handleDelete = async (id, name) => {
-    if (!(await confirmDialog({ title: 'Xoá khách hàng', message: `Bạn có chắc muốn xóa khách hàng "${name}"?`, confirmText: 'Xoá', danger: true }))) return;
-    try {
-      await customerService.deleteCustomer(id);
-      fetchCustomers(search, page);
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Lỗi xóa khách hàng');
-    }
-  };
+  // Không có xoá khách hàng trên giao diện (chủ dự án, 2026-12-15): lịch sử chơi, hoá đơn và tài khoản gắn với khách;
+  // khách trùng thì gộp hồ sơ, không xoá.
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải danh sách khách hàng...</div>;
+  if (loading) return <AdminPageSkeleton variant="table" label="Đang tải danh sách khách hàng…" action />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>;
 
   return (
@@ -137,8 +131,7 @@ export default function CustomersPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-sm uppercase tracking-[0.24em] text-emerald-600 dark:text-emerald-400 font-medium">Customers</p>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Danh sách khách hàng</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Danh sách khách hàng</h1>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">Tra cứu nhanh khách hàng, cập nhật SĐT, thông tin cá nhân và lịch sử tiêu dùng.</p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -154,12 +147,12 @@ export default function CustomersPage() {
               type="submit"
               className="shrink-0 whitespace-nowrap rounded-3xl border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 px-4 py-2.5 text-sm font-semibold transition"
             >
-              🔍 Tìm
+              Tìm
             </button>
           </form>
           <button
             onClick={handleOpenAddModal}
-            className="shrink-0 whitespace-nowrap rounded-3xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+            className={BUTTON_CLASS.primary}
           >
             + Thêm khách hàng
           </button>
@@ -210,24 +203,20 @@ export default function CustomersPage() {
                     <td className="px-6 py-4 text-right space-x-2">
                       {customer.pendingAccount && (
                         <button
+                          type="button"
                           onClick={() => handleMerge(customer)}
-                          className="text-sky-600 dark:text-sky-400 hover:underline text-xs font-medium"
+                          className="inline-flex min-h-[44px] items-center px-2 text-sky-700 dark:text-sky-400 hover:underline text-xs font-semibold"
                         >
-                          🔗 Gộp vào tài khoản
+                          Gộp vào tài khoản
                         </button>
                       )}
                       <CustomerRatingButton customer={customer} />
                       <button
+                        type="button"
                         onClick={() => handleOpenEditModal(customer)}
-                        className="text-emerald-600 dark:text-emerald-400 hover:underline text-xs font-medium"
+                        className="inline-flex min-h-[44px] items-center px-2 text-emerald-700 dark:text-emerald-400 hover:underline text-xs font-semibold"
                       >
-                        ✏️ Sửa
-                      </button>
-                      <button
-                        onClick={() => handleDelete(customer.id, name)}
-                        className="text-rose-600 dark:text-rose-400 hover:underline text-xs font-medium"
-                      >
-                        🗑️ Xóa
+                        Sửa
                       </button>
                     </td>
                   </tr>
@@ -309,7 +298,7 @@ export default function CustomersPage() {
               onClick={() => setIsModalOpen(false)}
               className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm"
             >
-              Hủy
+              Huỷ
             </button>
             <button
               type="submit"

@@ -1,5 +1,6 @@
 import { roleOf, isStaff, homePathForRole } from '../../utils/roles';
 
+import { initials } from '../../utils/initials';
 /**
  * Cấu hình điều hướng của header chung (kế hoạch 28, hướng b): các mục chính, mục con, menu tài khoản, thanh tab dưới
  * trên điện thoại và cách tìm mục đang đứng theo địa chỉ.
@@ -101,13 +102,7 @@ const compChildren = [
 
 const forAudience = (children, isCustomer) => children.filter((c) => !c.audience || (c.audience === 'customer' && isCustomer));
 
-const initialsOf = (name) => {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '?';
-  const first = parts[0][0];
-  const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
-  return `${first}${last}`.toUpperCase();
-};
+// Chữ viết tắt tên: utils/initials.js, dùng chung với trang tài khoản (kế hoạch 80).
 
 /** Menu của nút tên: khách hàng và nhân viên khác nhau; `action: 'logout'` do giao diện xử lý. */
 export function buildAccountMenu(user, competitionOn = true) {
@@ -148,15 +143,15 @@ export function buildSiteNav({ user = null, competitionOn = true } = {}) {
   // Thanh tab dưới trên điện thoại: mỗi mục chính một ô + Profile (khách chưa đăng nhập đi tới đăng nhập).
   const tabs = [
     // Cùng thứ tự với menu trên laptop (kế hoạch 79).
-    { key: NAV_KEYS.home, label: 'Trang chủ', icon: '🏠', to: '/' },
-    { key: NAV_KEYS.book, label: 'Đặt sân', icon: '🎟️', to: '/dat-san' },
-    { key: NAV_KEYS.shop, label: 'Cửa hàng', icon: '🛍️', to: '/shop' }
+    { key: NAV_KEYS.home, label: 'Trang chủ', icon: 'home', to: '/' },
+    { key: NAV_KEYS.book, label: 'Đặt sân', icon: 'calendar', to: '/dat-san' },
+    { key: NAV_KEYS.shop, label: 'Cửa hàng', icon: 'bag', to: '/shop' }
   ];
-  if (competitionOn) tabs.push({ key: NAV_KEYS.comp, label: 'Thi đấu', icon: '🏆', to: '/thi-dau' });
+  if (competitionOn) tabs.push({ key: NAV_KEYS.comp, label: 'Thi đấu', icon: 'trophy', to: '/thi-dau' });
   tabs.push({
     key: NAV_KEYS.profile,
     label: 'Tài khoản',
-    icon: '👤',
+    icon: 'user',
     to: !user ? '/login' : isStaff(user) ? homePathForRole(user) : '/account'
   });
 
@@ -166,7 +161,7 @@ export function buildSiteNav({ user = null, competitionOn = true } = {}) {
     // Chân trang: đúng các mục chính của menu (Thi đấu tự biến mất khi dịch vụ tắt), không khai báo lần hai.
     footerLinks: items.map(({ key, label, to }) => ({ key, label, to })),
     account: user
-      ? { name: user.fullName || user.email || '', initials: initialsOf(user.fullName || user.email), menu: buildAccountMenu(user, competitionOn) }
+      ? { name: user.fullName || user.email || '', initials: initials(user.fullName || user.email), menu: buildAccountMenu(user, competitionOn) }
       : null
   };
 }

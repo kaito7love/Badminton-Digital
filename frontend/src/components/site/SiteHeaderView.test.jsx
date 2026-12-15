@@ -109,3 +109,21 @@ describe('SiteHeaderView — kiểu và thanh tab', () => {
     expect(auto).toMatch(/text-slate-900/);
   });
 });
+
+describe('SiteHeaderView — bỏ qua tới nội dung (kế hoạch 80)', () => {
+  test('liên kết đầu tiên là "Bỏ qua tới nội dung" trỏ tới #noi-dung', () => {
+    const html = render('/shop');
+    const first = /<a [^>]*>[^<]*<\/a>/.exec(html)[0];
+    expect(first).toMatch(/href="#noi-dung"/);
+    expect(first).toMatch(/Bỏ qua tới nội dung/);
+  });
+
+  test('mọi khung dùng header này đều có <main id="noi-dung">', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    for (const rel of ['../../layouts/CustomerLayout.jsx', '../../features/competition/components/PublicShell.jsx', '../../pages/Home/HomePage.jsx', '../../layouts/SidebarLayout.jsx']) {
+      const src = fs.readFileSync(path.resolve(__dirname, rel), 'utf8');
+      expect(src, rel).toMatch(/<main id="noi-dung" tabIndex=\{-1\}/);
+    }
+  });
+});

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { matchesQuery } from '../lib/format';
 
+import { AlertIcon } from '../../../components/icons';
 // Ô gõ tìm người (07, K5): gõ vài chữ (không cần dấu: "nguyen" ra "Nguyễn") → danh sách lọc ngay; Enter chọn dòng đầu;
 // ↑ ↓ di chuyển. Người đang bận (note) xếp cuối và ghi chú ⚠.
 
@@ -75,7 +76,7 @@ export default function PersonPicker({ people, value, onChange, placeholder = 'G
             >
               <span className="font-semibold text-slate-900 dark:text-white">{x.label}</span>
               {x.sub && <small className="ml-2 text-slate-500 dark:text-slate-400">{x.sub}</small>}
-              {x.note && <small className="mt-0.5 block font-semibold text-amber-600 dark:text-amber-400">⚠ {x.note}</small>}
+              {x.note && <small className="mt-0.5 block font-semibold text-amber-600 dark:text-amber-400"><AlertIcon className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />{x.note}</small>}
             </button>
           )) : <div className="px-3 py-2 text-sm text-slate-500">Không thấy ai tên như vậy.</div>}
         </div>

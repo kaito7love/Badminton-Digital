@@ -1,9 +1,11 @@
 import React, { Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Outlet } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import SidebarLayout from '../layouts/SidebarLayout';
 import { lazyPage } from './lazyPage';
 import RouteProgressBar from './RouteProgressBar';
+import DocumentTitle from './DocumentTitle';
+import NotFoundRoute from './NotFoundRoute';
 // Home + Login là 2 điểm vào đầu tiên của phần lớn người dùng (khách xem
 // trang chủ, nhân viên đăng nhập) — giữ static import để không có vòng
 // loading thừa trên đường dẫn phổ biến nhất. 12 trang còn lại lazy-load theo
@@ -13,6 +15,7 @@ import LoginPage from '../pages/Login/LoginPage';
 import { STAFF_ROLES } from '../utils/roles';
 import { competitionStaffRoutes, competitionCustomerRoutes, competitionPublicRoutes } from '../features/competition/routes';
 
+import { FullPageSkeleton } from '../components/skeleton/Skeleton';
 const RegisterPage = lazyPage(() => import('../pages/Login/RegisterPage'));
 const ForgotPasswordPage = lazyPage(() => import('../pages/Login/ForgotPasswordPage'));
 const ResetPasswordPage = lazyPage(() => import('../pages/Login/ResetPasswordPage'));
@@ -44,19 +47,17 @@ const VnpayReturnPage = lazyPage(() => import('../pages/Orders/VnpayReturnPage')
 
 // Chỉ còn hiện khi mở THẲNG một trang lazy (không có trang cũ để giữ lại — xem `future.v7_startTransition` bên dưới);
 // phủ cả màn hình bằng đúng màu nền theo theme thay vì một dòng chữ trên body sáng (kế hoạch 66, lớp C).
-const RouteFallback = () => (
-  <div className="flex min-h-screen items-center justify-center bg-gray-50 text-slate-500 dark:bg-[#030508] dark:text-slate-400">
-    ⏳ Đang tải trang...
-  </div>
-);
+const RouteFallback = () => <FullPageSkeleton />;
 
 export default function AppRoutes() {
   // v7_startTransition (kế hoạch 66): mỗi lần chuyển trang chạy trong React.startTransition, nên khi mã trang mới còn
   // đang tải, React GIỮ trang cũ trên màn hình thay vì thay cả màn hình bằng RouteFallback (trước đây là một khoảng
   // trắng mất cả header ở phía khách). Đừng tắt cờ này; react-router 7 bật mặc định.
+  // v7_relativeSplatPath (kế hoạch 80): hết cảnh báo trên console; route `*` duy nhất (404) chỉ dùng link tuyệt đối.
   return (
-    <Router future={{ v7_startTransition: true }}>
+    <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <RouteProgressBar />
+      <DocumentTitle />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           {/* Public Homepage Landing Page for Badminton Digital */}
@@ -124,7 +125,8 @@ export default function AppRoutes() {
             </Route>
           </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {/* Đường dẫn lạ: trang 404 thật (kế hoạch 80), không còn lặng lẽ về trang chủ. */}
+          <Route path="*" element={<NotFoundRoute />} />
         </Routes>
       </Suspense>
     </Router>

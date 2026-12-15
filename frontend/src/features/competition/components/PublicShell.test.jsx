@@ -44,6 +44,16 @@ describe('PublicShell — khung khu Thi đấu', () => {
     expect(html).not.toMatch(/NOI-DUNG-GIAI/);
   });
 
+  test('không kết nối được (kế hoạch 80): báo đúng nguyên nhân + nút Thử lại, không nói "chưa bật"', () => {
+    state.value = { enabled: false, loading: false, unreachable: true, refresh: () => {} };
+    const html = render();
+    expect(html).toMatch(/Không kết nối được máy chủ/);
+    expect(html).toMatch(/<button[^>]*>Thử lại<\/button>/);
+    expect(html).toMatch(/role="alert"/);
+    expect(html).not.toMatch(/chưa được bật/);
+    expect(html).not.toMatch(/NOI-DUNG-GIAI/);
+  });
+
   test('đang kiểm tra: hiện thông báo đang tải, chưa hiện nội dung', () => {
     state.value = { enabled: true, loading: true };
     const html = render();

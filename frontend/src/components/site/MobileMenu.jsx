@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { resolveActiveChild } from './siteNav';
 import { GHOST_BTN_BASE, PRIMARY_BTN, TONES } from './siteTone';
 
+import { CartIcon, MoonIcon, SunIcon } from '../icons';
 const Chevron = ({ open }) => (
   <svg viewBox="0 0 10 6" className={`h-2.5 w-3 transition-transform ${open ? 'rotate-180' : ''}`} fill="currentColor" aria-hidden="true">
     <path d="M0 0h10L5 6z" />
@@ -75,11 +76,11 @@ export default function MobileMenu({ nav, activeKey, location, tone, account, ca
 
       {showThemeToggle && (
         <button type="button" onClick={onToggleTheme} className={`flex min-h-[3rem] w-full items-center rounded-xl px-3 text-left text-base font-bold ${t.sheetRow}`}>
-          {theme === 'light' ? '🌙 Giao diện tối' : '☀️ Giao diện sáng'}
+          {theme === 'light' ? <><MoonIcon className="mr-3 h-5 w-5" />Giao diện tối</> : <><SunIcon className="mr-3 h-5 w-5" />Giao diện sáng</>}
         </button>
       )}
       <Link to="/cart" onClick={onNavigate} className={`flex min-h-[3rem] items-center rounded-xl px-3 text-base font-bold ${t.sheetRow}`}>
-        🛒 Giỏ hàng{cartCount > 0 ? ` (${cartCount})` : ''}
+        <CartIcon className="mr-3 h-5 w-5" />Giỏ hàng{cartCount > 0 ? ` (${cartCount})` : ''}
       </Link>
 
       {account ? (

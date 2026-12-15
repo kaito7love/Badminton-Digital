@@ -62,7 +62,7 @@ export default function TournamentsPage() {
       </div>
 
       {state.error && <Notice error={state.error} onRetry={load} />}
-      {!state.items && !state.error && <Spinner />}
+      {!state.items && !state.error && <Spinner label="Đang tải danh sách giải…" variant="cards" />}
       {state.items && !shown.length && (
         <EmptyState title={state.items.length ? 'Không có giải nào khớp bộ lọc' : 'Chưa có giải nào'}>
           {perms.canManageTournaments && !state.items.length ? 'Bấm "+ Tạo giải" để bắt đầu.' : null}

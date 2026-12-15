@@ -99,13 +99,26 @@ export default function BookingPage() {
   // Sơ đồ của chi nhánh ĐANG HIỆN trong lưới (không phải giá trị vừa chọn dở).
   const layout = useBranchLayout(day?.branch?.id);
 
-  // Danh sách chi nhánh cho bộ chọn, tải một lần.
-  useEffect(() => {
+  // Danh sách chi nhánh cho bộ chọn. Lỗi thì không kẹt "Đang tải…" mãi (kế hoạch 80): báo lỗi + nút "Thử lại",
+  // và tự thử lại khi lưới giờ tải được (mạng đã có lại).
+  const [branchesFailed, setBranchesFailed] = useState(false);
+  const loadBranches = useCallback(() => {
+    setBranchesFailed(false);
     publicService
       .getBranches()
       .then((res) => setBranches(res.data?.data || []))
-      .catch(() => {});
+      .catch(() => setBranchesFailed(true));
   }, []);
+  useEffect(() => {
+    loadBranches();
+  }, [loadBranches]);
+  // Một lần cho mỗi lần lưới mới về (không lặp vô hạn nếu riêng /public/branches vẫn hỏng).
+  const retriedForDay = useRef(null);
+  useEffect(() => {
+    if (!branchesFailed || !day || retriedForDay.current === day) return;
+    retriedForDay.current = day;
+    loadBranches();
+  }, [branchesFailed, day, loadBranches]);
 
   // Lần đầu chưa chọn chi nhánh thì server chọn hộ: đồng bộ ngược để bộ chọn hiện
   // đúng. CHỈ khi chưa có chi nhánh: khi khách vừa đổi chi nhánh, `day` còn là của
@@ -332,7 +345,8 @@ export default function BookingPage() {
       <div className="pb-40 lg:pb-0">
         {/* Kế hoạch 79: từ lg ô chi nhánh và dải ngày chung một hàng, để màn đầu 1366×768 thấy đủ lưới. */}
         <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
-          <label className="grid w-full gap-2 sm:w-64">
+          <div className="grid w-full gap-2 sm:w-64">
+          <label className="grid w-full gap-2">
             <span className="font-kinetic text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-400">
               Chi nhánh
             </span>
@@ -343,7 +357,9 @@ export default function BookingPage() {
               disabled={branches.length === 0}
               className="booking-input"
             >
-              {branches.length === 0 && <option value={branchId}>{day?.branch?.name || 'Đang tải…'}</option>}
+              {branches.length === 0 && (
+                <option value={branchId}>{day?.branch?.name || (branchesFailed ? 'Không tải được chi nhánh' : 'Đang tải…')}</option>
+              )}
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
@@ -358,6 +374,19 @@ export default function BookingPage() {
               </span>
             )}
           </label>
+          {branchesFailed && branches.length === 0 && (
+            <p role="alert" className="flex flex-wrap items-center gap-2 text-xs text-rose-700 dark:text-rose-300">
+              Không tải được danh sách chi nhánh.
+              <button
+                type="button"
+                onClick={loadBranches}
+                className="min-h-[44px] rounded-lg px-2 font-bold text-emerald-700 underline underline-offset-2 dark:text-emerald-400"
+              >
+                Thử lại
+              </button>
+            </p>
+          )}
+          </div>
           <DayStrip days={days} value={date} onChange={changeDate} />
         </div>
 

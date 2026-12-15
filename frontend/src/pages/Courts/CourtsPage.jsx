@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Modal, Badge } from '../../components/UIComponents';
+import { Modal, Badge, BUTTON_CLASS } from '../../components/UIComponents';
 import { courtService, sessionService, accessoryService, paymentService, publicService } from '../../services/apiServices';
 import { useAuth } from '../../contexts/AuthContext';
 import { resolveDiscount, cashChange, quickCash } from './checkoutMath';
@@ -7,7 +7,13 @@ import { connectRealtimeStream } from '../../services/realtimeClient';
 import { useBranch } from '../../contexts/BranchContext';
 import { toast } from '../../utils/toast';
 import { confirmDialog } from '../../utils/confirmDialog';
+import QuantityStepper from '../../components/QuantityStepper';
+import CourtActionsMenu from './components/CourtActionsMenu';
+import { addExtrasSummary, extrasToAdd } from './courtCard';
+import { PlusIcon } from '../../components/icons';
 
+import { formatMoney } from '../../utils/displayLabels';
+import { AdminPageSkeleton, Bone, SkeletonRegion } from '../../components/skeleton/Skeleton';
 const formatTime = (ms) => {
   if (!ms || ms < 0) return '00:00:00';
   const h = Math.floor(ms / 3600000);
@@ -16,7 +22,6 @@ const formatTime = (ms) => {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 };
 
-const formatMoney = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n)) + 'đ';
 
 const formatRates = (court) =>
   `Cao điểm ${formatMoney(court.peakPricePerHour)} · Thấp điểm ${formatMoney(court.offpeakPricePerHour)}/giờ`;
@@ -73,8 +78,8 @@ export default function CourtsPage() {
 
   const [playerNameInput, setPlayerNameInput] = useState('');
   const [playerPhoneInput, setPlayerPhoneInput] = useState('');
-  const [selectedExtra, setSelectedExtra] = useState(null);
-  const [extraQty, setExtraQty] = useState(1);
+  // Kế hoạch 80: chọn nhiều loại nước / cầu trong một lần — { [extraId]: số lượng }.
+  const [extraQtys, setExtraQtys] = useState({});
   const [returnItems, setReturnItems] = useState({});
   const [targetSwitchId, setTargetSwitchId] = useState('');
   // Modal thanh toán: { loading, error, preview, submitting, receipt }. Số tiền
@@ -150,7 +155,6 @@ export default function CourtsPage() {
               name: se.extra?.name || se.name || 'N/A',
               price: Number(se.unitPrice || se.price || 0),
               qty: se.quantity || se.qty || 0,
-              icon: '📦',
             }));
           } catch { /* ignore */ }
         }
@@ -171,7 +175,6 @@ export default function CourtsPage() {
         id: e.id,
         name: e.name,
         price: Number(e.price),
-        icon: '📦',
         unit: 'cái',
         stock: e.stockQuantity,
       })));
@@ -267,12 +270,12 @@ export default function CourtsPage() {
   };
 
   const handleDeleteCourt = async (courtId, courtName) => {
-    if (!(await confirmDialog({ title: 'Xoá sân', message: `Bạn có chắc muốn xóa sân "${courtName}"?`, confirmText: 'Xoá', danger: true }))) return;
+    if (!(await confirmDialog({ title: 'Xoá sân', message: `Bạn có chắc muốn xoá sân "${courtName}"?`, confirmText: 'Xoá', danger: true }))) return;
     try {
       await courtService.deleteCourt(courtId);
       await fetchCourts();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Lỗi xóa sân');
+      toast.error(err.response?.data?.message || 'Lỗi xoá sân');
     }
   };
 
@@ -357,23 +360,37 @@ export default function CourtsPage() {
   const handleAddExtra = (courtId) => {
     const court = courts.find(c => c.id === courtId);
     setActiveModal({ type: 'extra', courtId, court });
-    setSelectedExtra(extrasList[0] || null);
-    setExtraQty(1);
+    setExtraQtys({});
   };
 
+  // Gửi lần lượt từng món (API thêm một món mỗi lần, không đổi). Món nào lỗi (thường là hết kho) thì báo rõ, món đã thêm vẫn giữ.
   const confirmAddExtra = () => {
-    if (!selectedExtra) return;
+    const picks = extrasToAdd(extraQtys, extrasList);
+    if (!picks.length) return;
     const court = courts.find(c => c.id === activeModal.courtId);
     return runOnce(async () => {
-      try {
-        await sessionService.addExtra(court.session.id, {
-          extraId: selectedExtra.id,
-          quantity: extraQty,
-        });
-        await Promise.all([fetchCourts(), fetchExtras()]);
+      const results = [];
+      for (const pick of picks) {
+        try {
+          await sessionService.addExtra(court.session.id, { extraId: pick.extraId, quantity: pick.quantity });
+          results.push({ ...pick, ok: true });
+        } catch (err) {
+          results.push({ ...pick, ok: false, error: err.response?.data?.message || 'Lỗi thêm món' });
+        }
+      }
+      await Promise.all([fetchCourts(), fetchExtras()]);
+      const summary = addExtrasSummary(results);
+      if (summary.kind === 'ok') {
+        toast.success(summary.message);
         setActiveModal(null);
-      } catch (err) {
-        toast.error(err.response?.data?.message || 'Lỗi thêm phụ kiện');
+      } else {
+        // Giữ hộp mở, bỏ các món đã thêm để bấm lại không thêm trùng.
+        toast.error(summary.message);
+        setExtraQtys((prev) => {
+          const next = { ...prev };
+          results.filter((r) => r.ok).forEach((r) => { delete next[r.extraId]; });
+          return next;
+        });
       }
     });
   };
@@ -438,7 +455,7 @@ export default function CourtsPage() {
     });
   };
 
-  if (loading) return <div className="p-8 text-slate-600 dark:text-slate-300">⏳ Đang tải danh sách sân...</div>;
+  if (loading) return <AdminPageSkeleton variant="cards" label="Đang tải danh sách sân…" action />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400">❌ {error}</div>;
 
   return (
@@ -446,8 +463,7 @@ export default function CourtsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-sm uppercase tracking-[0.24em] text-emerald-600 dark:text-emerald-400 font-medium">Realtime Court Matrix</p>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 mt-1">Sơ đồ quản lý sân thời gian thực</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Quản lý sân</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Tự động đếm giờ, tính tiền sân, gọi đồ, trả đồ dư & cập nhật thông tin sân.</p>
           {realtimeStatus === 'reconnecting' && (
             <p role="status" className="mt-2 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
@@ -468,15 +484,17 @@ export default function CourtsPage() {
           </div>
           <button
             onClick={handleOpenAddCourtModal}
-            className="shrink-0 whitespace-nowrap rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition"
+            className={BUTTON_CLASS.primary}
           >
-            + Thêm Sân Mới
+            + Thêm sân
           </button>
         </div>
       </div>
 
       {/* Grid Sân */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
+      {/* Kế hoạch 80: thẻ gọn — 4 cột trên laptop, 2 cột trên điện thoại; sân đang chơi rộng 2 cột (có đồng hồ, tạm tính,
+          dịch vụ). `items-start`: thẻ sân trống giữ chiều cao riêng, không bị kéo cao theo thẻ đang chơi. */}
+      <div className="grid grid-cols-2 items-start gap-3 sm:gap-4 xl:grid-cols-4">
         {courts.map((court) => {
           const isBusy = court.status === 'busy';
           const isOpen = court.status === 'open';
@@ -493,7 +511,7 @@ export default function CourtsPage() {
           return (
             <div
               key={court.id}
-              className={`rounded-3xl border p-6 transition shadow-xl flex flex-col justify-between ${
+              className={`${isBusy ? 'col-span-2' : ''} rounded-2xl border p-3 sm:p-4 transition shadow-sm flex flex-col justify-between ${
                 isBusy
                   ? 'border-rose-500/40 bg-gradient-to-b from-white via-white to-rose-50 dark:from-slate-900 dark:via-slate-900 dark:to-rose-950/20 shadow-rose-100 dark:shadow-rose-950/10'
                   : isOpen
@@ -502,33 +520,25 @@ export default function CourtsPage() {
               }`}
             >
               <div>
-                {/* Card Title & Status Badge */}
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">{court.name}</h3>
-                      <button
-                        onClick={() => handleOpenEditCourtModal(court)}
-                        className="text-xs text-slate-400 hover:text-emerald-600 dark:text-slate-500 dark:hover:text-emerald-400"
-                        title="Chỉnh sửa thông tin sân"
-                      >
-                        ✏️
-                      </button>
-                      {isOpen && (
-                        <button
-                          onClick={() => handleDeleteCourt(court.id, court.name)}
-                          className="text-xs text-slate-400 hover:text-rose-600 dark:text-slate-500 dark:hover:text-rose-400"
-                          title="Xóa sân"
-                        >
-                          🗑️
-                        </button>
-                      )}
+                {/* Tên + giá + trạng thái; mọi việc ít dùng nằm trong nút "⋯" (kế hoạch 80). */}
+                <div className="flex items-start justify-between gap-1">
+                  <div className="min-w-0 pt-1">
+                    <h3 className="text-base font-bold leading-tight text-slate-900 dark:text-slate-100 sm:text-lg">{court.name}</h3>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{formatRates(court)}</p>
+                    <div className="mt-2">
+                      <Badge variant={isBusy ? 'rose' : isOpen ? 'emerald' : isInactive ? 'slate' : 'amber'}>
+                        {isBusy ? 'Đang chơi' : isOpen ? 'Trống' : isInactive ? 'Ngưng khai thác' : 'Bảo trì'}
+                      </Badge>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{formatRates(court)}</p>
                   </div>
-                  <Badge variant={isBusy ? 'rose' : isOpen ? 'emerald' : isInactive ? 'slate' : 'amber'}>
-                    {isBusy ? '🔴 Đang chơi' : isOpen ? '🟢 Trống' : isInactive ? '⚫ Ngưng khai thác' : '🟡 Bảo trì'}
-                  </Badge>
+                  <CourtActionsMenu
+                    court={court}
+                    onSelect={(key) => {
+                      if (key === 'edit') handleOpenEditCourtModal(court);
+                      else if (key === 'delete') handleDeleteCourt(court.id, court.name);
+                      else changeCourtStatus(court.id, key);
+                    }}
+                  />
                 </div>
 
                 {/* Body Content */}
@@ -558,14 +568,14 @@ export default function CourtsPage() {
                               <span className="text-right">
                                 <strong className="text-sm text-slate-900 dark:text-white">{formatMoney(est.preview.totalAmount)}</strong>
                                 <span className="block text-[11px]">sân {formatMoney(est.preview.courtFee)}{est.preview.extrasFee > 0 ? ` + phụ kiện ${formatMoney(est.preview.extrasFee)}` : ''}</span>
-                                <button type="button" onClick={() => loadEstimate(court)} className="text-[11px] font-semibold text-emerald-700 underline dark:text-emerald-400">Tính lại</button>
+                                <button type="button" onClick={() => loadEstimate(court)} className="inline-flex min-h-[44px] items-center px-1 text-xs font-semibold text-emerald-700 underline dark:text-emerald-400">Tính lại</button>
                               </span>
                             ) : (
                               <button
                                 type="button"
                                 onClick={() => loadEstimate(court)}
                                 disabled={est?.loading}
-                                className="min-h-[32px] rounded-lg border border-emerald-500/40 px-3 text-xs font-bold text-emerald-700 hover:bg-emerald-500/10 disabled:opacity-60 dark:text-emerald-300"
+                                className="min-h-[44px] rounded-lg border border-emerald-500/40 px-3 text-xs font-bold text-emerald-700 hover:bg-emerald-500/10 disabled:opacity-60 dark:text-emerald-300"
                               >
                                 {est?.loading ? 'Đang tính…' : est?.error ? 'Thử lại' : 'Xem tạm tính'}
                               </button>
@@ -579,15 +589,17 @@ export default function CourtsPage() {
                           <div className="flex items-center justify-between">
                             <p className="text-slate-500 dark:text-slate-400 font-medium">Dịch vụ đi kèm:</p>
                             <button
+                              type="button"
                               onClick={() => handleReturnExtra(court.id)}
-                              className="text-[11px] text-amber-600 dark:text-amber-400 hover:underline font-semibold"
+                              className="min-h-[44px] rounded-lg px-2 text-xs font-semibold text-amber-700 hover:underline dark:text-amber-400"
                             >
-                              ↩️ Trả lại đồ
+                              Trả lại đồ
                             </button>
                           </div>
-                          {court.extras.map((e) => (
-                            <div key={e.id} className="flex justify-between text-slate-600 dark:text-slate-300">
-                              <span>{e.icon} {e.name} x{e.qty}</span>
+                          {/* Cùng một món gọi hai lần là hai dòng cùng id → key kèm vị trí (trước đây React báo trùng key). */}
+                          {court.extras.map((e, idx) => (
+                            <div key={`${e.id}-${idx}`} className="flex justify-between text-slate-600 dark:text-slate-300">
+                              <span>{e.name} ×{e.qty}</span>
                               <span>{formatMoney(e.price * e.qty)}</span>
                             </div>
                           ))}
@@ -604,47 +616,35 @@ export default function CourtsPage() {
                   </div>
                 )}
 
-                {isOpen && (
-                  <div className="mt-8 mb-6 text-center py-6 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
-                    <p className="text-slate-500 text-sm">Sân sẵn sàng tiếp nhận khách</p>
-                  </div>
-                )}
-
-                {isMaint && (
-                  <div className="mt-8 mb-6 text-center py-6 border border-amber-500/20 bg-amber-500/5 rounded-2xl">
-                    <p className="text-amber-600 dark:text-amber-400 text-sm font-medium">🛠 Đang trong quá trình bảo trì</p>
-                  </div>
-                )}
-
                 {isInactive && (
-                  <div className="mt-8 mb-6 text-center py-6 border border-slate-300 bg-slate-100 dark:border-slate-700 dark:bg-slate-800/30 rounded-2xl">
-                    <p className="text-slate-600 dark:text-slate-400 text-sm font-medium">⚫ Sân đã ngưng khai thác</p>
-                    <p className="text-slate-400 dark:text-slate-500 text-xs mt-1">Không nằm trong công suất kinh doanh</p>
-                  </div>
+                  <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Không tính vào công suất kinh doanh.</p>
                 )}
               </div>
 
               {/* Action Buttons */}
-              <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800/80 space-y-2">
+              <div className="mt-3 space-y-2">
                 {isBusy && (
                   <>
                     <div className="grid grid-cols-2 gap-2">
                       <button
+                        type="button"
                         onClick={() => handleAddExtra(court.id)}
-                        className="rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-xs font-semibold text-violet-700 dark:text-violet-300 hover:bg-violet-500/20 transition"
+                        className="min-h-[44px] rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 text-sm font-semibold text-violet-700 dark:text-violet-300 hover:bg-violet-500/20 transition"
                       >
-                        🥤 Thêm Nước/Cầu
+                        Thêm nước / cầu
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleSwitchCourt(court.id)}
-                        className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 transition"
+                        className="min-h-[44px] rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 text-sm font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 transition"
                       >
-                        🔄 Đổi sang sân khác
+                        Đổi sân
                       </button>
                     </div>
                     <button
+                      type="button"
                       onClick={() => handleCheckout(court.id)}
-                      className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-950/30 hover:bg-emerald-400 transition"
+                      className="min-h-[44px] w-full rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-950/30 hover:bg-emerald-400 transition"
                     >
                       Đóng sân & tính tiền
                     </button>
@@ -652,36 +652,22 @@ export default function CourtsPage() {
                 )}
 
                 {isOpen && (
-                  <div className="space-y-2">
-                    <button
-                      onClick={() => handleOpenCourt(court.id)}
-                      className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition"
-                    >
-                      ▶️ Mở Sân Ngay
-                    </button>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        onClick={() => changeCourtStatus(court.id, 'maintenance')}
-                        className="rounded-xl border border-slate-300 bg-slate-100 text-slate-600 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-400 dark:hover:text-slate-200 px-3 py-1.5 text-xs transition"
-                      >
-                        🔧 Chuyển sang bảo trì
-                      </button>
-                      <button
-                        onClick={() => changeCourtStatus(court.id, 'inactive')}
-                        className="rounded-xl border border-slate-300 bg-slate-100 text-slate-600 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-400 dark:hover:text-slate-200 px-3 py-1.5 text-xs transition"
-                      >
-                        ⚫ Ngưng khai thác
-                      </button>
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenCourt(court.id)}
+                    className="min-h-[44px] w-full rounded-xl bg-emerald-500 px-3 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition"
+                  >
+                    Mở sân
+                  </button>
                 )}
 
                 {(isMaint || isInactive) && (
                   <button
+                    type="button"
                     onClick={() => changeCourtStatus(court.id, 'active')}
-                    className="w-full rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition"
+                    className="min-h-[44px] w-full rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition"
                   >
-                    {isMaint ? '✅ Hoàn tất bảo trì (Mở lại)' : '✅ Khai thác trở lại'}
+                    {isMaint ? 'Xong bảo trì, mở lại' : 'Khai thác trở lại'}
                   </button>
                 )}
               </div>
@@ -749,7 +735,7 @@ export default function CourtsPage() {
               onClick={() => setActiveModal(null)}
               className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm"
             >
-              Hủy
+              Huỷ
             </button>
             <button
               type="submit"
@@ -792,8 +778,8 @@ export default function CourtsPage() {
             />
           </div>
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={() => setActiveModal(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Hủy</button>
-            <button type="submit" disabled={submitting} className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-60 disabled:cursor-wait">{submitting ? 'Đang mở sân…' : '▶️ Bắt Đầu Tính Giờ'}</button>
+            <button type="button" onClick={() => setActiveModal(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Huỷ</button>
+            <button type="submit" disabled={submitting} className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-60 disabled:cursor-wait">{submitting ? 'Đang mở sân…' : 'Bắt đầu tính giờ'}</button>
           </div>
         </form>
       </Modal>
@@ -816,7 +802,12 @@ export default function CourtsPage() {
         return (
           <Modal isOpen={true} busy={submitting} onClose={closeCheckout} title={receipt ? `Đã thanh toán ${court.name}` : `Đóng sân & tính tiền · ${court.name}`}>
             <div className="space-y-4">
-              {previewLoading && <p className="text-sm text-slate-500 dark:text-slate-400">⏳ Đang tính tiền...</p>}
+              {previewLoading && (
+                <SkeletonRegion label="Đang tính tiền…" className="space-y-3">
+                  {[0, 1, 2].map((i) => <div key={i} className="flex justify-between"><Bone className="h-4 w-28" /><Bone className="h-4 w-20" /></div>)}
+                  <Bone className="h-8 w-full" />
+                </SkeletonRegion>
+              )}
 
               {!previewLoading && !preview && (
                 <>
@@ -979,38 +970,67 @@ export default function CourtsPage() {
         );
       })()}
 
-      <Modal isOpen={activeModal?.type === 'extra'} onClose={() => setActiveModal(null)} title={`Thêm Nước / Phụ Kiện`}>
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-2">
-            {extrasList.map((item) => (
-              <button key={item.id} onClick={() => setSelectedExtra(item)} className={`p-3 rounded-2xl border text-left transition ${selectedExtra?.id === item.id ? 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300'}`}>
-                <div className="font-semibold text-xs">{item.name}</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">{formatMoney(item.price)} • Kho: {item.stock}</div>
-              </button>
-            ))}
-          </div>
-          {selectedExtra && (
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950 p-3">
-              <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">Số lượng mua:</span>
-              <div className="flex items-center gap-3">
-                <button onClick={() => setExtraQty(Math.max(1, extraQty - 1))} className="h-8 w-8 rounded-lg bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200 font-bold">-</button>
-                <span className="font-bold text-base text-slate-900 dark:text-slate-100 min-w-6 text-center">{extraQty}</span>
-                <button onClick={() => setExtraQty(extraQty + 1)} className="h-8 w-8 rounded-lg bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200 font-bold">+</button>
+      <Modal isOpen={activeModal?.type === 'extra'} busy={submitting} onClose={() => setActiveModal(null)} title={`Thêm nước / cầu · ${activeModal?.court?.name || ''}`}>
+        {(() => {
+          const picks = extrasToAdd(extraQtys, extrasList);
+          const total = picks.reduce((sum, p) => sum + p.quantity * Number(extrasList.find((e) => e.id === p.extraId)?.price || 0), 0);
+          return (
+            <div className="space-y-4">
+              <p className="text-sm text-slate-500 dark:text-slate-400">Chọn số lượng cho từng món, thêm nhiều món một lần.</p>
+              <ul className="max-h-[50vh] space-y-2 overflow-y-auto">
+                {extrasList.map((item) => {
+                  const qty = Number(extraQtys[item.id]) || 0;
+                  const out = Number(item.stock) <= 0;
+                  return (
+                    <li key={item.id} className={`flex items-center justify-between gap-3 rounded-2xl border p-3 ${qty > 0 ? 'border-emerald-500/60 bg-emerald-500/5' : 'border-slate-200 dark:border-slate-800'}`}>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{item.name}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {formatMoney(item.price)} · {out ? <span className="font-semibold text-rose-600 dark:text-rose-400">hết kho</span> : `kho còn ${item.stock}`}
+                        </p>
+                      </div>
+                      {out ? null : qty === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setExtraQtys((prev) => ({ ...prev, [item.id]: 1 }))}
+                          aria-label={`Thêm ${item.name}`}
+                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+                        >
+                          <PlusIcon className="h-5 w-5" />
+                        </button>
+                      ) : (
+                        <QuantityStepper
+                          value={qty}
+                          min={0}
+                          max={Math.max(1, Math.min(99, Number(item.stock) || 99))}
+                          onChange={(v) => setExtraQtys((prev) => ({ ...prev, [item.id]: v }))}
+                        />
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  {picks.length ? <>{picks.length} món · <strong className="text-slate-900 dark:text-white">{formatMoney(total)}</strong></> : 'Chưa chọn món nào'}
+                </p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setActiveModal(null)} disabled={submitting} className="min-h-[44px] rounded-xl bg-slate-200 px-4 text-sm text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">Huỷ</button>
+                  <button type="button" onClick={confirmAddExtra} disabled={submitting || !picks.length} className="min-h-[44px] rounded-xl bg-emerald-500 px-5 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50">
+                    {submitting ? 'Đang thêm…' : 'Thêm vào sân'}
+                  </button>
+                </div>
               </div>
             </div>
-          )}
-          <div className="flex justify-end gap-3 pt-2">
-            <button onClick={() => setActiveModal(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Hủy</button>
-            <button onClick={confirmAddExtra} disabled={submitting} className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-60 disabled:cursor-wait">{submitting ? 'Đang thêm…' : '➕ Thêm Món'}</button>
-          </div>
-        </div>
+          );
+        })()}
       </Modal>
 
       <Modal isOpen={activeModal?.type === 'return'} onClose={() => setActiveModal(null)} title={`↩️ Trả Đồ Dư`}>
         <div className="space-y-4">
           <div className="space-y-3">
-            {activeModal?.court?.extras.map((item) => (
-              <div key={item.id} className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950 p-3.5">
+            {activeModal?.court?.extras.map((item, idx) => (
+              <div key={`${item.id}-${idx}`} className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950 p-3.5">
                 <div>
                   <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{item.name}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">Đã lấy: {item.qty} • Giá: {formatMoney(item.price)}</p>
@@ -1024,8 +1044,8 @@ export default function CourtsPage() {
             ))}
           </div>
           <div className="flex justify-end gap-3 pt-2">
-            <button onClick={() => setActiveModal(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Hủy</button>
-            <button onClick={confirmReturnExtra} disabled={submitting} className="rounded-xl bg-amber-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-60 disabled:cursor-wait">{submitting ? 'Đang trả…' : '↩️ Xác Nhận Trả Đồ'}</button>
+            <button onClick={() => setActiveModal(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Huỷ</button>
+            <button onClick={confirmReturnExtra} disabled={submitting} className="rounded-xl bg-amber-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-60 disabled:cursor-wait">{submitting ? 'Đang trả…' : 'Xác nhận trả đồ'}</button>
           </div>
         </div>
       </Modal>
@@ -1041,8 +1061,8 @@ export default function CourtsPage() {
             Thời gian đã chơi ở {activeModal?.court?.name} vẫn tính theo giá sân này; giá sân mới chỉ áp từ lúc đổi.
           </p>
           <div className="flex justify-end gap-3 pt-2">
-            <button onClick={() => setActiveModal(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Hủy</button>
-            <button onClick={confirmSwitchCourt} disabled={submitting} className="rounded-xl bg-sky-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-sky-400 disabled:opacity-60 disabled:cursor-wait">{submitting ? 'Đang đổi sân…' : '🔄 Xác Nhận Đổi Sân'}</button>
+            <button onClick={() => setActiveModal(null)} className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2 text-sm">Huỷ</button>
+            <button onClick={confirmSwitchCourt} disabled={submitting} className="rounded-xl bg-sky-500 px-5 py-2 text-sm font-bold text-slate-950 hover:bg-sky-400 disabled:opacity-60 disabled:cursor-wait">{submitting ? 'Đang đổi sân…' : 'Xác nhận đổi sân'}</button>
           </div>
         </div>
       </Modal>

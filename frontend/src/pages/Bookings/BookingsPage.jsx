@@ -16,6 +16,7 @@ import { STATUSES, readFilters, writeFilters, toQuery, matchesSearch, isFiltered
 import StaffDayBoard from './components/StaffDayBoard';
 import FormSlotPicker from './components/FormSlotPicker';
 
+import { AdminPageSkeleton } from '../../components/skeleton/Skeleton';
 export default function BookingsPage() {
   const [bookings, setBookings] = useState([]);
   const [meta, setMeta] = useState(null);
@@ -234,12 +235,12 @@ export default function BookingsPage() {
   };
 
   const handleCancelBooking = async (id) => {
-    if (!(await confirmDialog({ title: 'Huỷ đặt sân', message: 'Bạn có chắc muốn hủy đặt sân này?', confirmText: 'Huỷ lịch', cancelText: 'Giữ lại', danger: true }))) return;
+    if (!(await confirmDialog({ title: 'Huỷ đặt sân', message: 'Bạn có chắc muốn huỷ đặt sân này?', confirmText: 'Huỷ lịch', cancelText: 'Giữ lại', danger: true }))) return;
     try {
       await bookingService.cancelBooking(id);
       await fetchBookings();
     } catch (err) {
-      showNotice(serverMessage(err, 'Lỗi hủy đặt sân'));
+      showNotice(serverMessage(err, 'Lỗi huỷ đặt sân'));
     }
   };
 
@@ -258,7 +259,7 @@ export default function BookingsPage() {
   const filterBtn = 'min-h-[44px] lg:min-h-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800';
   const cardBtn = (tone) => `min-h-[44px] lg:min-h-[36px] rounded-lg px-3 hover:bg-slate-200/70 dark:hover:bg-slate-800 ${tone}`;
 
-  if (loading) return <div className="p-8 text-slate-500 dark:text-slate-400 font-semibold animate-pulse">⚡ Đang tải lịch đặt sân...</div>;
+  if (loading) return <AdminPageSkeleton variant="list" label="Đang tải lịch đặt sân…" action />;
   if (error) return <div className="p-8 text-rose-600 dark:text-rose-400 font-semibold">❌ Lỗi: {error}</div>;
 
   return (
@@ -266,7 +267,7 @@ export default function BookingsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Quản lý đặt sân</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Quản lý đặt sân</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">Lịch khách đặt online và tại quầy: duyệt, đổi giờ hoặc huỷ.</p>
         </div>
 
@@ -563,7 +564,7 @@ export default function BookingsPage() {
               onClick={() => setIsModalOpen(false)}
               className="rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 px-4 py-2.5 text-xs font-bold uppercase tracking-wider"
             >
-              Hủy
+              Huỷ
             </button>
             <button
               type="submit"

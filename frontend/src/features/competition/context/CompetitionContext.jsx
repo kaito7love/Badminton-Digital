@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchStatus } from '../api/competitionApi';
+import { INITIAL_STATUS, statusAfterFailure, statusAfterSuccess, statusRetrying } from '../lib/featureStatus';
 
 // Trạng thái tính năng thi đấu của cả app: có bật không (menu ẩn khi tắt — "Service tắt → menu ẩn", 07) + thông báo nhẹ (toast).
 // Hỏi `GET /api/v1/competition/status` (công khai, không gọi service) đúng một lần khi mở app và khi tab được quay lại sau
@@ -10,6 +11,8 @@ const CompetitionContext = createContext({
   available: false,
   paymentsEnabled: true,
   loading: true,
+  unreachable: false,
+  known: false,
   refresh: () => {},
   toast: () => {}
 });
@@ -22,16 +25,18 @@ const TOAST_STYLES = {
 };
 
 export function CompetitionProvider({ children }) {
-  const [status, setStatus] = useState({ enabled: false, available: false, paymentsEnabled: true, loading: true });
+  const [status, setStatus] = useState(INITIAL_STATUS);
   const [toasts, setToasts] = useState([]);
   const seq = useRef(0);
 
   const refresh = useCallback(async () => {
+    setStatus(statusRetrying);
     try {
       const next = await fetchStatus();
-      setStatus({ ...next, loading: false });
+      setStatus((s) => statusAfterSuccess(s, next));
     } catch {
-      setStatus((s) => ({ ...s, loading: false }));
+      // Lỗi mạng / 5xx: chưa từng có câu trả lời → "không kết nối được" (kế hoạch 80), có rồi → giữ trạng thái cũ.
+      setStatus(statusAfterFailure);
     }
   }, []);
 
@@ -39,7 +44,12 @@ export function CompetitionProvider({ children }) {
     refresh();
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    // Có mạng lại → hỏi lại ngay, khỏi bắt người dùng tải lại trang.
+    window.addEventListener('online', refresh);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', refresh);
+    };
   }, [refresh]);
 
   const toast = useCallback((message, kind = 'ok') => {
